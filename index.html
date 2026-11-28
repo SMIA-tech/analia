@@ -987,7 +987,7 @@
       <div class="auth-card">
         <div class="auth-top">
           <div class="brand">
-            <div class="brand-mark">A<video class="brand-avatar-video" autoplay muted loop playsinline poster="assets/analia-verde.webp" aria-label="Analía"><source src="assets/analia-verde.mp4" type="video/mp4"></video><img class="brand-avatar-img" src="assets/analia-verde.webp" alt="Analía" hidden></div>
+            <div class="brand-mark">A<video class="brand-avatar-video" muted loop playsinline preload="none" poster="assets/analia-verde.webp" aria-label="Analía"><source src="assets/analia-verde.mp4" type="video/mp4"></video><img class="brand-avatar-img" src="assets/analia-verde.webp" alt="Analía" hidden></div>
             <div>
               <div class="brand-name">Analía</div>
               <div class="brand-tag">La radiografía de tu negocio</div>
@@ -1034,7 +1034,7 @@
     <div class="app">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-mark">A<video class="brand-avatar-video" autoplay muted loop playsinline poster="assets/analia-verde.webp" aria-label="Analía"><source src="assets/analia-verde.mp4" type="video/mp4"></video><img class="brand-avatar-img" src="assets/analia-verde.webp" alt="Analía" hidden></div>
+          <div class="brand-mark">A<video class="brand-avatar-video" muted loop playsinline preload="none" poster="assets/analia-verde.webp" aria-label="Analía"><source src="assets/analia-verde.mp4" type="video/mp4"></video><img class="brand-avatar-img" src="assets/analia-verde.webp" alt="Analía" hidden></div>
           <div>
             <div class="brand-name">Analía</div>
             <div class="brand-tag">La radiografía de tu negocio</div>
@@ -1128,7 +1128,7 @@
           </div>
 
           <div class="avatar-stage">
-            <video id="avatarVideo" autoplay muted loop playsinline poster="assets/analia-verde.webp" aria-label="Analía trabajando en su computador">
+            <video id="avatarVideo" muted loop playsinline preload="none" poster="assets/analia-verde.webp" aria-label="Analía trabajando en su computador">
               <source src="assets/analia-verde.mp4" type="video/mp4">
             </video>
             <img id="avatarStill" class="avatar-still" src="assets/analia-verde.webp" alt="Analía trabajando en su computador" hidden>
@@ -1244,7 +1244,7 @@
           </div>
           <div class="chat-top" id="chatTop">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <video class="chat-avatar" id="chatAvatarVideo" autoplay muted loop playsinline poster="assets/analia-verde.webp" aria-label="Analía" width="64" height="64"><source src="assets/analia-verde.mp4" type="video/mp4"></video>
+              <video class="chat-avatar" id="chatAvatarVideo" muted loop playsinline preload="none" poster="assets/analia-verde.webp" aria-label="Analía" width="64" height="64"><source src="assets/analia-verde.mp4" type="video/mp4"></video>
               <img class="chat-avatar" id="chatAvatarImg" src="assets/analia-verde.webp" alt="Analía" width="64" height="64" hidden>
               <h1 style="font-size:23px;margin:0" id="chatTitle">Conversación</h1>
               <span style="color:var(--muted);font-size:13.5px" id="chatSubtitle"></span>
@@ -6136,6 +6136,7 @@
                     "obj": 2,
                     "entrega": "Plan · Implicaciones de la decisión",
                     "exige": "Implicaciones por área —recursos, canales, precios y tu rol— cada una como una acción que empieza en una fecha.",
+                    "fecha": true,
                     "chain": [
                         "Ahora tradúcelo a áreas: ¿qué cambia en canales y en precios desde el lunes?",
                         "¿Y qué cambia en tu propio rol, y qué queda pospuesto hasta el año siguiente? Cada implicación debe poder empezar en una fecha."
@@ -6816,10 +6817,17 @@
       if (!contra) return "M0";
       var mods = contra.mods || contradictionMods(contra.key) || [];
       var anchor = contra.anchorModule || null;
-      if (anchor && !moduleComplete(anchor) && canExecuteModule(anchor)) return anchor;
-      for (var i = 0; i < mods.length; i++) { if (!moduleComplete(mods[i]) && canExecuteModule(mods[i])) return mods[i]; }
-      if (anchor && canExecuteModule(anchor)) return anchor;
-      for (var j = 0; j < mods.length; j++) { if (canExecuteModule(mods[j])) return mods[j]; }
+      /* v17.54 · A3: el destino del «Responder» nunca es un componente con
+         una repregunta pendiente: ahí la respuesta se la traga la
+         repregunta y la aclaración no se responde. Se salta ese componente
+         y se busca otro dueño sin paso pendiente; solo en última instancia
+         se aterriza con la marca puesta (la puerta de commitAnswer deja
+         pasar la aclaración cuando se llegó por «Responder»). */
+      if (anchor && !moduleComplete(anchor) && canExecuteModule(anchor) && !pendingStep(anchor)) return anchor;
+      for (var i = 0; i < mods.length; i++) { if (!moduleComplete(mods[i]) && canExecuteModule(mods[i]) && !pendingStep(mods[i])) return mods[i]; }
+      if (anchor && canExecuteModule(anchor) && !pendingStep(anchor)) return anchor;
+      for (var j = 0; j < mods.length; j++) { if (canExecuteModule(mods[j]) && !pendingStep(mods[j])) return mods[j]; }
+      for (var k = 0; k < mods.length; k++) { if (canExecuteModule(mods[k])) return mods[k]; }
       return "M0";
     }
     document.addEventListener("click", function (e) {
@@ -6857,9 +6865,9 @@
              ejecutable de la clave, con la marca puesta. */
           var tgt41 = null;
           if (anchor41 && !moduleComplete(anchor41) && canExecuteModule(anchor41)) tgt41 = anchor41;
-          if (!tgt41) { for (var j41 = 0; j41 < mods41.length; j41++) { if (!moduleComplete(mods41[j41]) && canExecuteModule(mods41[j41])) { tgt41 = mods41[j41]; break; } } }
+          if (!tgt41) { for (var j41 = 0; j41 < mods41.length; j41++) { if (!moduleComplete(mods41[j41]) && canExecuteModule(mods41[j41]) && !pendingStep(mods41[j41])) { tgt41 = mods41[j41]; break; } } }
           if (tgt41) { mid = tgt41; ui.clarAnswerKey = null; ui.clarAnswerModule = null; }
-          else { var land47 = null; if (anchor41 && canExecuteModule(anchor41)) land47 = anchor41; if (!land47) { for (var k41 = 0; k41 < mods41.length; k41++) { if (canExecuteModule(mods41[k41])) { land47 = mods41[k41]; break; } } } mid = land47 || mods41[0] || mid; ui.clarAnswerKey = oc41.key; ui.clarAnswerModule = mid; }
+          else { var land47 = null; if (anchor41 && canExecuteModule(anchor41) && !pendingStep(anchor41)) land47 = anchor41; if (!land47) { for (var k41 = 0; k41 < mods41.length; k41++) { if (canExecuteModule(mods41[k41]) && !pendingStep(mods41[k41])) { land47 = mods41[k41]; break; } } } if (!land47) { for (var k42 = 0; k42 < mods41.length; k42++) { if (canExecuteModule(mods41[k42])) { land47 = mods41[k42]; break; } } } mid = land47 || mods41[0] || mid; ui.clarAnswerKey = oc41.key; ui.clarAnswerModule = mid; }
         }
       } catch (err41) {}
       /* v17.42 · F8: nunca se navega a un módulo completo sin la marca
@@ -8368,6 +8376,7 @@
        solo en C6/C10. El CAC vive en C4/C6 y el margen en C0/C6/C10. */
     function contradictionMods(key) {
       if (key === "cac-supera-margen" || key === "cac-supera-margen-ltv" || key === "cac-distinto" || key === "cac-distinto-canal") return ["M0", "M4", "M6", "M10"];
+      if (key === "alternativa-distinta") return ["M0", "M2", "M6", "M11"];
       if (key === "cero-ventas-corregido") return ["M0", "M1", "M2", "M6"]; /* v17.33 (WS1) · H1: la retractación del cero vive en el chat de su origen (C1), de la sonda (C2) y de las cifras (C0/C6) */
       if (key === "reto-corregido") return ["M0", "M6"]; /* v17.34 (WS2) · F4: la retractación de una distorsión del Retar vive en el chat de la sonda (C0) y de las cifras (C6) */
       if (key === "ingresos-fuentes-vs-total") return ["M0", "M6"];
@@ -8574,6 +8583,26 @@
       var figs = moneyFigures(text || "");
       var ownUnit = ownPriceDeclaredUnit();
       var i, f;
+      /* v17.54 · A2/B2: una corrección explícita manda sobre la cifra
+         errónea que la precede en el mismo texto combinado: la primera
+         figura «alternativa» posterior a la marca («me equivoqué», «me
+         confundí», «en realidad», «corrección») es la corregida; sin
+         ninguna posterior, vale la última del texto. Misma disciplina de
+         unidad que los pases de abajo: por venta o desconocida, nunca
+         mensual. */
+      var corrAt = String(text || "").search(/me equivoqu[eé]|me confund[ií]|en realidad|correcci[oó]n/i);
+      if (corrAt >= 0) {
+        var afterAlt = null, lastAlt = null;
+        for (var ci = 0; ci < figs.length; ci++) {
+          var cf = figs[ci];
+          if (cf.label !== "alternativa") continue;
+          if (cf.unit !== ownUnit && cf.unit !== "desconocida") continue;
+          lastAlt = cf;
+          if (!afterAlt && cf.i >= corrAt) afterAlt = cf;
+        }
+        if (afterAlt) return afterAlt;
+        if (lastAlt) return lastAlt;
+      }
       for (i = 0; i < figs.length; i++) {
         f = figs[i];
         if (f.label !== "alternativa" || f.unit !== ownUnit) continue;
@@ -8824,6 +8853,47 @@
        evaluación sigue con la siguiente regla, en el mismo orden. Sin
        lista, el comportamiento es el de siempre: la primera nota que
        dispara. */
+    /* v17.54 · A1/B1: todas las cifras con rol «alternativa» en todas las
+       respuestas, para detectar dos precios distintos de la alternativa.
+       Unidad por venta o desconocida, nunca mensual ni propia; el rescate
+       por cláusula vale como en pickAlternativeFigure (v17.52 F1a): una
+       cifra sin etiqueta cuya cláusula nombra a la alternativa («gasta
+       $55.000 en la alternativa») es de la alternativa. Dos valores
+       distintos solo cuentan si vienen de respuestas DISTINTAS (dos precios
+       en la misma respuesta son dos artículos, o una corrección en el
+       mismo texto, que ya resuelve pickAlternativeFigure). */
+    function alternativeFiguresAcrossAnswers() {
+      var out = [];
+      if (!state || !state.answers) return out;
+      var seen = {};
+      Object.keys(state.answers).forEach(function (mid) {
+        var arr = state.answers[mid] || [];
+        for (var qi = 0; qi < arr.length; qi++) {
+          var t = "";
+          try { t = combinedAnswer(mid, qi) || ""; } catch (e) { t = arr[qi] || ""; }
+          if (!t) continue;
+          var figs = [];
+          try { figs = moneyFigures(t); } catch (e) { figs = []; }
+          figs.forEach(function (f) {
+            var lab = f.label;
+            if (lab !== "alternativa") {
+              if (lab && lab !== "ninguna") return;
+              var cl = "";
+              try { cl = figureClause(t, f.i, f.len || 0); } catch (e) { cl = ""; }
+              if (!/(alternativa|competencia|otro\s+negocio|otra\s+tienda|otro\s+local|otro\s+taller|la\s+otra|en\s+otro\s+lado|en\s+la\s+calle|lo\s+que\s+paga\s+hoy|paga\s+hoy\s+por|la\s+cadena(?!\s+de\s+valor))/i.test(cl)) return;
+              lab = "alternativa";
+            }
+            if (f.unit === "mensual") return;
+            if (f.unit !== "por venta" && f.unit !== "desconocida") return;
+            var key = f.v + "|" + (f.unit || "") + "|" + mid + ":" + qi;
+            if (seen[key]) return;
+            seen[key] = 1;
+            out.push({ v: f.v, unit: f.unit, src: codeOf(mid) + " Q" + (qi + 1) });
+          });
+        }
+      });
+      return out;
+    }
     function contradictionNote(skipKeys) {
       if (!state) return null;
       var skip = skipKeys || [];
@@ -8838,6 +8908,26 @@
         return { key: "neto-mayor-precio", mods: contradictionMods("neto-mayor-precio"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me dijiste que tu precio es de $" + f.cobrado.v.toLocaleString("es-CO") + " y que te quedan netos $" + f.neto.v.toLocaleString("es-CO") + " por venta. Lo neto no puede ser más que el precio. ¿Me ayudas a revisar cuál de las dos cifras es la correcta?" };
       if (f.cobrado && f.alternativa && f.cobrado.unit === "por venta" && f.alternativa.unit === "por venta" && f.alternativa.v > 0 && f.cobrado.v > f.alternativa.v * 5 && !skipped("precio-5x-alternativa"))
         return { key: "precio-5x-alternativa", mods: contradictionMods("precio-5x-alternativa"), text: "Me llama la atención algo que me contaste: tu precio es más de cinco veces lo que paga tu cliente por la alternativa convencional ($" + f.alternativa.v.toLocaleString("es-CO") + " frente a $" + f.cobrado.v.toLocaleString("es-CO") + "). Puede ser verdad si tu valor es muy distinto, pero yo quiero entenderlo contigo: ¿qué recibe tu cliente por esa diferencia?" };
+      /* v17.54 · A1/B1: dos precios distintos de la alternativa en respuestas
+         distintas son una contradicción, no dos datos: se pregunta cuál es
+         el correcto antes de que la cifra errónea se cuele en la ficha, el
+         lienzo y el Plan. Misma tolerancia que «cac-distinto»: diferencia
+         mayor que el 20% o $100. Si ya existe una corrección registrada de
+         la alternativa, no se vuelve a preguntar: las respuestas crudas
+         siguen en desacuerdo después de corregir y la nota reaparecería. */
+      if (!skipped("alternativa-distinta") && correctedFigure("alternativa") == null) {
+        var altDiff = alternativeFiguresAcrossAnswers();
+        var altVals = [];
+        altDiff.forEach(function (af) { if (altVals.indexOf(af.v) < 0) altVals.push(af.v); });
+        if (altVals.length >= 2) {
+          var altA = null, altB = null;
+          altDiff.forEach(function (af) { if (af.v === altVals[0] && !altA) altA = af; if (af.v === altVals[1] && !altB) altB = af; });
+          var altGap = Math.abs(altVals[0] - altVals[1]);
+          if (altGap > Math.max(100, Math.round(Math.min(altVals[0], altVals[1]) * 0.20))) {
+            return { key: "alternativa-distinta", mods: contradictionMods("alternativa-distinta"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me contaste dos precios distintos para la alternativa: $" + altVals[0].toLocaleString("es-CO") + " (" + (altA ? altA.src : "") + ") y $" + altVals[1].toLocaleString("es-CO") + " (" + (altB ? altB.src : "") + "). ¿Cuál de los dos es el correcto?" };
+          }
+        }
+      }
       /* v17.26 (WS2) · Reglas del CAC, después de las tres anteriores y
          en este orden: primero CAC contra margen, luego dos CAC
          distintos. Solo dispara la primera que se cumpla, salvo las claves que openContradiction pide saltar (v17.32 WS5). */
@@ -8920,6 +9010,17 @@
        supresión por familia del CAC se conserva: resolver
        «cac-supera-margen» también suprime «cac-supera-margen-ltv» y
        viceversa. */
+    /* v17.54 · R2 (F1 v1747/v1748): la nota de UNA clave concreta, saltando las demás notas abiertas en orden: openContradiction() solo devuelve la primera. El botón «Responder» nombra la aclaración que el dueño vino a contestar; esa es la que manda en commitAnswer, no la primera de la lista. */
+    function contradictionNoteFor(key) {
+      var skip = [];
+      for (var g = 0; g < 12; g++) {
+        var n = contradictionNote(skip);
+        if (!n) return null;
+        if (n.key === key) return n;
+        if (skip.indexOf(n.key) < 0) skip.push(n.key);
+      }
+      return null;
+    }
     function openContradiction() {
       if (!state) return null;
       var list = state.contradictions || [];
@@ -8942,7 +9043,15 @@
              cambió de valor. */
           if (rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
         }
-        if (!suppressed) return n;
+        if (!suppressed) {
+          /* v17.54 · A3: la nota lleva el ancla del registro congelado: el
+             componente donde se detectó por primera vez es el hilo de la
+             propia aclaración, no C0 por defecto. */
+          try {
+            for (var ai = 0; ai < list.length; ai++) { if (list[ai] && list[ai].key === n.key && list[ai].anchorModule) { n.anchorModule = list[ai].anchorModule; break; } }
+          } catch (e) {}
+          return n;
+        }
         if (skip.indexOf(n.key) < 0) skip.push(n.key);
         if (fam[n.key]) fam[n.key].forEach(function (k) { if (skip.indexOf(k) < 0) skip.push(k); });
       }
@@ -8978,12 +9087,16 @@
             var frozen = null;
             for (var fi = 0; fi < list.length; fi++) { if (list[fi] && list[fi].key === n.key) { frozen = list[fi]; break; } }
             if (!frozen) {
-              frozen = { key: n.key, at: new Date().toISOString(), status: "open", figures: contradictionFiguresSnapshot(), text: n.text, sourceHash: contradictionSourceHash() };
+              frozen = { key: n.key, at: new Date().toISOString(), status: "open", figures: contradictionFiguresSnapshot(), text: n.text, sourceHash: contradictionSourceHash(), anchorModule: (ui && ui.module && n.mods && n.mods.indexOf(ui.module) >= 0) ? ui.module : null };
               list.push(frozen);
               try { persist(); } catch (e) {}
             } else if (frozen.status === "open" && frozen.text) {
               n.text = frozen.text;
             }
+            /* v17.54 · A3: la nota lleva el ancla del registro congelado
+               (ver openContradiction): el botón «Responder» que se pinta
+               con esta lista abre el hilo de la aclaración. */
+            try { if (frozen && frozen.anchorModule) n.anchorModule = frozen.anchorModule; } catch (e) {}
           }
           out.push(n);
         }
@@ -11157,9 +11270,9 @@
          pregunta se presenta como sugerencia/confirmación, no como hueco
          ya consumido (ver answeredCountFor y displayPrompt). */
       if (d.fullIfTwoFigures && moneySpans(src).length >= 2) {
-        return { kind: "full", excerpt: excerptOf(src, 140), incremental: d.incremental || "" };
+        return { kind: "full", excerpt: sentenceExcerpt(src, 140), incremental: d.incremental || "" };
       }
-      return { kind: "partial", excerpt: excerptOf(src, 140), incremental: d.incremental };
+      return { kind: "partial", excerpt: sentenceExcerpt(src, 140), incremental: d.incremental };
     }
     function answeredCountFor(p, id) {
       if (!p || !p.answers || !p.answers[id]) return 0; // v17.10: proyecto viejo sin este bloque
@@ -11531,11 +11644,11 @@
     }
     function buildTask13Text(due) {
       var a = state.answers.M13 || [];
-      var accion = excerptOf(a[0] || "", 220) || "la primera acción de tu plan de 90 días";
-      var indicador = excerptOf(a[2] || "", 200) || "tu indicador brújula semanal";
+      var accion = sentenceExcerpt(a[0] || "", 220) || "la primera acción de tu plan de 90 días";
+      var indicador = sentenceExcerpt(a[2] || "", 200) || "tu indicador brújula semanal";
       var hito30 = null;
       milestonesList().forEach(function (ms) { if (ms.day === 30) hito30 = ms.text; });
-      var hito = excerptOf(hito30 || a[3] || "", 200) || "tu hito del día 30";
+      var hito = sentenceExcerpt(hito30 || a[3] || "", 200) || "tu hito del día 30";
       return "Pon en marcha la primera acción de tu plan, esta que tú mismo escribiste: «" + accion + "».\n" +
         "En los próximos 7 días ejecútala de verdad y habla con al menos 3 personas reales de tu segmento sobre esa acción —clientes, prospectos o aliados—, anotando lo que te digan, con sus palabras.\n" +
         "Registra tu indicador brújula al inicio y al cierre de la tarea. Hoy lo definiste así: «" + indicador + "».\n" +
@@ -13262,7 +13375,7 @@
       /* v17.32 (WS4b) · G8: «fecha» y «plazo» solo como palabras
          completas: «reemplazo» contiene «plazo» y marcaba fecha donde
          no la hay (M9 Q3/Q4: «reemplazo operativo»). */
-      var date = /\b(fecha|plazo)\b/i.test(ex) || /para\s+cu[aá]ndo/i.test(qq);
+      var date = /\b(fecha|plazo)\b/i.test(ex) || /para\s+cu[aá]ndo/i.test(qq) || !!(q && q.fecha);
       /* v17.49 · F1: el caso es propiedad de la PREGUNTA, no de la redacción de su exige: M1 Q1 pide un caso en todas las etapas, pero las variantes de «En crecimiento» y «Validando» no nombran el caso en su exige y el aviso nunca aparecía. Con "caso": true en la pregunta base, exigeNeeds lo ve en todas las etapas (questionFor copia los campos base; las variantes solo reescriben q/chain/exige/why). */
       var example = /(caso real|cliente real|un caso|ejemplo|hecho real|hecho concreto)/i.test(ex) || !!(q && q.caso);
       var freq = /(frecuencia|cada\s+cu[aá]nto|con\s+qu[eé]\s+frecuencia|veces\s+por)/i.test(ex + " " + qq);
@@ -13292,6 +13405,90 @@
       if (/\b(google|tripadvisor|facebook)\b/i.test(a)) return false;
       return true;
     }
+    /* v17.54 · (a) Partes de una exige compuesta: se parte por «;»,
+       luego «,» y « y »; cada fragmento debe traer verbo o interrogativa
+       para que el chequeo aplique. */
+    function exigeParts(q) {
+      var ex = String((q && q.exige) || "").replace(/\s+/g, " ").trim();
+      if (!ex) return null;
+      var frags = [];
+      ex.split(";").forEach(function (f) {
+        String(f).split(",").forEach(function (g) {
+          String(g).split(/\s+y\s+/i).forEach(function (h) {
+            var s = String(h).replace(/^[\u2014\u2013\-\s]+/, "").replace(/[.\s]+$/, "").trim();
+            if (s) frags.push(s);
+          });
+        });
+      });
+      if (frags.length < 2) return null;
+      /* v17.54 · R2 (phase3 F10): un fragmento que empieza por «o » es la ALTERNATIVA del anterior («El mecanismo paso a paso, o la cifra honesta»): se fusiona con él y exigePartCovered lo resuelve como alternativa (basta una). Sin esto, la «o» se leía como conjunción y pedía las dos cosas. */
+      var merged54 = [];
+      frags.forEach(function (f) {
+        if (/^o\s+/i.test(f) && merged54.length) merged54[merged54.length - 1] = merged54[merged54.length - 1] + " o " + f.replace(/^o\s+/i, "");
+        else merged54.push(f);
+      });
+      frags = merged54;
+      if (frags.length < 2) return null;
+      var VERBISH = /\b(qui[eé]n|qui[eé]nes|qu[eé]|cu[aá]l|cu[aá]les|cu[aá]ndo|d[oó]nde|cu[aá]nto|cu[aá]nta|cu[aá]ntos|cu[aá]ntas|c[oó]mo|por\s+qu[eé])|\b(val|convien|distingu|difer|cuest|cobr|pag|vend|compr|lleg|pas|cambi|empez|termin|necesit|tien|hac|dic|tra|dej|qued|sal|entr|busc|encontr|us|prefier|elig|recomend|repet|vuelv|segu|falt|sobr|alcanz|cubr|gener|mid|dur|cuent|pid|son|es|hay|fu|ser|vien|va|van|llev|deb|pued|quier|sab|gust|import|pes|rind|sirv|ayud|muev|crec|baj|sub|gan|pierd|ahorr|invert|contrat|abr|cerr|mand|ped|ofrec|regal|prob|pregunt|respond|escrib|llam|visit)[a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1]*/i;
+      for (var i = 0; i < frags.length; i++) if (!VERBISH.test(frags[i])) return null;
+      return frags;
+    }
+    /* Un token de la parte está cubierto si aparece tal cual en la
+       respuesta o comparte un prefijo de 4 letras o más (la morfología
+       española: cliente/clienta, vendes/vendo, conviene/convienen). */
+    function exigePartTokenHit(ptok, answerTokens) {
+      for (var i = 0; i < answerTokens.length; i++) {
+        var at = answerTokens[i];
+        if (at === ptok) return true;
+        var n = 0;
+        while (n < ptok.length && n < at.length && ptok[n] === at[n]) n++;
+        if (n >= 4) return true;
+      }
+      return false;
+    }
+    function exigePartCovered(part, answer) {
+      var a = String(answer || "");
+      /* v17.54 · R2 (phase3 F10): las alternativas unidas por «o» («volvió, recomendó o se perdió», «el mecanismo o la cifra»): basta con que UNA esté cubierta. */
+      if (/\s+o\s+/i.test(part)) {
+        var alts54 = part.split(/\s+o\s+/i);
+        for (var ai54 = 0; ai54 < alts54.length; ai54++) if (exigePartCovered(alts54[ai54], a)) return true;
+        return false;
+      }
+      /* Las partes que mencionan cifra/fecha/caso se evalúan con su
+         propio chequeo, no por solape de palabras. */
+      if (/\b(fecha|plazo)\b/i.test(part)) return hasDateIn(a);
+      if (/\b(caso|ejemplo)\b/i.test(part)) return hasExample(a);
+      if (/\b(cifra|n[uú]mero|precio|costo|monto|cantidad|porcentaje|cu[aá]nt[oa]s?)\b/i.test(part)) return /\d/.test(a) || /\bcero\b/i.test(a);
+      var pt = ws6Tokens(part);
+      if (!pt.length) return true;
+      var at = ws6Tokens(a);
+      var hit = false;
+      for (var i = 0; i < pt.length; i++) {
+        if (exigePartTokenHit(pt[i], at)) { hit = true; break; }
+      }
+      /* «distingue» se cubre también con diferencia/diferente/distinto. */
+      if (!hit && /distingu/i.test(part) && /(diferencia|diferente|distinto|distinta)/i.test(a)) hit = true;
+      if (!hit) return false;
+      /* Una parte de contraste o de distinción («el que ya no conviene»,
+         «qué los distingue») no se cubre con una mención del buen lado:
+         la respuesta tiene que traer un marcador de contraste. */
+      if (/\bya\s+no\b|\bno\s+(conviene|vale|rinde)\b|\bdej[óo]\s+de\b|\bdistingu|\bdistinto\b/i.test(part)) {
+        if (!/\bmientras\b|\bpero\b|\ben cambio\b|\ba diferencia\b|\bm[áa]s que\b|\bmenos que\b|\bya\s+no\b|\bno\s+(me\s+)?(conviene|vale|rinde)\b|\bdej[óo]\s+de\b/i.test(a)) return false;
+      }
+      return true;
+    }
+    function exigePartsGap(text, q) {
+      var parts = exigeParts(q);
+      if (!parts) return null;
+      var t = String(text || "");
+      var missing = [];
+      var covered54 = 0;
+      parts.forEach(function (p) { if (exigePartCovered(p, t)) covered54++; else missing.push(p); });
+      if (!missing.length) return null;
+      /* v17.54 · R2 (phase3 F10): la regla de partes es para respuestas PARCIALES — cuando ninguna parte está cubierta, la respuesta no engancha con la exige (respuesta ajena, o pregunta mostrada distinta de la respondida, como la fixture de phase3 B C5 P3): señalar huecos ahí dispara cadenas que no corresponden (la cadena del cero en M5 Q2). Sin enganche, los chequeos viejos ya dijeron lo suyo. */
+      if (!covered54) return null;
+      return { text: "la parte que pide esta pregunta: " + missing.join("; "), needsParts: true, parts: missing };
+    }
     function exigeGap(text, q) {
       if (!q) return null;
       var needs = exigeNeeds(q);
@@ -13302,7 +13499,7 @@
          «cuando» no son un caso, y tres casos con nombre sí lo son. */
       var hasEx = hasExample(t);
       if (needs.number && !hasNum)
-        return { text: "la cifra que pide esta pregunta: " + excerptOf(q.exige || q.q || "", 90), needsNumber: true };
+        return { text: "la cifra que pide esta pregunta: " + sentenceExcerpt(q.exige || q.q || "", 120), needsNumber: true };
       /* v17.32 (WS4) · Un cero declarado sobre lo que la pregunta pide
          cancela la fecha y el ejemplo: si no hay ninguna reseña, no
          hay fecha de la más reciente que dar; si no hay ningún caso,
@@ -13329,6 +13526,14 @@
          tiene fecha que dar cuando no hay reconocimiento (C11 Q2). */
       if (needs.date && !hasDateInOwn(t, q) && !zeroWaiver && !absenceWaiver(t, q) && !dateIsConditional(q, t))
         return { text: "la fecha o el plazo que pide esta pregunta", needsNumber: false };
+      /* v17.54 · (a) La exige compuesta se revisa al final, solo cuando
+         los chequeos viejos dirían que no hay hueco: un cero honesto no
+         genera hueco de partes (la dispensa ya pasó arriba). */
+      /* v17.54 · R2 (v1738 F11): cuando la pregunta pide un caso y la respuesta trae uno, el caso ES la respuesta (regla v17.44 F4b): la revisión por partes no puede reabrir lo que el chequeo de ejemplo ya cerró — «Por ejemplo, mi cliente Carlos viene desde el primer mes…» cuenta como respuesta completa de C2 Q6 aunque no nombre cada aspecto de la exige. */
+      if (!zeroWaiver && !(needs.example && hasEx)) {
+        var pg54 = exigePartsGap(t, q);
+        if (pg54) return pg54;
+      }
       return null;
     }
     /* v17.25 · UNA sola valoración de evidencia (assessEvidence): la
@@ -13530,7 +13735,8 @@
          que falta), para que la solidez la pese como lo que es. */
       var untestedHyp = isUntestedHypothesis(t, q, stage);
       if (untestedHyp && label === "Fuerte") label = "Por validar";
-      if (untestedHyp && !miss.length) miss = ["es un supuesto sin probar con datos reales: falta la prueba con clientes reales y su resultado"];
+      /* v17.54 · R2 (F5 v1748): una hipótesis sin probar sigue siendo un supuesto aunque la respuesta tenga ADEMÁS otros huecos (p. ej. las partes que faltan, v17.54 (a)): antes, el hueco «supuesto» solo se añadía cuando miss estaba vacío, así que el hueco de partes lo tragaba y la respuesta quedaba «Por validar» / «por buen camino» en vez de «Débil». El hueco supuesto es una clasificación de la evidencia, no un hueco alternativo: se añade junto a los demás, una sola vez. */
+      if (untestedHyp && !miss.some(function (mm) { return /supuesto sin probar|supuesto explícito/.test(mm); })) miss = miss.concat(["es un supuesto sin probar con datos reales: falta la prueba con clientes reales y su resultado"]);
       /* v17.29 (WS2) · Etiqueta coherente con el hueco: un «Por validar»
          cuyo hueco es un supuesto sin probar no va «por buen camino» —
          la burbuja diría eso en la primera línea y pediría el supuesto
@@ -14250,14 +14456,59 @@
       if (!ltvUnitPlural) { try { var _en44 = perSaleNounEarly(); if (_en44) ltvUnitPlural = okrPluralNoun(_en44); } catch (e) {} }
       var NOUNS = "prendas|servicios|ventas|baños|clientes|clientas|pedidos|unidades|reservas|alumnos|consultas|noches|panes|membresías|membresias|clases|sesiones|tazas|platos|piezas" + (ltvUnitPlural ? "|" + ltvUnitPlural : "");
       var VERBS = "vendo|vendiendo|vender|atiendo|atendiendo|atender|hago|haciendo|hacer|entrego|entregando|entregar|sirvo|sirviendo|servir|realizo|realizando|realizar|completo|completando|completar|muevo|moviendo|mover|tengo|teniendo|tener";
+      /* v17.54 · A4: la cláusula que contiene la cifra, cortada en los
+         límites de frase y de coma (el punto de miles no corta): ahí se
+         decide si la cifra es una necesidad de equilibrio o una venta
+         real. */
+      function volClause54(t, start, end) {
+        var s = String(t || "");
+        var b = -1;
+        for (var bi = start - 1; bi >= 0; bi--) {
+          var bc = s[bi];
+          if (bc === "." && /\d/.test(s[bi - 1] || "") && /\d/.test(s[bi + 1] || "")) continue;
+          if (/[.!?;:,]/.test(bc)) { b = bi; break; }
+        }
+        var a = s.length;
+        for (var ai = end; ai < s.length; ai++) {
+          var ac = s[ai];
+          if (ac === "." && /\d/.test(s[ai - 1] || "") && /\d/.test(s[ai + 1] || "")) continue;
+          if (/[.!?;:,]/.test(ac)) { a = ai; break; }
+        }
+        var acm = s.slice(end, a).search(/,\s/);
+        if (acm >= 0) a = end + acm;
+        return s.slice(b + 1, a);
+      }
       function scanVol(t) {
         if (!t) return null;
-        var re = new RegExp("(hoy\\s+)?(" + VERBS + ")\\s+(?:unas?|unos?)?\\s*(\\d[\\d.,]*)\\s*(" + NOUNS + ")\\s*(?:al|por)\\s*mes", "i");
-        var m = String(t).match(re);
-        if (!m) return null;
-        var v = ws6ParseMoneyNum(m[3]);
-        if (v == null || v <= 0 || v >= 100000) return null;
-        return { v: v, noun: m[4].toLowerCase(), verb: m[2].toLowerCase(), raw: m[0] };
+        var re = new RegExp("(hoy\\s+)?(" + VERBS + ")\\s+(?:unas?|unos?)?\\s*(\\d[\\d.,]*)\\s*(" + NOUNS + ")\\s*(?:al|por)\\s*mes", "gi");
+        var m, cands = [], firstNoun = null;
+        while ((m = re.exec(String(t))) !== null) {
+          var v = ws6ParseMoneyNum(m[3]);
+          if (v == null || v <= 0 || v >= 100000) continue;
+          if (!firstNoun) firstNoun = m[4].toLowerCase();
+          cands.push({ v: v, noun: m[4].toLowerCase(), verb: m[2].toLowerCase(), raw: m[0], hoy: !!m[1], idx: m.index, len: m[0].length });
+        }
+        var kept = cands.filter(function (c) {
+          var cl = volClause54(t, c.idx, c.idx + c.len);
+          return !/necesit|equilibrio/i.test(cl);
+        });
+        var hoy = null, first = null;
+        kept.forEach(function (c) { if (!first) first = c; if (!hoy && c.hoy) hoy = c; });
+        var pick = hoy || first;
+        if (pick) return { v: pick.v, noun: pick.noun, verb: pick.verb, raw: pick.raw };
+        /* Número pelado con «hoy»: «hoy vendo 200» sin sustantivo ni «al
+           mes» — el sustantivo lo pone la misma respuesta (o el valor de
+           vida). Sin sustantivo no hay volumen: no se inventa la unidad. */
+        var bare = new RegExp("(hoy\\s+)(" + VERBS + ")\\s+(?:unas?|unos?)?\\s*(\\d[\\d.,]*)\\b", "gi");
+        var bm;
+        while ((bm = bare.exec(String(t))) !== null) {
+          var bv = ws6ParseMoneyNum(bm[3]);
+          if (bv == null || bv <= 0 || bv >= 100000) continue;
+          var bnoun = firstNoun || ltvUnitPlural;
+          if (!bnoun) continue;
+          return { v: bv, noun: bnoun, verb: bm[2].toLowerCase(), raw: bm[0] + " " + bnoun };
+        }
+        return null;
       }
       var a = scanVol(mainAnswerText("M10", 1));
       if (a) { a = okrVolumeFixHeadcount(a, ltvUnitPlural); a.src = "C10 Q2"; return a; }
@@ -14268,7 +14519,11 @@
       var bm2 = q7b.match(new RegExp("(?:mes normal|normal)[^:;]{0,60}?:?\\s*(\\d[\\d.,]*)\\s*(" + NOUNS + ")", "i"));
       if (bm2) { var bv2 = ws6ParseMoneyNum(bm2[1]); if (bv2 != null && bv2 > 0) return okrVolumeFixHeadcount({ v: bv2, noun: bm2[2].toLowerCase(), verb: null, raw: bm2[0], src: "C10 Q7" }, ltvUnitPlural); }
       try {
-        var rf = retarFigures();
+        /* v17.54 · R5-B6: retarFigures lee okrVolumeNow para su volumen; si
+           okrVolumeNow llega aquí DESDE retarFigures, no vuelve a entrar
+           en él (la bandera __retarInVolume corta la reentrada): sin esto
+           las dos funciones se llamarían en círculo. */
+        var rf = window.__retarInVolume ? null : retarFigures();
         var rv = rf && rf.volume;
         if (rv) {
           var rvn = (typeof rv === "number") ? rv : rv.v;
@@ -14325,7 +14580,7 @@
        precio premium (C6 Q3, lo que ya pagan por urgencia/premium) y su
        señal propia para cambiar («menos de 10 clientas al mes…» → 10). */
     function okrThesisInfo() {
-      var none = { chosen: null, label: null, signalCount: null, signalNoun: null, premiumPrice: null, premiumWord: null, unchosen: false };
+      var none = { chosen: null, label: null, signalCount: null, signalNoun: null, premiumPrice: null, premiumWord: null, signalObject: null, unchosen: false };
       var chosen = (mainAnswerText("M12", 4) || "").trim();
       if (!chosen) return none;
       if (ws6IsThreeTheses(chosen)) { none.unchosen = true; return none; }
@@ -14362,13 +14617,18 @@
         }
       }
       var sig = chosen.match(/menos de\s+(\d+)\s*(clientas?|clientes?)/i);
+      /* v17.54 · B9: el objeto de la señal («pidan el masaje profundo»)
+         sale de la propia elegida, no del sustituto genérico («premium»)
+         que se infería de C6 Q3. */
+      var sigObj = (chosen.match(/pidan\s+([^.,;]+)/i) || [])[1];
+      if (sigObj) sigObj = sigObj.trim();
       var prem = null, premWord = null;
       var q3 = combinedAnswer("M6", 2) || "";
       var pf = moneyFigures(q3);
       if (pf.length) prem = pf[0].v;
       if (/urgencia|urgente/i.test(q3 + " " + chosen)) premWord = "urgencia";
       else if (/premium|corte especial/i.test(q3 + " " + chosen)) premWord = "premium";
-      return { chosen: chosen, label: label, signalCount: sig ? parseInt(sig[1], 10) : null, signalNoun: sig ? sig[2].toLowerCase() : null, premiumPrice: prem, premiumWord: premWord, unchosen: false };
+      return { chosen: chosen, label: label, signalCount: sig ? parseInt(sig[1], 10) : null, signalNoun: sig ? sig[2].toLowerCase() : null, premiumPrice: prem, premiumWord: premWord, signalObject: sigObj || null, unchosen: false };
     }
     /* El constructor: 1 objetivo con 3 resultados clave, en orden de
        prioridad — (KR1) que las cuentas cuadren: la brecha si la hay,
@@ -14421,7 +14681,7 @@
           source: "C6 Q1 contra C0 Q1",
           target: { gap: 0, sourcesTotal: gap.sourcesTotal, declaredTotal: gap.declaredTotal }
         });
-      } else if (goal && declared != null) {
+      } else if (goal && declared != null && !(srcs && srcs.sources && srcs.sources.length >= 2 && srcs.sum != null && srcs.sum !== declared)) {
         var note1 = null;
         /* v17.41 · F8: la nota solo dice que las fuentes cuadran cuando
            de verdad suman lo declarado. Antes se afirmaba siempre que
@@ -14519,7 +14779,7 @@
         var ratio = (cac != null && cac > 0) ? Math.round(ltv.v / cac) : null;
         var kr3text;
         if (cac != null && margin != null) {
-          kr3text = "Tu costo de adquirir cada " + cl.sg + " se mantiene en " + okrFmt(cac) + " o menos, por debajo de tu margen de " + okrFmt(margin) + " por " + noun + ", y tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
+          kr3text = "Tu costo de adquirir cada " + cl.sg + " se mantiene en " + okrFmt(cac) + " o menos, muy por debajo de tu valor de vida de " + okrFmt(ltv.v) + (ratio != null ? " (cada " + cl.sg + " vale " + ratio + " veces lo que cuesta traer" + (cl.sg === "clienta" ? "la" : "lo") + ")" : "") + ", y tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
         } else if (cac != null) {
           kr3text = "Tu costo de adquirir cada " + cl.sg + " se mantiene en " + okrFmt(cac) + " o menos, y tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
         } else if (margin != null) {
@@ -14533,7 +14793,7 @@
         if (freqPhrase) kr3base += " Tu " + cl.sg + " habitual viene " + freqPhrase + ": esa frecuencia sostiene tu valor de vida de " + okrFmt(ltv.v) + ".";
         var kr3note = null;
         if (thesis.chosen && thesis.premiumPrice != null) {
-          kr3note = "Tu tesis elegida en C12: " + thesis.label + " a " + okrFmt(thesis.premiumPrice) + (thesis.signalCount != null ? "; tu propia señal para cambiar es que menos de " + thesis.signalCount + " " + (thesis.signalNoun || cl.pl) + " al mes pidan " + (thesis.premiumWord || "premium") + "." : ".");
+          kr3note = "Tu tesis elegida en C12: " + thesis.label + (/\$\s*[\d.,]+\s*$/.test(thesis.label) ? "" : " a " + okrFmt(thesis.premiumPrice)) + (thesis.signalCount != null ? "; tu propia señal para cambiar es que menos de " + thesis.signalCount + " " + (thesis.signalNoun || cl.pl) + " al mes pidan " + (thesis.signalObject || thesis.premiumWord || "premium") + "." : ".");
         } else if (thesis.chosen) {
           kr3note = "Tu tesis elegida en C12: " + thesis.label + ".";
         }
@@ -15069,7 +15329,12 @@
       var meta = state.answerMeta[key] || {};
       var q = qOverride || frozenVerdictQ(mid, qi) || questionFor(m, qi);
       /* v17.49 · F1: el veredicto congelado guardaba la pregunta reducida a {q, exige, sinNumero} y PERDÍA el «caso»: exigeNeeds(verdictQ) no veía el caso en M1 Q1 y la burbuja/auditoría nunca avisaban, aunque questionFor sí lo trajera. El flag viaja con la pregunta congelada (dpSnap.q ya lo trae; la reducción lo botaba). */
-      if (q) meta.verdictQ = { q: q.q || "", exige: q.exige || "", sinNumero: !!q.sinNumero, caso: !!q.caso };
+      /* v17.54 · B3b: la pregunta congelada también lleva "fecha" (igual
+         que v17.49 F1 llevó "caso"): sin él, exigeNeeds(verdictQ).date
+         era falso y el veredicto congelado decía «Fuerte» aunque la
+         pregunta viva exige una fecha — la burbuja decía «no me falta
+         nada crítico» mientras la auditoría marcaba la pregunta. */
+      if (q) meta.verdictQ = { q: q.q || "", exige: q.exige || "", sinNumero: !!q.sinNumero, caso: !!q.caso, fecha: !!q.fecha };
       /* v17.32 (WS4) · Se puntúa principal + repreguntas contestadas
          (combinedAnswerEvidence): antes solo se puntuaba la principal
          y re-congelar tras una repregunta era no-op. */
@@ -15185,6 +15450,46 @@
     }
     function excerptOf(text, n) {
       return wordTruncate(text, n);
+    }
+    /* v17.54 · (b) Resumen con sentido completo, nunca un corte a mitad
+       de frase con «…»: la frase completa si cabe en el presupuesto; si
+       no, la cláusula completa más larga dentro del presupuesto; si no
+       hay ni frase ni cláusula, la frase entera cuando es corta. El
+       punto de miles no es fin de frase y la coma decimal tampoco. */
+    function sentenceExcerpt(text, n) {
+      var s = String(text || "").replace(/\s+/g, " ").trim();
+      if (!s) return s;
+      var lim = n || 120;
+      if (s.length <= lim) return s;
+      var head = s.slice(0, lim);
+      function sentEnd(h) {
+        var end = -1;
+        for (var i = 0; i < h.length; i++) {
+          var c = h[i];
+          if (c !== "." && c !== "!" && c !== "?") continue;
+          if (c === "." && /\d/.test(h[i - 1] || "") && /\d/.test(h[i + 1] || "")) continue;
+          if (i + 1 >= h.length || /\s/.test(h[i + 1])) end = i + 1;
+        }
+        return end;
+      }
+      var se = sentEnd(head);
+      if (se > 0) return head.slice(0, se).trim();
+      function clauseEnd(h) {
+        var end = -1;
+        for (var i = 0; i < h.length; i++) {
+          var c = h[i];
+          if (c !== "," && c !== ";" && c !== ":") continue;
+          if (c === "," && /\d/.test(h[i - 1] || "") && /\d/.test(h[i + 1] || "")) continue;
+          end = i;
+        }
+        return end;
+      }
+      var ce = clauseEnd(head);
+      if (ce > 0) return head.slice(0, ce).trim();
+      var first = s.match(/^((?:[^.!?;]|\.(?=\d))+[.!?])/);
+      if (first && first[0].length <= 160) return first[0].trim();
+      var sp = head.lastIndexOf(" ");
+      return (sp > 0 ? head.slice(0, sp) : head).trim();
     }
     /* v17.24 · El veredicto se evalúa sobre TODO lo acumulado de la
        pregunta (respuesta principal + repreguntas), nunca sobre un solo
@@ -15410,7 +15715,38 @@
                subtramo. */
             var seg48 = figureSegment(String(text), figureIdx, effLen48);
             if (MONTHLY48.test(seg48) && !PERUNIT48.test(seg48)) return { label: "", definitive: true };
-            if (RIVAL48.test(sent48)) return { label: canon.alternativa === value ? "alternativa" : "", definitive: canon.alternativa === value };
+            /* v17.54 · B8: el segmento propio de la cifra nombra a la alternativa
+               («por la alternativa», «en la otra tienda»): la cláusula
+               decide el rol aunque el valor no coincida con el canon —
+               mientras la nota alternativa-distinta está abierta, el canon
+               aún trae el valor erróneo y la cifra bien atribuida quedaba
+               sin etiqueta («me diste la cifra de $55.000», C2 Q7). El
+               marco de frase (RIVAL_SENT50, abajo) conserva su chequeo de
+               canon: un marco rival no etiqueta una cifra del dueño. */
+            /* v17.54 · B8b: el marcador rival vale para ESTA cifra solo si no
+               pertenece a la cifra siguiente: «pagó $70.000 por un masaje
+               que en la otra empresa le cobraban $90.000» — el «otra
+               empresa» es de los $90.000, no de los $70.000 que el cliente
+               le pagó al dueño. Un marcador antes de la cifra siempre
+               cuenta; uno después solo cuenta si no hay otra cifra después
+               de él en el segmento («Paga $55.000 por la alternativa»:
+               después del marcador no hay otra cifra). */
+            if (RIVAL48.test(seg48)) {
+              var rivalCounts48 = true;
+              try {
+                var segFigs48 = moneyFigures(seg48);
+                var firstFig48 = segFigs48 && segFigs48.length ? segFigs48[0] : null;
+                if (firstFig48 && firstFig48.v === value) {
+                  var m48 = RIVAL48.exec(seg48);
+                  if (m48 && m48.index > firstFig48.i) {
+                    var rest48 = seg48.slice(m48.index);
+                    var laterFig48 = moneyFigures(rest48).filter(function (f) { return f.v !== value; });
+                    if (laterFig48.length) rivalCounts48 = false;
+                  }
+                }
+              } catch (e48b) {}
+              if (rivalCounts48) return { label: "alternativa", definitive: true };
+            }
             /* v17.52 · F1: «me deja $19.000 por unidad» es lo neto, no el
                precio: un verbo de neto pegado a ESTA cifra (desde la cifra
                anterior hasta esta) la etiqueta «neto», aunque el canon no
@@ -15436,7 +15772,7 @@
                («especial») solo es una mención: la cifra sin ancla sigue
                sin etiqueta (control sin ancla). */
             /* v17.53 · F3: un verbo propio con destinatario rival («paga $75.000 a la empresa del centro») es del rival, no propio: el verbo no manda cuando la cifra se la lleva otro. */
-            if (OWN_VERB48.test(sent48)) {
+            if (OWN_VERB48.test(seg48)) {
               if (/a\s+(la\s+)?(empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro|alternativa|competencia|otra\s+empresa|otro\s+negocio|la\s+otra\s+(tienda|empresa)|otro\s+proveedor)\b/i.test(sent48)) return { label: "", definitive: true };
               return { label: "propio", definitive: true };
             }
@@ -15557,7 +15893,7 @@
       return s;
     }
     function bubbleTopic(q) {
-      return excerptOf(bubbleTopicFull(q), 70);
+      return sentenceExcerpt(bubbleTopicFull(q), 120);
     }
     /* v17.34 (WS4) · F10: figuras FUERA de la oración del cero, para
        nombrarlas en la burbuja en vez de presentar toda la respuesta
@@ -15917,7 +16253,7 @@
       var parts = microDiagParts(m, qi, text, quoteText);
       return analiaBubbleCls(
         '<span class="qtag">Lo que yo veo</span>' +
-        "De lo que me acabas de contar, yo me quedo con esto: «" + esc(excerptOf(quoteText || text, 120)) + "»<br>" +
+        "De lo que me acabas de contar, yo me quedo con esto: «" + esc(sentenceExcerpt(quoteText || text, 120)) + "»<br>" +
         "<strong>Lo que yo veo es:</strong> " + parts.veo + ". <strong>Y lo que todavía me falta:</strong> " + esc(parts.falta) + parts.ws6Extra,
         "micro");
     }
@@ -18139,6 +18475,11 @@
         m.classList.remove("dim", "hit");
         m.style.display = "";
         if (!query) return;
+        /* v17.54 · B4: la búsqueda es sobre lo que el usuario DIJO: las
+           burbujas del coach, del sistema y de la tarea se ocultan con la
+           consulta (la tarea incrusta extractos de las respuestas y por
+           eso casaba aunque no fuera una respuesta). */
+        if (!m.classList.contains("user")) { m.style.display = "none"; return; }
         if (m.textContent.toLowerCase().indexOf(query) >= 0) { m.classList.add("hit"); highlightQueryIn50(m, query); }
         else m.style.display = "none";
       });
@@ -18267,7 +18608,7 @@
       if (m.id === "M14" && taskReported()) {
         /* El resultado de la tarea de C13 alimenta C14: se cita aquí, en el
            mismo chat, como el primer dato real del sistema de medición. */
-        t += analiaBubbleCls('<span class="qtag">Tu primer dato real · El resultado de la tarea de C13</span><strong>Este componente se alimenta de lo que reportaste al cerrar la Ejecución:</strong><br>«' + esc(excerptOf(state.task13.report, 700)) + '»<br><span class="why">Tenlo presente en cada respuesta de aquí en adelante: tu línea base y tus metas nacen de este dato real —lo que ya pasó y lo que ya dijeron las personas—, no de una suposición.</span>', "task");
+        t += analiaBubbleCls('<span class="qtag">Tu primer dato real · El resultado de la tarea de C13</span><strong>Este componente se alimenta de lo que reportaste al cerrar la Ejecución:</strong><br>«' + esc(sentenceExcerpt(state.task13.report, 700)) + '»<br><span class="why">Tenlo presente en cada respuesta de aquí en adelante: tu línea base y tus metas nacen de este dato real —lo que ya pasó y lo que ya dijeron las personas—, no de una suposición.</span>', "task");
       }
       if (m.id === "M14" && taskReported()) t += okrMeasurementBubble("C14");
       var step = answeredCount(m.id);
@@ -19203,7 +19544,7 @@
        marcadores de periodo son nombres de mes, «el mes pasado»,
        «este mes», «esta semana», «la semana pasada», «ayer» y
        «en N meses/días/semanas». */
-    var PERIOD_MARKER_RE = /(?:en\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b|el\s+mes\s+pasado|este\s+mes|esta\s+semana|la\s+semana\s+pasada|\bayer\b|en\s+\d+\s*(meses|d[ií]as|semanas)\b/i;
+    var PERIOD_MARKER_RE = /(?:en\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b|el\s+mes\s+pasado|este\s+mes|esta\s+semana|la\s+semana\s+pasada|\bayer\b|en\s+los\s+(?:[úu]ltimos)\s+\d+\s*(meses|d[ií]as|semanas)\b|en\s+\d+\s*(meses|d[ií]as|semanas)\b/i;
     function volumePeriodOf(text) {
       var m = String(text || "").match(PERIOD_MARKER_RE);
       if (!m) return null;
@@ -20459,9 +20800,12 @@
          otro negocio. «menos» solo cuenta como pérdida pegado al número
          («menos 3 pedidos»): un «20 pedidos al mes, 5 menos que antes»
          no convierte los 20 servidos en pérdida. */
-      var LOSS_RE = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan)/i;
+      /* v17.54 · R5-B6: «me cuesta N clientas al mes» es una PÉRDIDA de clientas, no volumen servido: sin esto, una baja («eso me cuesta 4 clientas al mes», V2 C3 Q1) se leía como la base de clientes del negocio. */
+      var LOSS_RE = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan|me\s+cuesta(n)?\b)/i;
       var OTHER_VOL_RE = /(otros?\s+(gimnasios?|florer[ií]as?|negocios?|locales?|hostales?|tiendas?)|competencia|vecin[oa]s?|otra\s+florer[ií]a|otro\s+negocio|la\s+cadena(?!\s+de\s+valor))/i;
-      for (i = 0; i < texts.length && (!f.volume || !f.volumeLost || !f.volumeLostPeriod || !f.volumePeriod) && !f.zeroSales; i++) {
+      var volCands54 = [];
+      /* v17.54 · R2 (phase3 F4-A): la elección por niveles (B6c) necesita la lista COMPLETA de candidatos: el bucle salía en cuanto se llenaban los tres huecos de pérdida/periodo, antes de llegar a M10, y el volumen real («Hoy vendo unas 500 panes al mes») nunca se recogía. Los huecos se siguen llenando por el camino; solo se deja de parar antes de tiempo. */
+      for (i = 0; i < texts.length && !f.zeroSales; i++) {
         t = texts[i].t;
         var volRe = /(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?)\s*(?:al|por)\s*(d[ií]a|mes)|(?:al|por)\s*(d[ií]a|mes)[^0-9]{0,40}(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?)/gi;
         var vm;
@@ -20479,6 +20823,10 @@
              a los sustantivos, la capacidad ganaba por orden y tapaba
              el volumen real (125 clientes al mes). */
           if (/capacidad/i.test(win)) continue;
+          /* v17.54 · B6c: una necesidad no es volumen («Necesito vender
+             100 piezas al mes para cubrir los fijos» es la meta de
+             equilibrio, no lo que se vende hoy). */
+          if (/necesit[oa]/i.test(win)) continue;
           /* v17.34 (WS2) · F4: el conteo manda sobre la tasa. Primero se
              mira SU vecindad: un marco temporal propio («en octubre
              perdí 2 ventas») hace del conteo un total de periodo, nunca
@@ -20549,8 +20897,130 @@
             continue;
           }
           if (OTHER_VOL_RE.test(win)) continue;
-          if (!f.volume) { f.volume = { v: vv, noun: noun, unit: unit }; f.volumeSrc = texts[i].src; }
+          /* v17.54 · B6: un volumen HIPOTÉTICO («Si la demanda se
+             triplica… necesitaría… 360 sesiones al mes») no es el volumen
+             de hoy: la «si» + «triplicar» o el «necesitaría» en su misma
+             cláusula lo descartan, y el reto sigue buscando el volumen
+             real en las respuestas siguientes. */
+          if (/necesitar[ií]a|si\s+la\s+demanda/i.test(tightSeg) || /si\s+la\s+demanda[^.!?;]{0,80}?triplic/i.test(t)) continue;
+          /* v17.54 · R2 (phase3 F4-A): el punto de equilibrio no es volumen servido («Mi punto de equilibrio es 300 panes al mes»): la cifra ES el equilibrio, no lo que se vende hoy. «Por encima del equilibrio» no excluye: ahí el equilibrio es la comparación, no la cifra. */
+          if (/(punto de equilibrio|equilibrio)\s+(es|:)/i.test(tightSeg)) continue;
+          /* v17.54 · R5-B6: la frase que contiene la cifra, desde el
+             principio de la frase hasta la cifra misma (cortan «.» «!»
+             «?» «;»; «,» y «:» no: la etiqueta vive antes de los dos
+             puntos, «Mi meta es facturar…: 60 clases al mes»). Ahí se
+             decide si la cifra es frecuencia por clienta, meta o
+             escenario, sin que la frase vecina contamine. */
+          var frameStart54 = countStart;
+          /* v17.54 · R5-B6: el «.» de miles ($9.600.000) no es fin de frase: un punto con dígito a ambos lados es separador de miles y se salta al retroceder; sin esto, el marco de la meta («Mi meta es facturar $9.600.000…: 60 clases») quedaba en «600.000 en 12 meses: » y la guarda de meta no veía la palabra «meta» (V2 daba 60 en vez de 50). */
+          while (frameStart54 > 0) {
+            var ch54 = t[frameStart54 - 1];
+            if (/[.!?;]/.test(ch54) && !(ch54 === "." && /\d/.test(t[frameStart54 - 2] || "") && /\d/.test(t[frameStart54] || ""))) break;
+            frameStart54--;
+          }
+          var frameBefore54 = t.slice(frameStart54, countStart);
+          /* v17.54 · R5-B6: una frecuencia POR CLIENTA («contrata 3
+             sesiones al mes», «compra 2 piezas al mes») no es el volumen
+             del negocio: es lo que hace UNA clienta, no lo que vende el
+             negocio al mes. El verbo va pegado a la cifra («contrata 3»,
+             no «compran 200»: el plural es volumen agregado). Tampoco
+             «N <unidad> al mes por clienta». */
+          if (/\b(contrata|compra|toma)\s+(unas?|unos?)?\s*$/.test(frameBefore54) || /por\s+(clienta|cliente|alumna|alumno)\b/i.test(tightSeg)) continue;
+          /* v17.54 · R5-B6: una cifra enmarcada como META («Mi meta es
+             facturar…: 60 clases al mes», «Mi objetivo es vender…») no es
+             el volumen de hoy: es el objetivo, no lo que se vende. Sin
+             esto, la meta de V2 (60 clases) tapaba el volumen real. */
+          if (/(\bmeta\b|\bobjetivo\b|proyecci[oó]n|voy\s+a\s+(facturar|vender|cobrar)|facturar[eé]\b|vender[eé]\b|cobrar[eé]\b|quiero\s+(facturar|vender|cobrar)|espero\s+(facturar|vender|cobrar)|en\s+(los\s+)?pr[oó]ximos?\s+\d+\s*meses|dentro\s+de\s+\d+\s*meses)/i.test(frameBefore54)) continue;
+          /* v17.54 · R5-B6: un escenario ya NO se excluye, se DEGRADA
+             (R4 lo excluía y eso dejaba a B sin ningún candidato con
+             sustantivo: el 120 solo vivía en «El escenario pesimista es
+             vender 120 sesiones al mes» y en «hoy vendo 120» sin
+             sustantivo). La etiqueta vive antes de los dos puntos, así
+             que se mira la frase entera, no solo la ventana de 40
+             caracteres de R4b. Una pérdida condicional («perdería 200
+             panes al mes») tampoco es volumen: es lo que pasaría. */
+          /* v17.54 · R5-B6: «Base: N» es la cifra del mes NORMAL, no un
+             escenario: en F4-A es el único 500 del flujo y el Retar debe
+             tomarlo. Lo que sí es escenario es la frase «El escenario X es
+             vender N» y los rótulos Pesimista/Optimista (y «mes malo/bueno»).
+             En V2 los dos escenarios van en frase y el degradado deja el 50
+             pesimista; en F4-A la base queda como cifra real. */
+          var scen54 = /(pesimista|optimista|\bescenario\b|\bmes\s+(malo|bueno)\b)/i.test(frameBefore54) || /((pesimista|optimista)\s*:|escenario\s+\w+\s+es)/i.test(t.slice(Math.max(0, countStart - 40), countStart));
+          if (/perder[ií]a/i.test(tightSeg)) continue;
+          volCands54.push({ v: vv, noun: noun, unit: unit, src: texts[i].src, seg: tightSeg, scenario: scen54 });
         }
+      }
+      /* v17.54 · B6: el volumen del reto es el de VENTAS (unidades), no un
+         recuento de clientas: «40 clientas al mes» no se multiplica por el
+         margen por sesión. Entre los candidatos se prefiere el primero
+         cuyo sustantivo es la unidad que se cobra (la del valor de vida);
+         si no hay ninguno, vale el primero, como antes. */
+      if (volCands54.length) {
+        var saleNoun54 = null;
+        try { var _li54 = extractLtvInfo(); if (_li54 && _li54.perSaleNoun) saleNoun54 = String(_li54.perSaleNoun).toLowerCase(); } catch (e54) { saleNoun54 = null; }
+        if (!saleNoun54) { try { var _en54 = perSaleNounEarly(); if (_en54) saleNoun54 = String(_en54).toLowerCase(); } catch (e54b) { saleNoun54 = null; } }
+        var salePlural54 = saleNoun54 ? okrPluralNoun(saleNoun54) : null;
+        var pick54 = null;
+        function isSaleNoun54(cn) { return cn === salePlural54 || cn === saleNoun54 || okrPluralNoun(cn) === salePlural54; }
+        /* v17.54 · R5-B6: una cifra atribuida a UN MIEMBRO del equipo («Mi ayudante atiende 30 sesiones al mes») es SU parte, no el volumen del negocio: no manda en la elección por niveles (queda para el último recurso). */
+        function isPartial54(seg) { return /^\s*(mi|la|el|un|una|mis)\s+(ayudante|esposa|esposo|emplead[oa]s?|soci[oa]s?|herman[oa]s?|prim[oa]s?|hij[oa]s?)\b/i.test(seg || ""); }
+        if (salePlural54) {
+          /* v17.54 · B6c: la frecuencia por clienta («contrata 3 sesiones
+             al mes») no es volumen: se prefiere la cifra de VENTAS. Entre
+             las de la unidad que se cobra, primero la de hoy («hoy vendo»),
+             luego cualquier verbo de venta («vender», «vendo»), y solo
+             después la primera. */
+          var tiers54 = [/(^|[^a-z\u00e1\u00e9\u00ed\u00f3\u00fa])hoy([^a-z\u00e1\u00e9\u00ed\u00f3\u00fa]|$)/i, /(vendo|vendes|vender|vendiendo)/i];
+          for (var t54 = 0; t54 < tiers54.length && !pick54; t54++) {
+            for (var p54 = 0; p54 < volCands54.length; p54++) {
+              var cn54 = String(volCands54[p54].noun || "").toLowerCase();
+              if (!volCands54[p54].scenario && volCands54[p54].unit === "mes" && isSaleNoun54(cn54) && tiers54[t54].test(volCands54[p54].seg || "")) { pick54 = volCands54[p54]; break; }
+            }
+          }
+          if (!pick54) {
+            for (var p54b = 0; p54b < volCands54.length; p54b++) {
+              var cn54b = String(volCands54[p54b].noun || "").toLowerCase();
+              if (!volCands54[p54b].scenario && !isPartial54(volCands54[p54b].seg) && volCands54[p54b].unit === "mes" && isSaleNoun54(cn54b)) { pick54 = volCands54[p54b]; break; }
+            }
+          }
+          /* v17.54 · R5-B6: cabezas antes que escenario: un conteo de CLIENTES («125 clientes al mes») con su frecuencia declarada («compran 4 veces al mes») ES el volumen del negocio (125×4=500 ventas, F4-A) y está por encima de una cifra de escenario; la frecuencia la resuelve volumeSalesPerMonth, no este pick. */
+          if (!pick54) {
+            for (var p54h = 0; p54h < volCands54.length; p54h++) {
+              var cn54h = String(volCands54[p54h].noun || "").toLowerCase();
+              if (!volCands54[p54h].scenario && !isPartial54(volCands54[p54h].seg) && volCands54[p54h].unit === "mes" && isHeadcountNoun(cn54h)) { pick54 = volCands54[p54h]; break; }
+            }
+          }
+          /* v17.54 · R5-B6: último recurso, una cifra de ESCENARIO (la primera en orden de texto): si no hay ninguna cifra real, el escenario es lo único que hay — mejor que una frecuencia por clienta (excluida arriba) o que nada. En B es el 120 pesimista (= el «hoy vendo 120» sin sustantivo); en V2, el 50 pesimista. */
+          if (!pick54) {
+            for (var p54c = 0; p54c < volCands54.length; p54c++) {
+              var cn54c = String(volCands54[p54c].noun || "").toLowerCase();
+              if (volCands54[p54c].scenario && volCands54[p54c].unit === "mes" && isSaleNoun54(cn54c)) { pick54 = volCands54[p54c]; break; }
+            }
+          }
+        }
+        if (!pick54) pick54 = volCands54[0];
+      }
+      /* v17.54 · R5-B6: el volumen del reto es el mismo que el de KR2
+         cuando hay una lectura DIRECTA de «hoy» en C10 Q2 (okrVolumeNow):
+         las dos funciones no pueden discrepar dentro del mismo entregable
+         (en B eran 3 contra 120). Solo vale la lectura directa (src C10
+         Q2) con el sustantivo en el propio texto: si el sustantivo viene
+         de la conversión de cabezas («Hoy tengo 40 clientas» → 40
+         sesiones), la lectura es de clientas y el Retar la trata como
+         cabezas × frecuencia, no como sesiones. Sin lectura directa,
+         manda la elección por niveles de arriba (en V2, el 50 pesimista;
+         okrVolumeNow dice 60 por el escenario base y el Retar no lo toma
+         como volumen de hoy). */
+      var okrv54 = null;
+      window.__retarInVolume = true;
+      try { okrv54 = okrVolumeNow(); } catch (e54c) { okrv54 = null; }
+      window.__retarInVolume = false;
+      if (okrv54 && okrv54.src === "C10 Q2" && okrv54.v > 0 && okrv54.noun && String(okrv54.raw || "").toLowerCase().indexOf(String(okrv54.noun).toLowerCase()) >= 0) {
+        f.volume = { v: okrv54.v, noun: String(okrv54.noun).toLowerCase(), unit: "mes" };
+        f.volumeSrc = okrv54.src;
+      } else if (pick54) {
+        f.volume = { v: pick54.v, noun: pick54.noun, unit: pick54.unit };
+        f.volumeSrc = pick54.src;
       }
       /* Facturación mensual: cifra con unidad mensual en cualquier respuesta.
          v17.25 (WS5) · Solo dinero PROPIO: una cifra mensual que el texto
@@ -21151,6 +21621,47 @@
         rec.dateReaskAsked = true;
         return true;
       }
+      /* v17.54 · (c) La cadena se agotó y la cifra que la pregunta exige
+         sigue faltando: se pide explícitamente, una sola vez, en lugar de
+         avanzar con el hueco abierto. Un cero honesto no se re-pregunta:
+         «no tengo clientes» ya es la cifra. */
+      if (!rec.chainSkipped && !rec.numberReaskAsked && !q.sinNumero) {
+        var ng54 = null;
+        try { ng54 = exigeGap(combinedAnswerEvidence(m.id, qi), q); } catch (e) { ng54 = null; }
+        if (ng54 && ng54.needsNumber) {
+          var hz54 = false;
+          try { hz54 = honestZero(combinedAnswerEvidence(m.id, qi), q); } catch (e) { hz54 = false; }
+          if (!hz54) {
+            rec.steps.push({ probe: "Todavía me falta la cifra que pide esta pregunta: ¿cuánto es, en números?", answer: "", kind: "chain", numberReask: true });
+            rec.numberReaskAsked = true;
+            return true;
+          }
+        }
+      }
+      /* v17.54 · (a)+(c) La cadena se agotó y la exige compuesta sigue
+         con partes sin responder: se pide explícitamente, una sola vez,
+         nombrando las partes literales. La red de seguridad lee el
+         veredicto congelado como la del caso (v17.48): si la auditoría
+         dice que falta una parte, la pregunta se hace aunque exigeGap
+         diga que no. */
+      if (!rec.chainSkipped && !rec.partReaskAsked) {
+        var pg54b = null;
+        try { pg54b = exigeGap(combinedAnswerEvidence(m.id, qi), q); } catch (e) { pg54b = null; }
+        var parts54 = (pg54b && pg54b.needsParts && pg54b.parts) ? pg54b.parts : null;
+        if (!parts54) {
+          try {
+            var vf54 = verdictFor(m.id, qi);
+            var miss54 = vf54 && vf54.miss ? vf54.miss.join(" ") : "";
+            var mm54 = miss54.match(/la parte que pide esta pregunta:\s*([^.;]+(?:;[^.;]+)*)/i);
+            if (mm54) parts54 = mm54[1].split(";").map(function (s) { return String(s || "").trim(); }).filter(function (s) { return !!s; });
+          } catch (e54) { parts54 = null; }
+        }
+        if (parts54 && parts54.length) {
+          rec.steps.push({ probe: "Todavía me falta de esta pregunta: " + parts54.join("; ") + ". ¿Me cuentas lo que falta?", answer: "", kind: "chain", partReask: true });
+          rec.partReaskAsked = true;
+          return true;
+        }
+      }
       return false;
     }
 
@@ -21210,6 +21721,7 @@
       if (key === "costo-mayor-precio") return { cobrado: ["por venta"], costo: ["por venta"], neto: ["por venta"] };
       if (key === "neto-mayor-precio") return { cobrado: ["por venta"], neto: ["por venta"] };
       if (key === "precio-5x-alternativa") return { cobrado: ["por venta"], alternativa: ["por venta"] };
+      if (key === "alternativa-distinta") return { cobrado: ["por venta"], alternativa: ["por venta"] };
       if (key === "ingresos-fuentes-vs-total") return { ingresoTotal: ["mensual"] };
       if (key.indexOf("unidad-") === 0) return null;
       return null;
@@ -21302,6 +21814,13 @@
          antes solo contaba la contradicción dura y el «sin unidad
          clara» no tenía clave ni registro, así que volvía siempre. */
       var openContra = openContradiction() || openUnitClarification();
+      /* v17.54 · R2 (F1 v1747/v1748): el botón «Responder» nombra UNA aclaración (ui.clarAnswerKey): esa es la que el dueño vino a contestar, aunque otra nota (p. ej. «alternativa-distinta», nueva en v17.54) esté abierta antes en el orden de openContradiction(). Sin esto, clarViaResponder era falso (la clave no coincidía con la primera nota abierta) y el commit se bloqueaba — o resolvía la nota equivocada. Si la nota de esa clave ya no existe, se usa la primera abierta, como antes. */
+      if (ui && ui.clarAnswerKey) {
+        try {
+          var targetNote54 = contradictionNoteFor(ui.clarAnswerKey);
+          if (targetNote54) openContra = targetNote54;
+        } catch (e) {}
+      }
       /* v17.33 (WS1) · H1: foto del cero ANTES de guardar esta respuesta: si el texto que llega lo corrige («sí tengo ventas…»), la retractación se registra abajo. */
       var zeroBefore = declaresZeroSalesRaw();
       /* v17.34 (WS2) · F2: foto de la sonda de cero ANTES de guardar esta
@@ -21336,12 +21855,12 @@
          suene a corrección («en realidad…»): nunca se sobrescribe
          una resolución con el texto respondido a otra pregunta. */
       var clarLeads = ws7ClarLeads(text, openContra);
-      if (openContra && !pendFirst && (!hasFreshQuestion || clarLeads) && clarIntent) {
+      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads) && clarIntent) {
         clarCorr = parseCorrectedFigures(text, openContra.key);
         /* v17.53 · F7: por el botón «Responder» la familia no se comprueba: el dueño vino a contestar ESTA aclaración (sin pregunta nueva esperando), así que el texto es su respuesta aunque no traiga cifras con rol claro — la resolución ya marca needsRole y pregunta el rol en el hilo, en vez de dejar la respuesta sin registrar. */
         if (!clarViaResponder && !correctionBelongsToFamily(clarCorr, openContra.key)) clarIntent = false;
       }
-      if (openContra && !pendFirst && (!hasFreshQuestion || clarLeads) && clarIntent) {
+      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads) && clarIntent) {
         if (!state.contradictions) state.contradictions = [];
         var corr = clarCorr;
         var existing = null;
@@ -21792,9 +22311,9 @@
       /* v17.38 · Igual que duplicateInfoFor: el incremental vive también
          en el duplicado completo. */
       if (d.fullIfTwoFigures && moneySpans(src).length >= 2) {
-        return { kind: "full", excerpt: excerptOf(src, 140), incremental: d.incremental || "" };
+        return { kind: "full", excerpt: sentenceExcerpt(src, 140), incremental: d.incremental || "" };
       }
-      return { kind: "partial", excerpt: excerptOf(src, 140), incremental: d.incremental };
+      return { kind: "partial", excerpt: sentenceExcerpt(src, 140), incremental: d.incremental };
     }
     /* Texto que se muestra como pregunta: en duplicado parcial, el
        reconocimiento + solo la parte incremental; en lo demás, la q
@@ -21871,7 +22390,7 @@
         clearActiveMode(); /* v17.25: pedir un ejemplo o una explicación no es una respuesta: el modo no se consume ni queda pegado */
         var ejemplo = "";
         var prev = state.answers.M0 ? (state.answers.M0[1] || state.answers.M0[0] || "") : "";
-        if (prev) ejemplo = " Por ejemplo, tú mismo me contaste antes: «" + excerptOf(prev, 160) + "».";
+        if (prev) ejemplo = " Por ejemplo, tú mismo me contaste antes: «" + sentenceExcerpt(prev, 160) + "».";
         addCoachNote(ui.module, cur.qi, (intent === "ejemplo" ? "Claro, yo te pongo un ejemplo de lo que busco aquí. " : "Tranquilo, yo te lo explico de otra forma. ") + "Lo que yo quiero saber con esta pregunta es: " + (cur.q ? cur.q.why : "") + ejemplo + " Respóndeme con lo que tengas, aunque sea corto; y si todavía no lo sabes, escríbeme «No lo sé todavía» y yo lo dejo marcado como pendiente.");
         box.value = ""; renderChat(); return;
       }
@@ -21880,7 +22399,7 @@
         var stepBack = answeredCount(ui.module);
         if (stepBack > 0) {
           var pa = state.answers[ui.module][stepBack - 1];
-          addCoachNote(ui.module, stepBack - 1, "Claro, volvamos. La pregunta anterior fue: «" + excerptOf(recordedQuestion(ui.module, stepBack - 1), 200) + "» y tú me respondiste: «" + excerptOf(pa, 200) + "». Si quieres corregirla, usa el botón Editar de tu respuesta; si no, seguimos donde íbamos.");
+          addCoachNote(ui.module, stepBack - 1, "Claro, volvamos. La pregunta anterior fue: «" + sentenceExcerpt(recordedQuestion(ui.module, stepBack - 1), 200) + "» y tú me respondiste: «" + sentenceExcerpt(pa, 200) + "». Si quieres corregirla, usa el botón Editar de tu respuesta; si no, seguimos donde íbamos.");
         } else {
           addCoachNote(ui.module, 0, "Claro, volvamos al principio de este bloque: todavía no me has respondido la primera pregunta, así que empezamos por ella cuando quieras.");
         }
@@ -22243,7 +22762,11 @@
       var due = parseTask13Due(state.task13.due);
       if (!due && state.task13.assignedAt) due = new Date(new Date(state.task13.assignedAt).getTime() + 7 * 24 * 3600 * 1000);
       if (!due) return null;
-      var diff = Math.ceil((due - new Date()) / (24 * 3600 * 1000));
+      /* v17.54 · B5: días de calendario, no horas redondeadas hacia
+         arriba: el día parcial corriente no es un día entero que falte. */
+      var now0 = new Date(); now0.setHours(0, 0, 0, 0);
+      var due0 = new Date(due.getFullYear(), due.getMonth(), due.getDate());
+      var diff = Math.round((due0 - now0) / (24 * 3600 * 1000));
       return { due: due, days: diff };
     }
     function followBoardHtml() {
@@ -26096,6 +26619,15 @@
       var img = videoEl.parentElement ? videoEl.parentElement.querySelector(".brand-avatar-img") : null;
       if (img) img.hidden = false;
     }
+    /* v17.54 · (d) El video del avatar no se descarga ni se reproduce
+       hasta entrar: mientras tanto solo el poster y la imagen fija. Se
+       habilita al entrar (demo o con cuenta), nunca desde lockScreen. */
+    window.__avatarVideoEnabled = false;
+    function enableAvatarVideos() {
+      if (window.__avatarVideoEnabled) return;
+      window.__avatarVideoEnabled = true;
+      try { applyAvatarOutfit(avatarOutfit()); } catch (e) {}
+    }
     function applyAvatarOutfit(outfit) {
       if (!AVATAR_OUTFITS[outfit]) outfit = "verde";
       try { window.localStorage.setItem(AVATAR_KEY, outfit); } catch (e) {}
@@ -26107,11 +26639,13 @@
         else v.src = avatarVideoSrc(outfit);
         v.hidden = false;
         if (s) s.hidden = true;
-        try {
-          v.load();
-          var p = v.play();
-          if (p && p.catch) p.catch(function () { showAvatarStill(); });
-        } catch (e) { showAvatarStill(); }
+        if (window.__avatarVideoEnabled) {
+          try {
+            v.load();
+            var p = v.play();
+            if (p && p.catch) p.catch(function () { showAvatarStill(); });
+          } catch (e) { showAvatarStill(); }
+        }
       }
       if (s) s.src = avatarStillSrc(outfit);
       /* v17.21 · El avatar del encabezado es el video, más grande (64 px),
@@ -26125,11 +26659,13 @@
         cv.hidden = false;
         var ca0 = $("chatAvatarImg");
         if (ca0) ca0.hidden = true;
-        try {
-          cv.load();
-          var cp = cv.play();
-          if (cp && cp.catch) cp.catch(function () { showChatAvatarStill(); });
-        } catch (e) { showChatAvatarStill(); }
+        if (window.__avatarVideoEnabled) {
+          try {
+            cv.load();
+            var cp = cv.play();
+            if (cp && cp.catch) cp.catch(function () { showChatAvatarStill(); });
+          } catch (e) { showChatAvatarStill(); }
+        }
       }
       var ca = $("chatAvatarImg");
       if (ca) ca.src = avatarStillSrc(outfit);
@@ -26144,11 +26680,13 @@
         bv.hidden = false;
         var bi = bv.parentElement ? bv.parentElement.querySelector(".brand-avatar-img") : null;
         if (bi) bi.hidden = true;
-        try {
-          bv.load();
-          var bp = bv.play();
-          if (bp && bp.catch) bp.catch(function () { showBrandAvatarStill(bv); });
-        } catch (e) { showBrandAvatarStill(bv); }
+        if (window.__avatarVideoEnabled) {
+          try {
+            bv.load();
+            var bp = bv.play();
+            if (bp && bp.catch) bp.catch(function () { showBrandAvatarStill(bv); });
+          } catch (e) { showBrandAvatarStill(bv); }
+        }
       });
       document.querySelectorAll(".brand-avatar-img").forEach(function (bi) {
         bi.src = avatarStillSrc(outfit);
@@ -26404,6 +26942,7 @@
       renderSidebar();
       showView(state ? "resumen" : "welcome");
       toast("Entraste en modo demo: tu trabajo queda solo en este navegador.");
+      try { enableAvatarVideos(); } catch (e) {}
     };
     /* Arranque: si hay un proyecto guardado en este navegador, se
        restaura automáticamente y la página abre en el Resumen, con el
@@ -27524,6 +28063,27 @@
            de quien entrara después. */
         var localUser = readPersisted(lsKey());
         var hasLocal = !!localUser;
+        /* v17.54 · (d) Entrada inmediata con la copia local de ESTA cuenta:
+           se pinta ya con lo que hay en este navegador y la fusión con la
+           nube corre por detrás; el usuario navega mientras tanto. Solo
+           la clave con uid (v17.37): la copia sin cuenta retenida al
+           arrancar se descarta como siempre, nunca se presenta. */
+        if (hasLocal) {
+          try {
+            store = toStoreShape(localUser);
+            state = store.projects[store.activeProjectId] || null;
+          } catch (e54) { store = null; state = localUser || null; }
+          if (state) {
+            ensureAnswers();
+            ui.module = "M0";
+            for (var ri54 = 0; ri54 < MODULES.length; ri54++) {
+              if (!moduleFullyComplete(MODULES[ri54].id)) { ui.module = MODULES[ri54].id; break; }
+            }
+          }
+          booted = true; window.__booted = true;
+          renderSidebar();
+          showView(state ? "resumen" : "welcome");
+        }
         /* v17.28 (WS2) · La entrada lee el diseño NUEVO: la subcolección
            items (readCloudAllProjects) y el documento meta (readCloudMeta)
            son la fuente principal; el documento viejo de un solo documento
@@ -27895,6 +28455,7 @@
            sabe si es administrador, se repintan los dos. */
         try { if (typeof renderResumen === "function") renderResumen(); } catch (e) {}
         try { if (typeof renderProgressPanel === "function") renderProgressPanel(); } catch (e) {}
+        try { enableAvatarVideos(); } catch (e) {}
       }
 
       /* ---------- Modo demo (v17): sin cuenta, datos solo en este navegador ---------- */
