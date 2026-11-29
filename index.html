@@ -6538,9 +6538,17 @@
        («últimos 20 clientes», «quién pagó más») en su versión de
        hipótesis, para que nunca se pregunte como si el dato existiera. */
     function hasZeroDataBusiness() {
+      /* v17.55 · F15: un negocio con ventas declaradas no es «sin
+         datos»: si el total mensual declarado es mayor que cero, la
+         respuesta «$0 el primer mes» es historia, no el estado de hoy. */
+      try { var tot55 = extractDeclaredMonthlyTotal(); if (tot55 != null && tot55 > 0) return false; } catch (e55) {}
       if (!state || !state.answers || !state.answers.M0) return false;
       for (var zi = 0; zi < state.answers.M0.length; zi++) {
         var zt = String(state.answers.M0[zi] || "");
+        /* v17.55 · F15: la propia respuesta que declara ventas hoy no
+           es un cero: «ahora vendo $5.400.000 al mes» cancela el «$0»
+           del primer mes de la misma respuesta. */
+        try { if (monthlyTotalFromText(zt) != null && monthlyTotalFromText(zt) > 0) continue; } catch (e55b) {}
         if (/\b(0|cero|ning[uú]n(a|os|as)?)\b[^.]{0,40}\b(clientes?|ventas?|pedidos?)\b/i.test(zt)) return true;
         if (/\b(no tengo|todav[ií]a no tengo|a[uú]n no tengo|sin)\b[^.]{0,40}\b(clientes?|ventas?)\b/i.test(zt)) return true;
         /* v17.29 (WS1) · «todavía no he vendido nada» no decía «no tengo
@@ -6668,11 +6676,35 @@
     }
     function currentStage(proj) { var p = proj || (state && state.project); return (p && p.stage) || ""; }
     function currentSize(proj) { var p = proj || (state && state.project); return (p && p.size) || ""; }
+    /* v17.55 · F15: la ETAPA EFECTIVA de una pregunta. Un negocio en
+       «Validando» que ya opera —ventas declaradas, o su propia
+       descripción en presente («Tengo una floristería… Armo
+       arreglos…»)— se lee como «Operando, primeros clientes»: sus
+       preguntas no pueden decirle «Todavía no tienes clientes» ni
+       «cuando arranques». La etapa del proyecto no cambia; solo la
+       variante que se le muestra. */
+    function effectiveStageForQuestion55(st) {
+      if (st !== "Validando") return st;
+      try {
+        var tot = extractDeclaredMonthlyTotal();
+        if (tot != null && tot > 0) return "Operando, primeros clientes";
+      } catch (e) {}
+      try {
+        var desc = mainAnswerText("M0", 0) || "";
+        if (desc) {
+          var mOp = desc.match(/\b(tengo|armo|hago|preparo|vendo|entrego|llevo|atiendo|cobro|facturo|ofrezco)\b[^.!?;]{0,60}\b(clienta|cliente|comprador|hu[eé]sped|paciente|alumna|usuario)s?\b/i);
+          if (mOp) return "Operando, primeros clientes";
+          if (/\b(tengo|cuento con)\s+\d+\s*(clientas?|clientes?)\b/i.test(desc)) return "Operando, primeros clientes";
+        }
+      } catch (e2) {}
+      return st;
+    }
     function questionFor(m, qi, stage, size) {
       var base = (typeof m === "string" ? mod(m) : m);
       if (!base || !base.questions || !base.questions[qi]) return null;
       var q = base.questions[qi];
       var st = (stage === undefined) ? currentStage() : (stage || "");
+      st = effectiveStageForQuestion55(st);
       var sz = (size === undefined) ? currentSize() : (size || "");
       var out = {}, k, v;
       for (k in q) if (Object.prototype.hasOwnProperty.call(q, k)) out[k] = q[k];
@@ -6866,7 +6898,10 @@
           var tgt41 = null;
           if (anchor41 && !moduleComplete(anchor41) && canExecuteModule(anchor41)) tgt41 = anchor41;
           if (!tgt41) { for (var j41 = 0; j41 < mods41.length; j41++) { if (!moduleComplete(mods41[j41]) && canExecuteModule(mods41[j41]) && !pendingStep(mods41[j41])) { tgt41 = mods41[j41]; break; } } }
-          if (tgt41) { mid = tgt41; ui.clarAnswerKey = null; ui.clarAnswerModule = null; }
+          /* v17.55 · F17: aterrizar en un módulo incompleto CONSERVA la
+             marca de la aclaración: antes se limpiaba y la respuesta se
+             tragaba como respuesta de la pregunta nueva (C6 Q1). */
+          if (tgt41) { mid = tgt41; ui.clarAnswerKey = oc41.key; ui.clarAnswerModule = mid; }
           else { var land47 = null; if (anchor41 && canExecuteModule(anchor41) && !pendingStep(anchor41)) land47 = anchor41; if (!land47) { for (var k41 = 0; k41 < mods41.length; k41++) { if (canExecuteModule(mods41[k41]) && !pendingStep(mods41[k41])) { land47 = mods41[k41]; break; } } } if (!land47) { for (var k42 = 0; k42 < mods41.length; k42++) { if (canExecuteModule(mods41[k42])) { land47 = mods41[k42]; break; } } } mid = land47 || mods41[0] || mid; ui.clarAnswerKey = oc41.key; ui.clarAnswerModule = mid; }
         }
       } catch (err41) {}
@@ -7071,7 +7106,7 @@
          Sin esto, «$8.000 POR TAZA» era «sin unidad clara» y ninguna
          aclaración la apagaba. Las propias ganan el empate porque van
          antes y el desempate es por distancia. */
-      { re: /\b(?:por|cada)\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b|favor\b|eso\b|esto\b|lo\b|la\b|el\b|los\b|las\b|un\b|una\b|uno\b|unos\b|unas\b|vez\b|veces\b|ejemplo\b|tanto\b|cuanto\b|qu[eé]\b|s[ií]\b|no\b|primera\b|primer\b|segunda\b|segundo\b|última\b|último\b|pasada\b|pasado\b|próxima\b|próximo\b)([a-záéíóúñ]+)\b/i, unit: "por venta" }
+      { re: /\b(?:por|cada)\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b|favor\b|eso\b|esto\b|lo\b|la\b|el\b|los\b|las\b|un\b|una\b|uno\b|unos\b|unas\b|vez\b|veces\b|ejemplo\b|tanto\b|cuanto\b|qu[eé](?![a-záéíóúñ])|s[ií](?![a-záéíóúñ])|no\b|primera\b|primer\b|segunda\b|segundo\b|última\b|último\b|pasada\b|pasado\b|próxima\b|próximo\b)([a-záéíóúñ]+)\b/i, unit: "por venta" }
     ];
     var MONEY_KIND_PATTERNS = [
       { re: /\b(neto|neta|me quedan|quedan netos?|ganancia neta|utilidad neta|margen neto|lo que me queda)\b/i, kind: "neto" },
@@ -7262,7 +7297,7 @@
        facturar $1.000.000 al mes en seis meses. Hoy facturo $2.400.000
        al mes», el «facturo» de la cláusula siguiente derrotaba la
        guarda y la meta reemplazaba las ventas declaradas. */
-    var GOAL_FIGURE_RE = /(\bmeta\b|\bobjetivo\b|\bescenario\b|pesimista|optimista|proyecci[oó]n|voy\s+a\s+(facturar|vender|cobrar)|facturar[eé]\b|vender[eé]\b|cobrar[eé]\b|quiero\s+(facturar|vender|cobrar)|espero\s+(facturar|vender|cobrar)|en\s+(los\s+)?pr[oó]ximos?\s+\d+\s*meses|dentro\s+de\s+\d+\s*meses)/i;
+    var GOAL_FIGURE_RE = /(\bmeta\b|\bobjetivo\b|\bescenario\b|pesimista|optimista|proyecci[oó]n|voy\s+a\s+(facturar|vender|cobrar)|facturar[eé](?![a-záéíóúñ])|vender[eé](?![a-záéíóúñ])|cobrar[eé](?![a-záéíóúñ])|quiero\s+(facturar|vender|cobrar)|espero\s+(facturar|vender|cobrar)|en\s+(los\s+)?pr[oó]ximos?\s+\d+\s*meses|dentro\s+de\s+\d+\s*meses)/i;
     function isGoalFramedFigure(clause) {
       return GOAL_FIGURE_RE.test(String(clause || ""));
     }
@@ -8041,6 +8076,14 @@
         var sub = ch.match(/o sea[,\s]*\$\s*([\d.,]+)/i);
         var v = null;
         if (sub) v = parseInt(sub[1].replace(/[.,]/g, ""), 10);
+        /* v17.55 · F6a: un «o sea $X» que es un TOTAL DE PERIODO
+           («En los últimos 3 meses di 360 arreglos…, o sea
+           $16.200.000») no es una fuente mensual: se salta el trozo
+           entero, igual que la rama mensual ya hace con
+           figureIsPeriodTotal. */
+        if (sub && v != null && !isNaN(v)) {
+          try { if (figureIsPeriodTotal(ch)) v = null; } catch (e55i) {}
+        }
         if (v == null || isNaN(v)) {
           var figs = moneyFigures(ch);
           var qty = ch.match(/(\d[\d.,]*)\s*(?:ventas?|clientes?|pedidos?|almuerzos?|platos?)\s+al mes/i);
@@ -8287,6 +8330,27 @@
         var clause = figureClause(s, f.i, f.len || 0);
         if (isGoalFramedFigure(clause) || figureIsPeriodTotal(clause)) return;
         if (enumStart >= 0 && f.i >= enumStart && f.i < enumEnd && !/en\s+total|factur|suman/i.test(clause)) return;
+        /* v17.55 · F3: una cifra de MARGEN nunca es el total de ventas
+           («Mi margen es $4.800.000 al mes»): la palabra de margen más
+           cercana antes de la cifra manda sobre la de ventas cuando
+           está después de ella. La ventana va desde la cifra anterior
+           o el último terminador de frase, lo que sea más tarde; y un
+           «de margen/neto» justo después de la cifra también la
+           descalifica. */
+        var segStart55 = 0;
+        try {
+          var prevEnd55 = 0;
+          for (var pe55 = 0; pe55 < k; pe55++) { var peEnd55 = figs[pe55].i + (figs[pe55].len || 0); if (peEnd55 > prevEnd55) prevEnd55 = peEnd55; }
+          var lastTerm55 = Math.max(s.lastIndexOf(".", f.i), s.lastIndexOf("!", f.i), s.lastIndexOf("?", f.i), s.lastIndexOf(";", f.i));
+          segStart55 = Math.max(prevEnd55, lastTerm55 + 1);
+        } catch (e55) { segStart55 = 0; }
+        var seg55 = s.slice(segStart55, f.i);
+        var marginWords55 = seg55.match(/\b(margen|neto|netos|utilidad|ganancia|me\s+deja|me\s+dejan|me\s+queda|me\s+quedan)\b/gi) || [];
+        var salesWords55 = seg55.match(/\b(ventas|ingresos|factur\w*|vendo|vendemos|total)\b/gi) || [];
+        var lastMargin55 = marginWords55.length ? seg55.toLowerCase().lastIndexOf(marginWords55[marginWords55.length - 1].toLowerCase()) : -1;
+        var lastSales55 = salesWords55.length ? seg55.toLowerCase().lastIndexOf(salesWords55[salesWords55.length - 1].toLowerCase()) : -1;
+        if (lastMargin55 >= 0 && (lastSales55 < 0 || lastMargin55 > lastSales55)) return;
+        if (/^\s*(de\s+)?(margen|neto|netos|utilidad|ganancia)\b/i.test(s.slice(f.i + (f.len || 0), f.i + (f.len || 0) + 20))) return;
         monthly = f;
         if (/factur|vendo|vendes|ventas|ingresos?|ingreso|entran|entra|gano|ganas|total/i.test(clause) && !/fuentes de ingresos/i.test(clause)) withVerb = f;
       });
@@ -8337,6 +8401,7 @@
       for (var i = 0; i < list.length; i++) {
         var r = list[i];
         if (r.key !== "ingresos-fuentes-vs-total" || r.status !== "resolved") continue;
+        if (r.needsRole === true) continue; /* v17.55 · F6b (ronda 2): resuelta SIN rol no es resuelta: la pregunta por el rol sigue abierta y la nota no se suprime. */
         if (r.sourceHash && r.sourceHash === contradictionSourceHash()) return true;
         if (r.figures && figuresMatchSnapshot(r.figures, "ingresos-fuentes-vs-total")) return true;
       }
@@ -9037,6 +9102,9 @@
           var rec = list[i];
           if (rec.status !== "resolved") continue;
           if (rec.key !== n.key && !(fam[n.key] && fam[n.key].indexOf(rec.key) >= 0)) continue;
+          /* v17.55 · F6b: un registro con needsRole NO suprime la nota:
+             la nota sigue abierta hasta que el rol llegue. */
+          if (rec.needsRole === true) continue;
           if (rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
           /* v17.29 (WS4) · La supresión sobrevive a respuestas posteriores
              en las preguntas de origen: solo se levanta si una cifra
@@ -9077,6 +9145,9 @@
           var rec = list[i];
           if (rec.status !== "resolved") continue;
           if (rec.key !== n.key && !(fam[n.key] && fam[n.key].indexOf(rec.key) >= 0)) continue;
+          /* v17.55 · F6b: un registro con needsRole NO suprime la nota:
+             la nota sigue abierta hasta que el rol llegue. */
+          if (rec.needsRole === true) continue;
           if (rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
           if (rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
         }
@@ -9377,7 +9448,7 @@
              al mes, facturo $1.000.000 en el escenario pesimista» no es
              el total de hoy, y «en 2 meses son $4.800.000 en total» no es
              mensual. */
-          else if (openKey === "ingresos-fuentes-vs-total" && /(total correcto|en total|total de (ventas|ingresos)|factur\w* al mes)/i.test(segBefore) && monthlyAttachedToFigure(String(text || ""), f, figs, k) && !isGoalFramedFigure(figureClause(String(text || ""), f.i, f.len || 0)) && !figureIsPeriodTotal(figureClause(String(text || ""), f.i, f.len || 0))) role = "ingresoTotal";
+          else if (openKey === "ingresos-fuentes-vs-total" && /(total correcto|en total|total de (ventas|ingresos)|factur\w* al mes|el total (es|son)|(mis\s+)?(ventas|ingresos)\s+son)/i.test(segBefore) && monthlyAttachedToFigure(String(text || ""), f, figs, k) && !isGoalFramedFigure(figureClause(String(text || ""), f.i, f.len || 0)) && !figureIsPeriodTotal(figureClause(String(text || ""), f.i, f.len || 0))) role = "ingresoTotal";
           else if (/(me (deja|dejan|queda|quedan)|margen|neto)/i.test(aroundWide) && f.unit === "por venta") role = "neto";
           /* v17.32 (WS1b) · Margen de cliente: una cifra de margen
              atada al cliente («son el margen por cliente en 3 meses»,
@@ -10910,7 +10981,10 @@
       if (stableStringify(out.deleted) !== stableStringify(A.deleted || {})) changed = true;
       var actA = A.projects[A.activeProjectId], actB = B.projects[B.activeProjectId];
       var sA = actA ? projectContentScore(actA).answered : -1, sB = actB ? projectContentScore(actB).answered : -1;
-      if (sB > sA && B.activeProjectId && out.projects[B.activeProjectId]) out.activeProjectId = B.activeProjectId;
+      /* v17.55 · OBS-E: el proyecto activo local no lo roba la nube por
+         tener más respuestas (tras un rehacer, el local tiene menos y
+         la nube apuntaba al proyecto de la prueba anterior). */
+      if (sB > sA && B.activeProjectId && out.projects[B.activeProjectId] && !A.projects[A.activeProjectId]) out.activeProjectId = B.activeProjectId;
       if (!out.projects[out.activeProjectId]) { var rest = Object.keys(out.projects); out.activeProjectId = rest.length ? rest[0] : null; }
       return { store: out, changed: changed, stats: { fromA: fromA, fromB: fromB, adoptedFromB: adoptedFromB, adoptedAnswersFromB: adoptedAnswersFromB } };
     }
@@ -11298,6 +11372,10 @@
         }
         break;
       }
+      /* v17.55 · VF6b (ronda 4): el conteo nunca pasa del número de
+         preguntas del componente: una respuesta fantasma (índice sin
+         pregunta) no se cuenta y el hilo no intenta pintarla. */
+      try { var qlen55 = (mod(id).questions || []).length; if (qlen55 && n > qlen55) n = qlen55; } catch (e55ac) {}
       return n;
     }
     function answeredCount(id) { return answeredCountFor(state, id); }
@@ -12819,7 +12897,7 @@
          mayúscula por ir al principio y no son nombres. v17.49 · F1: «Al crecer perdí el contacto… muchos piden por WhatsApp» contaba como caso con nombre porque «Al» (contracción a+el, nunca un nombre) pasaba por nombre; lo mismo valía para «Del» y para verbos en pretérito o tercera persona («Perdí…», «Vino…») que abren oración. Un verbo no es un nombre en ningún tiempo. */
       var VERB_START = /^(tengo|vendo|cobro|hago|pago|compro|atiendo|sirvo|entrego|trabajo|vivo|soy|estoy|voy|puedo|quiero|llevo|pongo|dejo|digo|creo|sé|veo|gano|pierdo|empiezo|termino|abro|cierro|salgo|entro|llego|vuelvo|quedo|cuento|mido|busco|ofrezco|preparo|uso|tomo|doy|pido|conozco|entiendo|manejo|dirijo|aporto|invierto|gasto|ahorro|facturo|recibo|mando|sigo|traigo|paso|digo|dejo|pongo|salgo|vengo|ando|debo|suelo|acabo|vino|vinieron|viene|vienen|llegó|llegaron|llega|llegan|pasó|pasaron|pasa|pasan|pidió|pidieron|pide|piden|compró|compraron|compra|compran|pagó|pagaron|paga|pagan|reservó|reservaron|reserva|reservan|volvió|volvieron|vuelve|vuelven|buscó|buscaron|busca|buscan|escribió|escribieron|escribe|escriben|llamó|llamaron|llama|llaman|visitó|visitaron|visita|visitan|probó|probaron|prueba|prueban|preguntó|preguntaron|pregunta|preguntan|contó|contaron|cuenta|cuentan|dejó|dejaron|deja|dejan|trajo|trajeron|trae|traen|encargó|encargaron|encarga|encargan|apartó|apartaron|aparta|apartan|perdí|perdió|perdimos|perdieron|quedé|quedó|quedamos|quedaron|elegí|eligió|recomendé|recomendó)$/i;
       var ACTION_RE = "(vino|vinieron|viene|vienen|lleg[oó]|llegaron|llega|llegan|pas[oó]|pasaron|pasa|pasan|pidi[oó]|pidieron|pide|piden|compr[oó]|compraron|compra|compran|pag[oó]|pagaron|paga|pagan|reserv[oó]|reservaron|reserva|reservan|volvi[oó]|volvieron|vuelve|vuelven|busc[oó]|buscaron|busca|buscan|escribi[oó]|escribieron|escribe|escriben|llam[oó]|llamaron|llama|llaman|visit[oó]|visitaron|visita|visitan|prob[oó]|probaron|prueba|prueban|pregunt[oó]|preguntaron|pregunta|preguntan|cont[oó]|contaron|cuenta|cuentan|dej[oó]|dejaron|deja|dejan|trajo|trajeron|trae|traen|encarg[oó]|encargaron|encarga|encargan|apart[oó]|apartaron|aparta|apartan|me eligi[oó]|me elige|me recomend[oó]|me recomienda|me pidi[oó]|me pide|me pag[oó]|me paga|me busc[oó]|me busca|me escribi[oó]|me escribe|me llam[oó]|me llama|me visit[oó]|me visita|me pregunt[oó]|me pregunta|me cont[oó]|me cuenta)";
-      var TIME_RE = "(el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|ayer|hoy|esta semana|la semana pasada|el mes pasado|hace \\d+ (d[ií]as?|semanas?)|este mes|el \\w+ pasado)";
+      var TIME_RE = "(el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|ayer|hoy|esta semana|la semana pasada|el mes pasado|hace \\d+ (d[ií]as?|semanas?)|este mes|el \\w+ pasado|desde (hace \\d+ (d[ií]as?|semanas?|meses?|años?)|(el )?(primer|segundo|tercer|cuarto|quinto) (d[ií]a|semana|mes|año)))";
       /* v17.43 · F4b: el detalle concreto también ancla el episodio
          sin fecha («Carlos me buscó por Instagram», «para una boda»,
          «con su hermana», «cotización», «$8.000»): un caso es un
@@ -12880,7 +12958,7 @@
          cliente me pagó $X» es la cita pelada canónica. */
       var ROLES = "(mam[aá]s?|madres?|pap[aá]s?|padres?|vecin[oa]s?|señor[a]?s?|señora|tender[oa]s?|dueñ[oa]s?|alumn[oa]s?|herman[oa]s?|abuel[oa]s?|niñ[oa]s?|comprador[a]?s?|usuari[oa]s?|familias?|espos[oa]s?|mototaxistas?|jefes?|jefas?|novi[oa]s?|amig[oa]s?|compañer[oa]s?|prim[oa]s?|tí[oa]s?|estudiant[ea]s?|profesor[a]?s?|turist[oa]s?|visitant[ea]s?|hu[ée]sped[ea]?s?|conocid[oa]s?|coleg[oa]s?|soci[oa]s?|parient[ea]s?|suegr[oa]s?|cuñad[oa]s?|sobrin[oa]s?|pasajer[oa]s?|pacient[ea]s?|abogad[oa]s?|enfermer[oa]s?|m[eé]dic[oa]s?|cociner[oa]s?|meser[oa]s?|pescador[oa]s?|conductor[oa]s?|comerciantes?|emplead[oa]s?)";
       var ACTION = "(paga|pagan|pag[oó]|pagaron|pidi[oó]|pidieron|pide|piden|compr[oó]|compraron|compra|compran|vin[oi]|vino|vinieron|viene|vienen|lleg[oó]|llegaron|llega|llegan|volvi[oó]|volvieron|vuelve|vuelven|prob[oó]|probaron|prueba|prueban|reserv[oó]|reservaron|reserva|reservan|dej[oó]|dejaron|deja|dejan|busc[oó]|buscaron|busca|buscan|escribi[oó]|escribieron|escribe|escriben|llam[oó]|llamaron|llama|llaman|visit[oó]|visitaron|visita|visitan|me recomend[oó]|me recomienda|me eligi[oó]|me elige|me pidi[oó]|me pide)";
-      var TIME = "(el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|ayer|hoy|esta semana|la semana pasada|el mes pasado|hace \\d+ (d[ií]as?|semanas?)|este mes|el \\w+ pasado)";
+      var TIME = "(el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|ayer|hoy|esta semana|la semana pasada|el mes pasado|hace \\d+ (d[ií]as?|semanas?)|este mes|el \\w+ pasado|desde (hace \\d+ (d[ií]as?|semanas?|meses?|años?)|(el )?(primer|segundo|tercer|cuarto|quinto) (d[ií]a|semana|mes|año)))";
       var HABITUAL = "(cada (semana|mes|d[ií]a|vez)|siempre|todos los d[ií]as|por lo general|suele|suelen|a menudo|cada vez que)";
       var found = false;
       splitSentencesSafe(t).forEach(function (sent) {
@@ -13122,7 +13200,7 @@
     function hasLossIncidentCase(text) {
       var t = String(text || "");
       var NOT_GOODS = /^(clientes?|clientas?|alumn[oa]s?|personas?|vecin[oa]s?|comprador[ea]s?|usuari[oa]s?|familias?|emplead[oa]s?|herman[oa]s?|niñ[oa]s?|mam[aá]s?|pap[aá]s?|señor[ea]s?|abuel[oa]s?|espos[oa]s?|hij[oa]s?|trabajador[ea]s?|vendedor[ea]s?|socios?|aliados?|horas?|d[ií]as?|semanas?|meses?|minutos?|pesos?|d[oó]lares?|miles?|millones?|euros?|en|de|del|la|el|los|las|un|una|unos|unas|con|por|para|a|al|y|o|que|se|su|sus|mi|mis|tu|tus|es|son|fue|fueron)$/i;
-      var TIME = "(la semana pasada|el mes pasado|ayer|hoy|esta semana|este mes|el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|hace \\d+ (d[ií]as?|semanas?))";
+      var TIME = "(la semana pasada|el mes pasado|ayer|hoy|esta semana|este mes|el (lunes|martes|miércoles|jueves|viernes|sábado|domingo)|hace \\d+ (d[ií]as?|semanas?)|desde (hace \\d+ (d[ií]as?|semanas?|meses?|años?)|(el )?(primer|segundo|tercer|cuarto|quinto) (d[ií]a|semana|mes|año)))";
       var found = false;
       splitSentencesSafe(t).forEach(function (sent) {
         if (found || !sent.trim()) return;
@@ -13231,7 +13309,9 @@
       var ev = "";
       try { ev = combinedAnswerEvidence(m.id, qi); } catch (e) { ev = ""; }
       var gap = null;
-      try { gap = exigeGap(ev, q); } catch (e) { gap = null; }
+      var st55c = null;
+      try { st55c = structuredEvidenceFor55(m.id, qi); } catch (e55c) { st55c = null; }
+      try { gap = exigeGap(ev, q, st55c); } catch (e) { gap = null; }
       if (!gap) return false;
       return /la fecha o el plazo que pide esta pregunta/.test(gap.text);
     }
@@ -13405,6 +13485,176 @@
       if (/\b(google|tripadvisor|facebook)\b/i.test(a)) return false;
       return true;
     }
+    /* v17.55 · F1/F5/F11: números en palabras y conteo de ítems para
+       las exiges que piden una cantidad exacta («Exactamente tres
+       dolores», «Entre tres y cinco acciones»). */
+    var WORD_NUM55 = { uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12 };
+    function wordNum55(w) {
+      if (w == null) return null;
+      var s = String(w).toLowerCase().replace(/[áàä]/g, "a");
+      if (/^\d+$/.test(s)) return parseInt(s, 10);
+      return WORD_NUM55[s] != null ? WORD_NUM55[s] : null;
+    }
+    /* «Entre X y Y + sustantivo» → {min, max, noun}; «Exactamente N +
+       sustantivo» → {min: N, max: N}; «N + sustantivo» (sustantivos
+       contables) → {min: N, max: N}. Sin especificación, null. */
+    function parseCountSpec55(part) {
+      var p = String(part || "");
+      var m = p.match(/\bentre\s+(\w+)\s+y\s+(\w+)\s+([a-záéíóúñ]+)/i);
+      if (m) { var a = wordNum55(m[1]), b = wordNum55(m[2]); if (a != null && b != null) return { min: Math.min(a, b), max: Math.max(a, b), noun: m[3].toLowerCase() }; }
+      var e = p.match(/\bexactamente\s+(\w+)\s+([a-záéíóúñ]+)/i);
+      if (e) { var n = wordNum55(e[1]); if (n != null) return { min: n, max: n, noun: e[2].toLowerCase() }; }
+      var b2 = p.match(/\b(\w+)\s+(acciones|dolores|casos|clientes|clientas|ventas|tareas|pasos|razones|motivos)\b/i);
+      if (b2) { var n2 = wordNum55(b2[1]); if (n2 != null) return { min: n2, max: n2, noun: b2[2].toLowerCase() }; }
+      return null;
+    }
+    /* ¿Cuántos ítems del sustantivo trae la respuesta? (a) un conteo
+       declarado junto al sustantivo («tres acciones», «2 dolores»,
+       «mis tres acciones son»); (b) ordinales PEGADOS al sustantivo
+       («segundo dolor», «dolor número uno»): un ordinal suelto («un
+       segundo proveedor») NO es un ítem; (c) ítems de lista numerada
+       («1) … 2) …»); (d) segmentos separados por «;» cuando cada uno
+       trae su marca (el sustantivo, un ordinal o, para acciones, un
+       verbo de acción); (e) solo como último recurso, los ordinales
+       sueltos y las menciones del sustantivo. */
+    function countItemsInAnswer55(answer, noun) {
+      var a = String(answer || "");
+      var n = noun.toLowerCase();
+      var stem = n.replace(/e?s$/, "");
+      var m = a.match(new RegExp("(\\w+)\\s+" + n + "\\b", "i"));
+      if (m) { var v = wordNum55(m[1]); if (v != null) return v; }
+      var m2 = a.match(new RegExp("mis\\s+(\\w+)\\s+" + n + "\\b", "i"));
+      if (m2) { var v2 = wordNum55(m2[1]); if (v2 != null) return v2; }
+      /* v17.55 · F5/F11 (ronda 2): ordinales solo cuando nombran el
+         ítem contado («segundo dolor», «dolor número dos»); «un
+         segundo proveedor» no es una acción. Se compara sin tildes
+         para que «acción» case con «accion». */
+      var aNorm55 = a;
+      try { aNorm55 = ws6StripAccents(a).toLowerCase(); } catch (e55n) { aNorm55 = a.toLowerCase(); }
+      var nounAlt55 = stem.replace(/[áéíóú]/g, function (c55) { return { "á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u" }[c55] || c55; });
+      var nounPat55 = nounAlt55 + "[a-z]*";
+      var ordPat55 = "(primer[oa]?|segund[oa]?|tercer[oa]?|cuart[oa]?|quint[oa]?|sext[oa]?)";
+      var ordNoun55 = (aNorm55.match(new RegExp("\\b" + ordPat55 + "\\s+" + nounPat55 + "\\b", "g")) || []).length;
+      var nounNum55 = (aNorm55.match(new RegExp("\\b" + nounPat55 + "\\s+numero\\s+(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\\d+)\\b", "g")) || []).length;
+      if (ordNoun55 + nounNum55 > 0) return ordNoun55 + nounNum55;
+      var nums = (a.match(/(?:^|[\s;(])\d+[).:\-]\s/gi) || []).length;
+      if (nums > 1) return nums;
+      var segs = a.split(";").map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+      if (segs.length > 1) {
+        var isAction55 = /accion/.test(nounAlt55);
+        var withMark55 = segs.filter(function (s) {
+          var sn = s;
+          try { sn = ws6StripAccents(s).toLowerCase(); } catch (e55s) { sn = s.toLowerCase(); }
+          if (new RegExp("\\b" + nounPat55 + "\\b").test(sn)) return true;
+          if (new RegExp("\\b" + ordPat55 + "\\b").test(sn)) return true;
+          if (isAction55 && /\b(hablar|abrir|conseguir|hacer|llamar|visitar|publicar|crear|probar|ofrecer|pedir|buscar|contratar|organizar|empezar|armar|vender|cobrar|mostrar|dar|llevar|escribir|preparar)\b/.test(sn)) return true;
+          return false;
+        }).length;
+        if (withMark55 > 1) return withMark55;
+      }
+      var ords = (a.match(/\b(primer|segund[oa]|tercer|cuart[oa]|quint[oa]|sext[oa])\b/gi) || []).length;
+      if (ords > 0) return ords;
+      var occ = (a.match(new RegExp("\\b" + stem + "[a-záéíóúñ]*", "gi")) || []).length;
+      return occ;
+    }
+    /* v17.55 · F10: la evidencia ESTRUCTURADA de una pregunta — la
+       principal por un lado y cada repregunta contestada por otro, con
+       su sonda — para que una fecha dada para una parte no cubra la
+       fecha que pide otra parte. Es la misma selección que
+       combinedAnswerEvidence (sin sondas de grado), partida por paso. */
+    function structuredEvidenceFor55(mid, qi) {
+      var main = "";
+      try { main = mainAnswerText(mid, qi) || ""; } catch (e) { main = ""; }
+      var steps = [];
+      try {
+        var fs = fuSteps(mid, qi) || [];
+        fs.forEach(function (s) {
+          if (s && s.answer && String(s.answer).trim() && !isGradeWordStep(s)) steps.push({ probe: s.probe || "", answer: s.answer });
+        });
+      } catch (e) { steps = []; }
+      return { main: main, steps: steps };
+    }
+    function probeSharesPartTokens55(probe, part) {
+      var pt = ws6Tokens(part), qt = ws6Tokens(probe);
+      for (var i = 0; i < pt.length; i++) {
+        for (var j = 0; j < qt.length; j++) {
+          if (pt[i] === qt[j]) return true;
+          var n = 0;
+          while (n < pt[i].length && n < qt[j].length && pt[i][n] === qt[j][n]) n++;
+          if (n >= 4) return true;
+        }
+      }
+      return false;
+    }
+    /* v17.55 · F10: ¿la fecha que pide la pregunta está cubierta, POR
+       PARTE? La fecha de la principal cubre; si no, cada parte de
+       fecha de la exige debe cubrirla una repregunta cuya sonda hable
+       de ESA parte (no de otra). Sin partes de fecha en la exige, la
+       fecha vale solo si una repregunta comparte tokens con la EXIGE
+       (no con la pregunta: la sonda del pedido comparte «pedido» con
+       la pregunta, pero no con la exige de tracción). */
+    function dateCoveredStructured55(structured, q) {
+      if (!structured) return null;
+      var main = structured.main || "";
+      if (hasDateInOwn(main, q)) return true;
+      var parts = null;
+      try { parts = exigeParts(q); } catch (e) { parts = null; }
+      var dateParts = (parts || []).filter(function (p) { return /\b(fechas?|plazos?)\b/i.test(p); });
+      var steps = structured.steps || [];
+      if (dateParts.length) {
+        for (var i = 0; i < dateParts.length; i++) {
+          var covered = false;
+          for (var j = 0; j < steps.length; j++) {
+            if (hasDateIn(steps[j].answer) && probeSharesPartTokens55(steps[j].probe, dateParts[i])) { covered = true; break; }
+          }
+          if (!covered) return false;
+        }
+        return true;
+      }
+      /* v17.55 · F10 (ronda 2): el respaldo solo vale con tokens del
+         SEGMENTO de la exige que pide la fecha («La tracción con
+         cifras y fechas»): la sonda del pedido comparte «pedido» con
+         la exige, pero la fecha que pide es la de la tracción, no la
+         del pedido. Sin segmento de fecha, vale el respaldo de antes. */
+      var exSegs55 = String((q && q.exige) || "").split(/;|,\s*y\s+/i);
+      var exToks = [];
+      exSegs55.forEach(function (sg55) { if (/\b(fechas?|plazos?)\b/i.test(sg55)) exToks = exToks.concat(ws6Tokens(sg55)); });
+      if (!exToks.length) exToks = ws6Tokens((q && q.exige) || "");
+      for (var k = 0; k < steps.length; k++) {
+        if (!hasDateIn(steps[k].answer)) continue;
+        var qt = ws6Tokens(steps[k].probe);
+        for (var a = 0; a < exToks.length; a++) {
+          for (var b = 0; b < qt.length; b++) {
+            if (exToks[a] === qt[b]) return true;
+            var n = 0;
+            while (n < exToks[a].length && n < qt[b].length && exToks[a][n] === qt[b][n]) n++;
+            if (n >= 4) return true;
+          }
+        }
+      }
+      return false;
+    }
+    /* v17.55 · F7: dispensa de cantidad por cero honesto del proyecto.
+       La pregunta pide una cantidad de algo que solo existe en una
+       plataforma o perfil (reseñas, seguidores) y el proyecto ya
+       declaró que esa cantidad es cero («0 reseñas»): pedir que el
+       dueño re-escriba el cero es pedir por pedir. Solo dispensa la
+       cifra, no el resto de la exige. */
+    function quantityWaivedByProjectZero55(q) {
+      try {
+        var qt = String(((q && q.exige) || "") + " " + ((q && q.q) || "")).toLowerCase();
+        if (!/\b(cantidad|cu[aá]ntas?)\b/i.test(qt)) return false;
+        if (!/\b(perfil|plataforma|instagram|facebook|google|reseñas?|seguidores?)\b/i.test(qt)) return false;
+        var all = "";
+        if (state && state.answers) {
+          Object.keys(state.answers).forEach(function (mid) {
+            (state.answers[mid] || []).forEach(function (a) { all += " " + String(a || ""); });
+          });
+        }
+        if (/\b0\s+reseñas?\b/i.test(all) || /\b0\s+seguidores?\b/i.test(all) || /\bninguna\s+reseña\b/i.test(all) || /\bcero\s+reseñas?\b/i.test(all)) return true;
+        return false;
+      } catch (e) { return false; }
+    }
     /* v17.54 · (a) Partes de una exige compuesta: se parte por «;»,
        luego «,» y « y »; cada fragmento debe traer verbo o interrogativa
        para que el chequeo aplique. */
@@ -13420,6 +13670,12 @@
           });
         });
       });
+      /* v17.55 · V-F1 (ronda 5): un fragmento que solo dice el MODO
+         («como supuestos») no es una parte que entregar: califica
+         toda la exige («responde aunque sean supuestos»), no pide
+         nada. Sin esto, el hueco nombraba «como supuestos» como si
+         fuera algo que el dueño debe contar. */
+      frags = frags.filter(function (f) { return !/^(como\s+)?supuestos?$/i.test(f); });
       if (frags.length < 2) return null;
       /* v17.54 · R2 (phase3 F10): un fragmento que empieza por «o » es la ALTERNATIVA del anterior («El mecanismo paso a paso, o la cifra honesta»): se fusiona con él y exigePartCovered lo resuelve como alternativa (basta una). Sin esto, la «o» se leía como conjunción y pedía las dos cosas. */
       var merged54 = [];
@@ -13428,9 +13684,33 @@
         else merged54.push(f);
       });
       frags = merged54;
+      /* v17.55 · F11: «Entre tres y cinco acciones» no se parte en
+         dos: «Entre tres» + «cinco acciones…» pedía «Entre tres»
+         como parte suelta. Un fragmento «Entre X» se fusiona con
+         el siguiente cuando este empieza por un número. */
+      if (frags.length > 1) {
+        var merged55 = [];
+        for (var mi55 = 0; mi55 < frags.length; mi55++) {
+          var f55 = frags[mi55];
+          if (/^entre\s+\w+$/i.test(f55) && mi55 + 1 < frags.length && /^(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)/i.test(frags[mi55 + 1])) {
+            merged55.push(f55 + " y " + frags[mi55 + 1]);
+            mi55++;
+          } else merged55.push(f55);
+        }
+        frags = merged55;
+      }
       if (frags.length < 2) return null;
-      var VERBISH = /\b(qui[eé]n|qui[eé]nes|qu[eé]|cu[aá]l|cu[aá]les|cu[aá]ndo|d[oó]nde|cu[aá]nto|cu[aá]nta|cu[aá]ntos|cu[aá]ntas|c[oó]mo|por\s+qu[eé])|\b(val|convien|distingu|difer|cuest|cobr|pag|vend|compr|lleg|pas|cambi|empez|termin|necesit|tien|hac|dic|tra|dej|qued|sal|entr|busc|encontr|us|prefier|elig|recomend|repet|vuelv|segu|falt|sobr|alcanz|cubr|gener|mid|dur|cuent|pid|son|es|hay|fu|ser|vien|va|van|llev|deb|pued|quier|sab|gust|import|pes|rind|sirv|ayud|muev|crec|baj|sub|gan|pierd|ahorr|invert|contrat|abr|cerr|mand|ped|ofrec|regal|prob|pregunt|respond|escrib|llam|visit)[a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1]*/i;
-      for (var i = 0; i < frags.length; i++) if (!VERBISH.test(frags[i])) return null;
+      /* v17.55 · F1/F5/F11: la exige es compuesta cuando cada fragmento
+         es una parte comprobable: un verbo o interrogativo (regla
+         v17.54 R2) O un número/cuantificador O un sustantivo del
+         dominio (frecuencia, gasto, precio, costo, fecha, caso,
+         acción, dolor…). Antes, un fragmento sustantivo suelto
+         («Frecuencia», «Exactamente tres dolores») hacía que TODA la
+         exige se tratara como una sola pieza y la respuesta parcial
+         pasara sin hueco. */
+      var VERBISH = /\b(qui[eé]n|qui[eé]nes|qu[eé]|cu[aá]l|cu[aá]les|cu[aá]ndo|d[oó]nde|cu[aá]nto|cu[aá]nta|cu[aá]ntos|cu[aá]ntas|c[oó]mo|por\s+qu[eé])|\b(val|convien|distingu|difer|cuest|cobr|pag|vend|compr|lleg|pas|cambi|empez|termin|necesit|tien|hac|dic|tra|dej|qued|sal|entr|busc|encontr|us|prefier|elig|recomend|repet|vuelv|segu|falt|sobr|alcanz|cubr|gener|mid|dur|cuent|pid|son|es|hay|fu|ser|vien|va|van|llev|deb|pued|quier|sab|gust|import|pes|rind|sirv|ayud|muev|crec|baj|sub|gan|gast|pierd|ahorr|invert|contrat|abr|cerr|mand|ped|ofrec|regal|prob|pregunt|respond|escrib|llam|visit)[a-z\u00e1\u00e9\u00ed\u00f3\u00fa\u00f1]*/i;
+      var PARTISH = /\b(entre|tres|cuatro|cinco|dos|seis|siete|ocho|nueve|diez|exactamente|cada|frecuencia|gasto|gastado|gastos|dinero|precio|costo|fecha|plazo|caso|ejemplo|cliente|acci[oó]n|acciones|dolor|dolores|ventas|margen|n[uú]mero|cantidad|porcentaje)\b/i;
+      for (var i = 0; i < frags.length; i++) if (!VERBISH.test(frags[i]) && !PARTISH.test(frags[i])) return null;
       return frags;
     }
     /* Un token de la parte está cubierto si aparece tal cual en la
@@ -13454,11 +13734,51 @@
         for (var ai54 = 0; ai54 < alts54.length; ai54++) if (exigePartCovered(alts54[ai54], a)) return true;
         return false;
       }
+      /* v17.55 · F5/F11: una parte que pide una cantidad exacta
+         («Exactamente tres dolores», «Entre tres y cinco acciones»)
+         se decide CONTANDO, no por solape: una mención no es tres. */
+      var spec55 = parseCountSpec55(part);
+      if (spec55) {
+        var cnt55 = countItemsInAnswer55(a, spec55.noun);
+        if (cnt55 != null) return cnt55 >= spec55.min && cnt55 <= spec55.max;
+      }
+      /* v17.55 · F11: «cada una con fecha» se comprueba POR ACCIÓN:
+         cada segmento de la respuesta («;») lleva su propia fecha.
+         Sin segmentos claros, vale la fecha de toda la respuesta. */
+      if (/\bcada\s+una\s+con\s+fecha\b/i.test(part) || /\bcada\s+una\b/i.test(part) && /\bfecha\b/i.test(part)) {
+        var segs55 = String(a).split(";").map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+        if (segs55.length > 1) {
+          for (var sg55 = 0; sg55 < segs55.length; sg55++) if (!hasDateIn(segs55[sg55])) return false;
+          return true;
+        }
+        return hasDateIn(a);
+      }
+      /* v17.55 · F8: «con base en qué» se cubre con un marcador de
+         base («los conté en mi celular», «lo medí», «según mis
+         registros»): la base dicha ES la base, aunque no repita la
+         palabra «base». */
+      if (/\bcon\s+base\s+en\s+qu[eé](?![a-záéíóúñ])/i.test(part)) {
+        return /\b(los\s+cont[eé]|lo\s+cont[eé]|lo\s+med[ií]|lo\s+registr[eé]|los\s+apunt[eé]|en\s+mi\s+(celular|cuaderno|libreta|registro)|seg[uú]n\s+mis\s+(registros|cuentas|datos))\b/i.test(a);
+      }
+      /* v17.55 · F1: una parte de frecuencia se cubre con una
+         expresión de frecuencia («cada 10 días», «cada mes», «2
+         veces al mes»); si no hay expresión, se sigue al solape de
+         palabras (una frecuencia vaga como «vuelve seguido» no es
+         un hueco falso). */
+      if (/\bfrecuencia\b/i.test(part)) {
+        if (/\bcada\s+\d+\s*(d[ií]as?|semanas?|meses?)\b/i.test(a) || /\bcada\s+(d[ií]a|semana|mes)\b/i.test(a) || /\b\d+\s*veces?\s+(al|por)\s+(mes|semana|d[ií]a)\b/i.test(a) || /\b(diaria|diario|semanal|mensual)\b/i.test(a)) return true;
+      }
       /* Las partes que mencionan cifra/fecha/caso se evalúan con su
          propio chequeo, no por solape de palabras. */
       if (/\b(fecha|plazo)\b/i.test(part)) return hasDateIn(a);
       if (/\b(caso|ejemplo)\b/i.test(part)) return hasExample(a);
-      if (/\b(cifra|n[uú]mero|precio|costo|monto|cantidad|porcentaje|cu[aá]nt[oa]s?)\b/i.test(part)) return /\d/.test(a) || /\bcero\b/i.test(a);
+      /* v17.55 · F1: una parte de DINERO («gasto», «precio», «costo»,
+         «cuánto» + verbo de dinero) exige una cifra de dinero («$» o
+         número con «pesos»/«mil»); una parte de CONTEO («número»,
+         «cantidad», «cuántas», «porcentaje») acepta cualquier dígito.
+         Antes, cualquier dígito cubría un gasto. */
+      if (/\b(gasto|precio|costo|monto)\b/i.test(part) || (/\bcu[aá]nto\b/i.test(part) && /\b(paga|cobra|cuesta|vale|gasta|deja|queda)\b/i.test(part))) return /\$\s*\d/.test(a) || /\b\d[\d.,]*\s*(pesos|mil)\b/i.test(a);
+      if (/\b(cifra|n[uú]mero|cantidad|porcentaje|cu[aá]nt[oa]s?)\b/i.test(part)) return /\d/.test(a) || /\bcero\b/i.test(a);
       var pt = ws6Tokens(part);
       if (!pt.length) return true;
       var at = ws6Tokens(a);
@@ -13489,7 +13809,48 @@
       if (!covered54) return null;
       return { text: "la parte que pide esta pregunta: " + missing.join("; "), needsParts: true, parts: missing };
     }
-    function exigeGap(text, q) {
+    /* v17.55 · F5/F11 (ronda 2): el hueco de CANTIDAD se comprueba
+       CONTANDO los ítems que pide la exige («Exactamente tres
+       dolores», «Entre tres y cinco acciones»), antes de la dispensa
+       del caso: un caso con nombre no convierte dos dolores en tres
+       ni una acción en tres. Sin especificación de cantidad, null. */
+    var ORD_WORD55 = ["", "primer", "segundo", "tercer", "cuarto", "quinto", "sexto", "séptimo", "octavo", "noveno", "décimo"];
+    var NUM_WORD55 = ["", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"];
+    function exigeCountGap55(text, q) {
+      var parts = null;
+      try { parts = exigeParts(q); } catch (e) { parts = null; }
+      if (!parts) return null;
+      for (var i = 0; i < parts.length; i++) {
+        var spec = null;
+        try { spec = parseCountSpec55(parts[i]); } catch (e2) { spec = null; }
+        if (!spec) continue;
+        var cnt = null;
+        try { cnt = countItemsInAnswer55(text, spec.noun); } catch (e3) { cnt = null; }
+        if (cnt == null) continue;
+        if (cnt >= spec.min && cnt <= spec.max) continue;
+        var fem55 = /^(acciones|ventas|tareas)$/.test(spec.noun);
+        var sing55 = spec.noun.replace(/e?s$/, "");
+        var art55 = fem55 ? "la" : "el";
+        var artPl55 = fem55 ? "las" : "los";
+        var txt55 = "";
+        var parts55 = [];
+        if (spec.min === spec.max) {
+          var next55 = ORD_WORD55[cnt + 1] || ("el número " + (cnt + 1));
+          if (fem55 && next55) next55 = next55.replace(/o$/, "a").replace(/er$/, "era");
+          var minW55 = NUM_WORD55[spec.min] || String(spec.min);
+          txt55 = art55 + " " + next55 + " " + sing55 + ": me contaste " + cnt + " de " + artPl55 + " " + minW55 + " " + spec.noun + " que pide esta pregunta";
+          parts55 = [art55 + " " + next55 + " " + sing55];
+        } else {
+          var minW55b = NUM_WORD55[spec.min] || String(spec.min);
+          var maxW55b = NUM_WORD55[spec.max] || String(spec.max);
+          txt55 = "me contaste " + cnt + " de " + artPl55 + " " + minW55b + " a " + maxW55b + " " + spec.noun + " que pide esta pregunta";
+          parts55 = [artPl55 + " " + spec.noun + " que faltan (llevas " + cnt + " de " + spec.min + " a " + spec.max + ")"];
+        }
+        return { text: txt55, kind: "part", needsParts: true, parts: parts55, part: parts[i] };
+      }
+      return null;
+    }
+    function exigeGap(text, q, structured) {
       if (!q) return null;
       var needs = exigeNeeds(q);
       var t = String(text || "");
@@ -13498,8 +13859,16 @@
          (hasExample), no con la heurística suelta: «cliente» o
          «cuando» no son un caso, y tres casos con nombre sí lo son. */
       var hasEx = hasExample(t);
-      if (needs.number && !hasNum)
+      /* v17.55 · F7: la cantidad de una plataforma que el proyecto ya
+         declaró en cero («0 reseñas») no se vuelve a pedir. */
+      if (needs.number && !hasNum && !quantityWaivedByProjectZero55(q))
         return { text: "la cifra que pide esta pregunta: " + sentenceExcerpt(q.exige || q.q || "", 120), needsNumber: true };
+      /* v17.55 · F5 (ronda 4): la cantidad exacta pedida se comprueba
+         CONTANDO, antes del chequeo del caso: dos dolores sin caso
+         son ante todo DOS dolores, no un caso que falta. */
+      var cntGap55 = null;
+      try { if (typeof exigeCountGap55 === "function") cntGap55 = exigeCountGap55(t, q); } catch (e55cg) { cntGap55 = null; }
+      if (cntGap55) return cntGap55;
       /* v17.32 (WS4) · Un cero declarado sobre lo que la pregunta pide
          cancela la fecha y el ejemplo: si no hay ninguna reseña, no
          hay fecha de la más reciente que dar; si no hay ningún caso,
@@ -13524,7 +13893,11 @@
       /* v17.32 (WS4b) · G8: la fecha de algo declarado inexistente no
          se pide (absenceWaiver): «un reconocimiento con fecha» no
          tiene fecha que dar cuando no hay reconocimiento (C11 Q2). */
-      if (needs.date && !hasDateInOwn(t, q) && !zeroWaiver && !absenceWaiver(t, q) && !dateIsConditional(q, t))
+      /* v17.55 · F10: con evidencia estructurada, la fecha se cubre POR
+         PARTE (una fecha dada para el pedido no cubre la fecha de la
+         tracción); sin ella, vale el chequeo de siempre. */
+      var dateCovered55 = structured ? dateCoveredStructured55(structured, q) : hasDateInOwn(t, q);
+      if (needs.date && !dateCovered55 && !zeroWaiver && !absenceWaiver(t, q) && !dateIsConditional(q, t))
         return { text: "la fecha o el plazo que pide esta pregunta", needsNumber: false };
       /* v17.54 · (a) La exige compuesta se revisa al final, solo cuando
          los chequeos viejos dirían que no hay hueco: un cero honesto no
@@ -13660,7 +14033,7 @@
       if (hasGroundedEstimateBase(text)) return false;
       return true;
     }
-    function assessEvidence(text, q, stage) {
+    function assessEvidence(text, q, stage, structured) {
       var t = String(text || "");
       /* v17.29 (WS2) · La etapa llega explícita: si el llamador la
          omite, se toma la del proyecto activo aquí mismo, no dentro
@@ -13673,14 +14046,14 @@
       var f6ZeroCase = false;
       try { var f6Needs = exigeNeeds(q); f6ZeroCase = !!(f6Needs && f6Needs.example) && !hasExample(t) && !caseZeroDeclared(t); } catch (e) { f6ZeroCase = false; }
       if (honestZero(t, q) && !f6ZeroCase) return { label: "Dato real — cero/ausencia", miss: [], zero: true };
-      var miss = evidenceMissingCore(t, q, stage);
+      var miss = evidenceMissingCore(t, q, stage, structured);
       var hasNum = /\d/.test(t) || /\bcero\b/i.test(t);
       var needs = exigeNeeds(q);
       /* v17.29 (WS2) · Una fecha solo es evidencia cuando ESTA pregunta
          pide una fecha (exigeNeeds().date): antes, cualquier fecha en
          el texto —un año suelto, un «hoy»— contaba como evidencia y
          podía subir el veredicto aunque la pregunta no pidiera fecha. */
-      var hasDate = needs.date ? hasDateInOwn(t, q) : false;
+      var hasDate = needs.date ? (structured ? dateCoveredStructured55(structured, q) : hasDateInOwn(t, q)) : false;
       var hasSource = /(seg[uú]n|fuente|registro|factura|plataforma|lista|conteo|med[ií]|encuesta|reseña)/i.test(t);
       /* v17.33 (WS3) · H3 «caso»: la misma regla que hasExample: la
          negación no es un caso («no tengo un caso» no cuenta) y las
@@ -13751,8 +14124,8 @@
       var a = assessEvidence(text, q, stage);
       return { label: a.label, miss: a.miss };
     }
-    function evidenceMissing(text, q, stage) {
-      return assessEvidence(text, q, stage).miss;
+    function evidenceMissing(text, q, stage, structured) {
+      return assessEvidence(text, q, stage, structured).miss;
     }
     /* v17.30 (WS1) · Veredicto congelado: el veredicto de una pregunta
        se calcula UNA vez, al responder (main o repregunta), sobre UNA
@@ -13788,7 +14161,9 @@
       if (f) return { label: f.label, miss: (f.miss || []).slice() };
       var m = mod(mid); if (!m) return null;
       var q = questionFor(m, qi);
-      var a = assessEvidence(text, q, currentStage());
+      var st55 = null;
+      try { st55 = structuredEvidenceFor55(mid, qi); } catch (e55) { st55 = null; }
+      var a = assessEvidence(text, q, currentStage(), st55);
       if (a.label === "Fuerte" && !hasFoundEvidence(text, q)) a = { label: "Por validar", miss: a.miss };
       return { label: a.label, miss: a.miss };
     }
@@ -13889,6 +14264,68 @@
          («Tengo una peluquería en Santa Marta. El primer dolor es…»)
          no coincidía con ninguna frase anterior y pasaba limpia. */
       var mySents = String(mine || "").split(/[.?!;]+/).map(function (s) { return ws6StripAccents(s).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim(); }).filter(function (s) { return s.length >= 20; });
+      /* v17.55 · F7 (ronda 2): un fragmento que ES vocabulario de la
+         propia pregunta (sus tokens de contenido están en su mayoría
+         en el texto de la pregunta) no es una repetición: es la
+         respuesta a lo que la pregunta pide («Mi relación es personal,
+         una a una» es la tipología que C5 Q4 pide nombrar). El filtro
+         de frases enteras no lo cubría: la frase larga que contiene
+         el fragmento trae contenido nuevo y no se filtra. Vale para
+         la igualdad literal, la subsecuencia y el solape. */
+      var qTok55b = null;
+      try {
+        var rawQ55b = null;
+        try { rawQ55b = (mod(mid).questions || [])[qi]; } catch (e55qb) { rawQ55b = null; }
+        var qText55b = "";
+        if (rawQ55b) {
+          qText55b = [rawQ55b.q || "", rawQ55b.why || "", rawQ55b.exige || ""].join(" ");
+          if (rawQ55b.sq) Object.keys(rawQ55b.sq).forEach(function (k55b) { var sv55b = rawQ55b.sq[k55b]; if (sv55b) qText55b += " " + [sv55b.q || "", sv55b.why || "", sv55b.exige || ""].join(" "); });
+        }
+        qTok55b = ws6Tokens(qText55b);
+      } catch (e55b) { qTok55b = null; }
+      function fragIsQuestionVocab55(frag) {
+        if (!qTok55b || !qTok55b.length) return false;
+        var ft = null;
+        try { ft = ws6Tokens(frag); } catch (e55f) { ft = null; }
+        if (!ft || !ft.length) return false;
+        var covered = 0;
+        ft.forEach(function (tk) {
+          var hit = qTok55b.indexOf(tk) >= 0;
+          if (!hit) qTok55b.some(function (qt) { var n = 0; while (n < tk.length && n < qt.length && tk[n] === qt[n]) n++; if (n >= 4) hit = true; return hit; });
+          if (hit) covered++;
+        });
+        return covered / ft.length >= 0.6;
+      }
+      /* v17.55 · F7: una frase que la propia pregunta PIDE («Define la
+         tipología con nombre propio: ¿tu relación es asistencia
+         personal uno a uno…?») no es una repetición: restatarla en el
+         módulo que la define es definir, no copiar. Las frases cuyos
+         tokens de contenido están en su mayoría (≥60%) en el texto de
+         la pregunta y sus variantes no se buscan como repetidas. La
+         igualdad de la respuesta entera sigue intacta. */
+      try {
+        var rawQ55 = null;
+        try { rawQ55 = (mod(mid).questions || [])[qi]; } catch (e55q) { rawQ55 = null; }
+        var qText55 = "";
+        if (rawQ55) {
+          qText55 = [rawQ55.q || "", rawQ55.why || "", rawQ55.exige || ""].join(" ");
+          if (rawQ55.sq) Object.keys(rawQ55.sq).forEach(function (k55) { var sv55 = rawQ55.sq[k55]; if (sv55) qText55 += " " + [sv55.q || "", sv55.why || "", sv55.exige || ""].join(" "); });
+        }
+        var qTok55 = ws6Tokens(qText55);
+        if (qTok55.length) {
+          mySents = mySents.filter(function (ms) {
+            var toks55 = ms.split(/\s+/).filter(function (w) { return !!w; });
+            if (!toks55.length) return false;
+            var covered55 = 0;
+            toks55.forEach(function (tk) {
+              var hit55 = qTok55.indexOf(tk) >= 0;
+              if (!hit55) qTok55.some(function (qt) { var n = 0; while (n < tk.length && n < qt.length && tk[n] === qt[n]) n++; if (n >= 4) hit55 = true; return hit55; });
+              if (hit55) covered55++;
+            });
+            return covered55 / toks55.length < 0.6;
+          });
+        }
+      } catch (e55) {}
       if (normMine) {
         var litHit = null;
         MODULES.forEach(function (m) {
@@ -13900,13 +14337,16 @@
             if (order[m.id] > order[mid] || (m.id === mid && oj > qi)) return;
             var normOther = ws6StripAccents(other).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
             if (!normOther) return;
-            if (normOther === normMine || mySents.indexOf(normOther) >= 0) { litHit = { mid: m.id, qi: oj, overlap: 1 }; return; }
+            if ((normOther === normMine || mySents.indexOf(normOther) >= 0) && !fragIsQuestionVocab55(normMine)) { litHit = { mid: m.id, qi: oj, overlap: 1 }; return; }
             /* v17.39 (WS1) · F3: las oraciones se parten ANTES de quitar
                la puntuación: quitar el punto primero funde «Tengo una
                peluquería en Santa Marta. Mi peluquería…» en una sola
                frase y la identidad literal no se ve. */
             var sents = String(other).split(/[.?!;]+/).map(function (s) { return ws6StripAccents(s).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim(); }).filter(function (s) { return !!s; });
-            if (sents.indexOf(normMine) >= 0 || mySents.some(function (ms) { return sents.indexOf(ms) >= 0; })) litHit = { mid: m.id, qi: oj, overlap: 1 };
+            var litEq55 = false;
+            if (sents.indexOf(normMine) >= 0 && !fragIsQuestionVocab55(normMine)) litEq55 = true;
+            if (!litEq55) mySents.some(function (ms) { if (sents.indexOf(ms) >= 0 && !fragIsQuestionVocab55(ms)) { litEq55 = true; return true; } return false; });
+            if (litEq55) litHit = { mid: m.id, qi: oj, overlap: 1 };
         /* v17.52 · F2: la primera frase puede vivir DENTRO de la primera
            frase de otra respuesta («Tengo una pizzería en Santa Marta»
            es el comienzo de C0 Q1, que sigue con dos puntos y la lista:
@@ -13928,7 +14368,7 @@
               for (var st2 = 0; st2 + shortT.length <= longT.length; st2++) {
                 var allEq = true;
                 for (var k2 = 0; k2 < shortT.length; k2++) { if (longT[st2 + k2] !== shortT[k2]) { allEq = false; break; } }
-                if (allEq) { litHit = { mid: m.id, qi: oj, overlap: 1 }; break outerSub; }
+                if (allEq) { var frag55 = myTokSents[si2].length <= oTokSents[oj2].length ? mySents[si2] : sents[oj2]; if (!fragIsQuestionVocab55(frag55)) { litHit = { mid: m.id, qi: oj, overlap: 1 }; break outerSub; } }
               }
             }
           }
@@ -14616,6 +15056,12 @@
           }
         }
       }
+      /* v17.55 · F12: la etiqueta va a principio de frase («Tu tesis
+         elegida en C12: …»): una tesis que en la lista de C12 Q4
+         empieza en minúscula («subir el arreglo…») se capitaliza aquí,
+         en la fuente, para que todos los sitios la lean igual. Una
+         etiqueta que empieza por dígito o «$» no cambia. */
+      if (label) label = label.charAt(0).toUpperCase() + label.slice(1);
       var sig = chosen.match(/menos de\s+(\d+)\s*(clientas?|clientes?)/i);
       /* v17.54 · B9: el objeto de la señal («pidan el masaje profundo»)
          sale de la propia elegida, no del sustituto genérico («premium»)
@@ -14837,7 +15283,12 @@
     }
     function buildOkrsIfNeeded() {
       if (!state || state.okrs) return state ? state.okrs : null;
-      if (!moduleFullyComplete("M12") || pendingStep("M12")) return null;
+      /* v17.55 · F12: una repregunta pendiente de C12 no veta los
+         objetivos: C12 está completo (6/6) aunque una repregunta siga
+         sin contestar, y sin objetivos el Resumen, el Plan y el Modelo
+         no mostraban ni KR ni tesis ni Retar. El re-armado (okrStale)
+         sigue cubriendo los cambios posteriores. */
+      if (!moduleFullyComplete("M12")) return null;
       return buildOkrs();
     }
     /* ¿Cambiaron las cifras desde el cierre? Se compara lo vivo con lo
@@ -15305,12 +15756,14 @@
     /* La tarjeta del lienzo Maestro: los objetivos congelados, con sus
        estados vivos. Reusa .maestro-card: sin colores nuevos. */
     function canvasOkrHtml() {
+      try { buildOkrsIfNeeded(); } catch (e55) {}
       if (!state || !state.okrs) return "";
       return "<h3>Tus objetivos y resultados clave (KR = resultado clave: el número que prueba si la tarea de campo funcionó) · armados al cerrar C12 el " + esc(fmtDateISO(state.okrs.builtAt)) + "</h3><p>Estos objetivos guardan las cifras del cierre de C12.</p>" + okrHtml("canvas");
     }
     /* La sección del Plan (§5b, sin numerar para no mover los §§6–8) y
        del documento Maestro: vacía hasta el cierre de C12. */
     function okrPlanSection() {
+      try { buildOkrsIfNeeded(); } catch (e55) {}
       if (!state || !state.okrs) return "";
       return "<h2>Objetivos y resultados clave (KR = resultado clave: el número que prueba si la tarea de campo funcionó)</h2>" + okrHtml("doc");
     }
@@ -15341,7 +15794,9 @@
       var text = combinedAnswerEvidence(mid, qi);
       if (!text || !String(text).trim()) { delete meta.verdict; state.answerMeta[key] = meta; return; }
       var prevVerdict = meta.verdict;
-      var a = assessEvidence(text, meta.verdictQ, currentStage());
+      var st55b = null;
+      try { st55b = structuredEvidenceFor55(mid, qi); } catch (e55b) { st55b = null; }
+      var a = assessEvidence(text, meta.verdictQ, currentStage(), st55b);
       var found = evidenceFoundText(text, meta.verdictQ);
       if (a.label === "Fuerte" && !hasFoundEvidence(text, meta.verdictQ)) a = { label: "Por validar", miss: a.miss };
       /* v17.32 (WS4) · Una repregunta nunca degrada el veredicto: solo
@@ -15584,6 +16039,7 @@
       var seen = {};
       var extra = 0;
       var extraLabels = [];
+      var extraPairs = [];
       figs.forEach(function (f) {
         if (f.v === cited.v) return;
         if (seen[f.v]) return;
@@ -15595,13 +16051,22 @@
            anclara a «tu precio propio». */
         var fixedLab = fixCitedLabel(f.v, f.label, t, f.i, f.len);
         if (fixedLab && extraLabels.indexOf(fixedLab) < 0) extraLabels.push(fixedLab);
+        /* v17.55 · F9: cada cifra «más» lleva SU valor y SU etiqueta:
+           la lista plana de etiquetas flotaba sobre todo el grupo y el
+           lector pegaba «lo que te queda neto» al CAC de $6.000 o «lo
+           que cobra la alternativa» al total de $5.400.000. */
+        var pairLab = fixedLab || "";
+        var dupPair = null;
+        extraPairs.forEach(function (p) { if (p.v === f.v) dupPair = p; });
+        if (!dupPair) extraPairs.push({ v: f.v, label: pairLab });
+        else if (!dupPair.label && pairLab) dupPair.label = pairLab;
       });
       /* v17.48 F2: la misma cifra con dos roles contextuales distintos
          («$5.000» propio en una frase y de la alternativa en otra) no
          se cita con rol: el valor no decide entre los dos. */
       var clash48 = figs.some(function (f) { return f.v === cited.v && f.label && f.label !== "ninguna" && f.label !== cited.label; });
       if (clash48) cited = { v: cited.v, label: "ninguna", unit: cited.unit, kind: cited.kind, i: cited.i, len: cited.len };
-      return { value: cited.v, label: cited.label, unit: cited.unit, kind: cited.kind, extraCount: extra, extraLabels: extraLabels, idx: cited.i, len: cited.len };
+      return { value: cited.v, label: cited.label, unit: cited.unit, kind: cited.kind, extraCount: extra, extraLabels: extraLabels, extraPairs: extraPairs, idx: cited.i, len: cited.len };
     }
     /* v17.38 · El tipo de una cifra («tu precio», «lo que cobra la
        alternativa»...) va junto a la cifra que describe, dentro del
@@ -15695,7 +16160,7 @@
             var effLen48 = figureLen || 0;
             while (effLen48 > 0 && /[^0-9]/.test(String(text).charAt(figureIdx + effLen48 - 1))) effLen48--;
             var sent48 = figureClause(String(text), figureIdx, effLen48);
-            var RIVAL48 = /(alternativa|competencia|otro\s+negocio|otra\s+tienda|otro\s+local|la\s+otra|en\s+otro\s+lado|en\s+la\s+calle|lo\s+que\s+paga\s+hoy|paga\s+hoy\s+por|la\s+cadena(?!\s+de\s+valor)|otra\s+empresa|otro\s+proveedor|empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro)/i;
+            var RIVAL48 = /(alternativa|competencia|otro\s+negocio|otra\s+tienda|otro\s+local|la\s+otra|en\s+otro\s+lado|en\s+la\s+calle|lo\s+que\s+paga\s+hoy|paga\s+hoy\s+por|la\s+cadena(?!\s+de\s+valor)|otra\s+empresa|otro\s+proveedor|empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro|florister[ií]a\s+del\s+centro|(a|en|por)\s+(la\s+)?[a-záéíóúñ]+er[ií]a\s+del\s+centro)/i;
             var OWN48 = /(yo|mi|mis|me|nosotros|nuestro|clientes?|clientas?|vecin[oa]s?|compran|compro|tengo|vendo|vendemos|cobro|cobramos|ofrezco|dejo|pongo|fijo|sirvo|cuesta|vale|especial|cocada|caf[eé]|arepa|dulce|plato|almuerzo|empanada|jugo|postre|pan|torta|ropa|prenda|servicio|producto|men[úu])/i;
             /* v17.52 · F1: verbos que fijan el precio del dueño. «pagan»
                solo en tercera persona o con «me» («me pagan», «pagan»,
@@ -15747,6 +16212,10 @@
               } catch (e48b) {}
               if (rivalCounts48) return { label: "alternativa", definitive: true };
             }
+            /* v17.55 · F4: una cifra seguida de «en ventas» / «en
+               ingresos» / «de ventas» / «factur…» es un TOTAL de
+               ventas, no un precio ni lo neto: no lleva rol. */
+            if (/\b(en\s+ventas|en\s+ingresos|de\s+ventas|factur\w*)\b/i.test(String(text).slice(figureIdx + (figureLen || 0), figureIdx + (figureLen || 0) + 40))) return { label: "", definitive: true };
             /* v17.52 · F1: «me deja $19.000 por unidad» es lo neto, no el
                precio: un verbo de neto pegado a ESTA cifra (desde la cifra
                anterior hasta esta) la etiqueta «neto», aunque el canon no
@@ -15761,7 +16230,19 @@
                 if (figs48[k48].i < figureIdx && figs48[k48].i + (figs48[k48].len || 0) > prevEnd48) prevEnd48 = figs48[k48].i + (figs48[k48].len || 0);
               }
             } catch (e48) {}
-            if (/\b(me\s+(deja|dejan|queda|quedan)|margen|neto|ganancia|utilidad)\b/i.test(String(text).slice(prevEnd48, figureIdx))) return { label: "neto", definitive: true };
+            /* v17.55 · F4: la ventana del neto se acota a la FRASE actual:
+               el «margen» de la frase anterior («Mis indicadores son:
+               ventas…, reseñas y margen.») no etiqueta la cifra de esta
+               frase («$336.000 en ventas»). El inicio de frase solo vale
+               si queda después de la cifra anterior (un «.» de miles no
+               corta la ventana). */
+            var sentStart48 = prevEnd48;
+            try {
+              var before48 = String(text).slice(0, figureIdx);
+              var mS48 = before48.match(/[.!?][^.!?]*$/);
+              if (mS48) { var cut48 = before48.length - mS48[0].length + 1; if (cut48 > sentStart48) sentStart48 = cut48; }
+            } catch (e48c) {}
+            if (/\b(me\s+(deja|dejan|queda|quedan)|margen|neto|ganancia|utilidad)\b/i.test(String(text).slice(sentStart48, figureIdx))) return { label: "neto", definitive: true };
             /* v17.52 · F1: un VERBO propio en la cláusula («cobro»,
                «ofrezco», «me pagan», «dejar en $X», «fijo») dice que la
                cifra ES el precio del dueño para ese artículo, aunque su
@@ -15771,9 +16252,15 @@
                costo/valor). Sin verbo, un sustantivo de producto
                («especial») solo es una mención: la cifra sin ancla sigue
                sin etiqueta (control sin ancla). */
+            /* v17.55 · F4/F9: «me vende / me cobra / me cuesta» es alguien
+               que le cobra AL DUEÑO: la cifra es un costo, no el precio
+               propio («don José, que me vende la harina a $3.000»;
+               «adquirir una clienta me cuesta $6.000» es CAC, no neto).
+               «le vendo» no coincide: ahí el dueño vende. */
+            if (/\bme\s+(vend[a-záéíóúñ]*|cobr[a-záéíóúñ]*|cuest[a-záéíóúñ]*)\b/i.test(seg48)) return { label: "costo", definitive: true };
             /* v17.53 · F3: un verbo propio con destinatario rival («paga $75.000 a la empresa del centro») es del rival, no propio: el verbo no manda cuando la cifra se la lleva otro. */
             if (OWN_VERB48.test(seg48)) {
-              if (/a\s+(la\s+)?(empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro|alternativa|competencia|otra\s+empresa|otro\s+negocio|la\s+otra\s+(tienda|empresa)|otro\s+proveedor)\b/i.test(sent48)) return { label: "", definitive: true };
+              if (/a\s+(la\s+)?(empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro|florister[ií]a\s+del\s+centro|(a|en|por)\s+(la\s+)?[a-záéíóúñ]+er[ií]a\s+del\s+centro|alternativa|competencia|otra\s+empresa|otro\s+negocio|la\s+otra\s+(tienda|empresa)|otro\s+proveedor)\b/i.test(sent48)) return { label: "", definitive: true };
               return { label: "propio", definitive: true };
             }
             if (OWN48.test(sent48)) return { label: canon.propio === value ? "propio" : "", definitive: true };
@@ -15824,14 +16311,34 @@
       var cf = citedFigure(t, q);
       if (cf) {
         var fixedLab = fixCitedLabel(cf.value, cf.label, t, cf.idx, cf.len);
-        if (fixedLab !== cf.label) cf = { value: cf.value, label: fixedLab, unit: cf.unit, kind: cf.kind, extraCount: cf.extraCount, extraLabels: cf.extraLabels, idx: cf.idx, len: cf.len };
+        if (fixedLab !== cf.label) cf = { value: cf.value, label: fixedLab, unit: cf.unit, kind: cf.kind, extraCount: cf.extraCount, extraLabels: cf.extraLabels, extraPairs: cf.extraPairs, idx: cf.idx, len: cf.len };
         var cfKind = citedKindNoun(cf.label);
         var extrasKind = "";
         /* v17.52 · F1: TODAS las etiquetas de las cifras «más» se nombran
            (antes, solo cuando había exactamente una): una lectura con
            dos cifras etiquetadas («$950.000 y 2 cifras más») salía sin
            rol aunque una fuera el precio propio y otra lo neto. */
-        if (cf.extraCount > 0 && cf.extraLabels && cf.extraLabels.length) { var eks = cf.extraLabels.map(function (lb) { return citedKindNoun(lb); }).filter(function (x) { return !!x; }); if (eks.length) extrasKind = " (" + eks.join(", ") + ")"; }
+        /* v17.55 · F9: las cifras «más» se nombran con su valor y su
+           etiqueta («$180.000 y $20.000 (lo que te queda neto)»): la
+           etiqueta suelta del grupo flotaba y se pegaba a la cifra
+           citada. Sin pares, vale el render de siempre. */
+        if (cf.extraCount > 0 && cf.extraPairs && cf.extraPairs.length) {
+          /* v17.55 · R18 (ronda 6): el grupo solo vale cuando TODAS las
+             cifras «más» llevan LA MISMA etiqueta conocida desde su
+             propia cláusula («2 cifras más (lo que cobra la
+             alternativa)»): agrupar una cifra sin etiqueta bajo la
+             etiqueta de otra miente sobre su rol (test-32 F9). Con
+             etiquetas distintas o alguna sin etiqueta, cada cifra se
+             nombra con su valor y su etiqueta. */
+          var allSameLab55 = cf.extraPairs.every(function (p) { return p.label && cf.extraPairs[0].label && p.label === cf.extraPairs[0].label; });
+          if (allSameLab55) {
+            var grpKind55 = citedKindNoun(cf.extraPairs[0].label);
+            extrasKind = grpKind55 ? " (" + grpKind55 + ")" : "";
+          } else {
+            var pairTxt = cf.extraPairs.map(function (p) { var kn = citedKindNoun(p.label); return "$" + p.v.toLocaleString("es-CO") + (kn ? " (" + kn + ")" : ""); }).join(" y ");
+            extrasKind = ": " + pairTxt;
+          }
+        } else if (cf.extraCount > 0 && cf.extraLabels && cf.extraLabels.length) { var eks = cf.extraLabels.map(function (lb) { return citedKindNoun(lb); }).filter(function (x) { return !!x; }); if (eks.length) extrasKind = " (" + eks.join(", ") + ")"; }
         parts.push("la cifra de $" + cf.value.toLocaleString("es-CO") + (cfKind ? " (" + cfKind + ")" : "") + (cf.extraCount > 0 ? " y " + cf.extraCount + " cifra" + (cf.extraCount > 1 ? "s" : "") + " más" + extrasKind : ""));
       }
       /* v17.29 (WS2) · La fecha solo se reconoce cuando ESTA pregunta
@@ -17471,7 +17978,7 @@
         var oaM = oaAfter.match(/^me\s+pag(?:[ae]n?\b|ó(?![a-záéíóúñ])|aron\b)/i);
         if (oaM) {
           var oaRest = oaAfter.slice(oaM[0].length, oaM[0].length + 30);
-          if (!/\ba\s+m[ií]\b/i.test(oaRest) && /(la\s+)?competencia|el\s+otro|otro\s+negocio|la\s+cadena(?!\s+de\s+valor)|alternativa/i.test(oaRest)) oa = -1;
+          if (!/\ba\s+m[ií](?![a-záéíóúñ])/i.test(oaRest) && /(la\s+)?competencia|el\s+otro|otro\s+negocio|la\s+cadena(?!\s+de\s+valor)|alternativa/i.test(oaRest)) oa = -1;
         }
       }
       var ca = firstIdxAfter(after, "(lo\\s+que\\s+me\\s+cuesta|me\\s+cuesta|mi\\s+costo|costo|cuesta|lo\\s+que\\s+me\\s+costar[ií]a|me\\s+costar[ií]a|costar[ií]a)");
@@ -17649,6 +18156,38 @@
       if (c1 && c1.conflict) return { v: null, text: null, conflict: true };
       return c1;
     }
+    /* v17.55 · F2: una corrección resuelta manda salvo que una
+       respuesta PRINCIPAL más nueva diga otro precio ETIQUETADO de ese
+       rol. Antes, la corrección solo valía si su cifra seguía en la
+       principal de C0 Q5/Q6 — y una corrección dada por mensaje libre
+       (fuera de la pregunta) nunca estaba ahí, así que el precio viejo
+       volvía en la ficha y el lienzo. La fecha de la respuesta manda
+       (answerMeta at, puesto por commitAnswer al responder); un rehacer
+       borra el meta del módulo rehecho, así que la re-respuesta cuenta
+       como más nueva y manda bien. */
+    function correctionStillCurrent55(role, refs) {
+      var corr = correctedFigure(role);
+      if (corr == null) return false;
+      var recAt = null;
+      try {
+        var list = (state && state.contradictions) || [];
+        for (var i = list.length - 1; i >= 0; i--) {
+          var r = list[i];
+          if (r.status === "resolved" && r.corrected && r.corrected[role] && typeof r.corrected[role].v === "number" && r.corrected[role].v === corr) { recAt = r.resolvedAt || r.at || null; break; }
+        }
+      } catch (e) { recAt = null; }
+      var kind = role === "alternativa" ? "alternativa" : "propio";
+      for (var j = 0; j < refs.length; j++) {
+        var t = mainAnswerText(refs[j][0], refs[j][1]);
+        if (!t) continue;
+        var v = labeledPrice(t, kind);
+        if (v == null || v === corr) continue;
+        var metaAt = null;
+        try { var meta = state.answerMeta && state.answerMeta[refs[j][0] + ":" + refs[j][1]]; metaAt = meta && meta.at; } catch (e2) { metaAt = null; }
+        if (!recAt || !metaAt || metaAt >= recAt) return false;
+      }
+      return true;
+    }
     function ownPriceFromBrief() {
       var sc = ownPriceScan();
       return sc ? sc.v : null;
@@ -17659,10 +18198,7 @@
          cambió su respuesta de precios, una corrección vieja no puede
          fijar el precio para siempre. Se relee desde las respuestas. */
       var corr = correctedFigure("cobrado");
-      if (corr != null) {
-        var corrSrc = mainAnswerText("M0", 5) + " " + mainAnswerText("M6", 1);
-        if (moneySpans(corrSrc).some(function (sp) { return sp.v === corr; })) return corr;
-      }
+      if (corr != null && correctionStillCurrent55("cobrado", [["M0", 5], ["M6", 1]])) return corr;
       /* Precio confirmado por el dueño ante cifras sin clasificar:
          solo vale si la cifra sigue estando en su respuesta de precios. */
       if (state && typeof state.priceConfirmed === "number") {
@@ -17850,10 +18386,7 @@
          alternativas («gasta», «alternativa», «de barrio»). Q5 sigue
          mandando cuando etiqueta algo: Q4 solo cubre su silencio. */
       var corr = correctedFigure("alternativa");
-      if (corr != null) {
-        var corrSrcA = mainAnswerText("M0", 5) + " " + mainAnswerText("M0", 4);
-        if (moneySpans(corrSrcA).some(function (sp) { return sp.v === corr; })) return corr;
-      }
+      if (corr != null && correctionStillCurrent55("alternativa", [["M0", 4], ["M0", 5]])) return corr;
       var a = labeledPrice(mainAnswerText("M0", 5), "alternativa");
       if (a != null) return a;
       var q4 = combinedAnswer("M0", 4);
@@ -18921,7 +19454,15 @@
             var cf2Lab = fixCitedLabel(cf2.value, cf2.label, combined, cf2.idx, cf2.len);
             var cf2Kind = citedKindNoun(cf2Lab);
             var cf2Extras = "";
-            if (cf2.extraCount > 0 && cf2.extraLabels && cf2.extraLabels.length) { var cf2eks = cf2.extraLabels.map(function (lb) { return citedKindNoun(lb); }).filter(function (x) { return !!x; }); if (cf2eks.length) cf2Extras = " (" + cf2eks.join(", ") + ")"; }
+            if (cf2.extraCount > 0 && cf2.extraPairs && cf2.extraPairs.length) {
+              /* v17.55 · R18 (ronda 6): el grupo solo vale cuando TODAS las
+                 cifras «más» llevan LA MISMA etiqueta conocida desde su
+                 propia cláusula (ver el sitio de la burbuja). */
+              var allSameLab55b = cf2.extraPairs.every(function (p) { return p.label && cf2.extraPairs[0].label && p.label === cf2.extraPairs[0].label; });
+              if (allSameLab55b) { var grpKind55b = citedKindNoun(cf2.extraPairs[0].label); cf2Extras = grpKind55b ? " (" + grpKind55b + ")" : ""; }
+              else { var cf2pairs = cf2.extraPairs.map(function (p) { var kn = citedKindNoun(p.label); return "$" + p.v.toLocaleString("es-CO") + (kn ? " (" + kn + ")" : ""); }).join(" y "); cf2Extras = ": " + cf2pairs; }
+            }
+            else if (cf2.extraCount > 0 && cf2.extraLabels && cf2.extraLabels.length) { var cf2eks = cf2.extraLabels.map(function (lb) { return citedKindNoun(lb); }).filter(function (x) { return !!x; }); if (cf2eks.length) cf2Extras = " (" + cf2eks.join(", ") + ")"; }
             why += " La cifra que me diste es de $" + cf2.value.toLocaleString("es-CO") + (cf2Kind ? " (" + cf2Kind + ")" : "") + (cf2.extraCount > 0 ? " (y " + cf2.extraCount + " cifra" + (cf2.extraCount > 1 ? "s" : "") + " más" + cf2Extras + ")" : "");
           }
           gaps.push("<br>· <strong>Pregunta " + (qi + 1) + ":</strong> todavía falta " + esc(why) + ".");
@@ -19545,6 +20086,20 @@
        «este mes», «esta semana», «la semana pasada», «ayer» y
        «en N meses/días/semanas». */
     var PERIOD_MARKER_RE = /(?:en\s+)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b|el\s+mes\s+pasado|este\s+mes|esta\s+semana|la\s+semana\s+pasada|\bayer\b|en\s+los\s+(?:[úu]ltimos)\s+\d+\s*(meses|d[ií]as|semanas)\b|en\s+\d+\s*(meses|d[ií]as|semanas)\b/i;
+    /* v17.55 · F13: un conteo de ADQUISICIÓN no es volumen servido ni
+       perdido: «Señora Gloria me trajo 12 clientas nuevas» describe
+       clientas que LLEGARON, no las atendidas. Vale cuando la ventana
+       antes del conteo trae un verbo de adquisición, o el después trae
+       «nuevas» sin verbo de servicio en el segmento prieto. */
+    function acquisitionCount55(t, countStart, countEnd, tightSeg) {
+      var before = volumeBeforeCount(t, countStart);
+      if (/\b(me\s+trajo|me\s+trajeron|trae|traen|me\s+recomend[oó]|me\s+refiri[oó]|me\s+present[oó]|me\s+pas[oó])\b/i.test(before)) return true;
+      var after = String(t || "").slice(countEnd, countEnd + 20);
+      var cutA = after.search(/[.!?;:,]/);
+      if (cutA >= 0) after = after.slice(0, cutA);
+      if (/\bnuev[oa]s?\b/i.test(after) && !/\b(atiend[oaes]?|sirv[oaes]?|vend[oaes]?)\b/i.test(tightSeg)) return true;
+      return false;
+    }
     function volumePeriodOf(text) {
       var m = String(text || "").match(PERIOD_MARKER_RE);
       if (!m) return null;
@@ -20402,6 +20957,27 @@
     }
     /* La cita de una sonda del Retar: sus afirmaciones con cifra, o la
        primera frase si no trae ninguna. */
+    /* v17.55 · F12: la sonda de Retar PENDIENTE (puesta, sin responder)
+       se busca en los pasos de seguimiento — una sonda de Retar lleva
+       probeSnapshot; las repreguntas de cadena, caso, fecha o número
+       no. Sin ella, el Retar pendiente no dejaba registro en ningún
+       documento mientras C13 siguiera abierto. */
+    function pendingRetarProbe55() {
+      if (!state || !state.followups) return null;
+      var found = null;
+      Object.keys(state.followups).forEach(function (mid) {
+        var recs = state.followups[mid] || {};
+        Object.keys(recs).forEach(function (qi) {
+          var rec = recs[qi];
+          if (!rec || !rec.steps) return;
+          rec.steps.forEach(function (s) {
+            if (found) return;
+            if (s && s.kind === "probe" && !s.answer && s.probeSnapshot) found = { said: s.probeSnapshot, mid: mid, qi: Number(qi) };
+          });
+        });
+      });
+      return found;
+    }
     function retarUseSaid(snapshot) {
       var s = String(snapshot || "");
       var bits = [];
@@ -20801,7 +21377,12 @@
          («menos 3 pedidos»): un «20 pedidos al mes, 5 menos que antes»
          no convierte los 20 servidos en pérdida. */
       /* v17.54 · R5-B6: «me cuesta N clientas al mes» es una PÉRDIDA de clientas, no volumen servido: sin esto, una baja («eso me cuesta 4 clientas al mes», V2 C3 Q1) se leía como la base de clientes del negocio. */
-      var LOSS_RE = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan|me\s+cuesta(n)?\b)/i;
+      /* v17.55 · F13: «me cuesta N clientas» es el COSTO de una escasez
+         (no tener tortas), no una pérdida de clientas ni el volumen del
+         negocio: la marca sale de LOSS_RE y el candidato con solo esa
+         marca se salta (ver costOnly55). El veredicto de la prueba 32
+         manda sobre la regla v17.54 R5-B6. */
+      var LOSS_RE = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan)/i;
       var OTHER_VOL_RE = /(otros?\s+(gimnasios?|florer[ií]as?|negocios?|locales?|hostales?|tiendas?)|competencia|vecin[oa]s?|otra\s+florer[ií]a|otro\s+negocio|la\s+cadena(?!\s+de\s+valor))/i;
       var volCands54 = [];
       /* v17.54 · R2 (phase3 F4-A): la elección por niveles (B6c) necesita la lista COMPLETA de candidatos: el bucle salía en cuanto se llenaban los tres huecos de pérdida/periodo, antes de llegar a M10, y el volumen real («Hoy vendo unas 500 panes al mes») nunca se recogía. Los huecos se siguen llenando por el camino; solo se deja de parar antes de tiempo. */
@@ -20847,9 +21428,16 @@
             if (cutN >= 0) afterNoun = afterNoun.slice(0, cutN);
             period = volumePeriodOf(afterNoun);
           }
+          /* v17.55 · F13: «me cuesta N clientas» sin marca de pérdida
+             real no es ni pérdida ni volumen: el candidato se salta
+             entero (ni volumeLost ni volumePeriod ni servido). */
+          var costOnly55 = /me\s+cuesta(n)?\b/i.test(tightSeg) || /me\s+cuesta(n)?\b/i.test(gapText);
+          var realLoss55 = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan)/i.test(tightSeg) || /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan)/i.test(gapText);
+          if (costOnly55 && !realLoss55) continue;
           if (period) {
             var periodLost = LOSS_RE.test(tightSeg) || LOSS_RE.test(gapText);
             if (periodLost) { if (!f.volumeLostPeriod) { f.volumeLostPeriod = { v: vv, noun: noun, period: period }; f.volumeLostPeriodSrc = texts[i].src; } }
+            else if (acquisitionCount55(t, countStart, countEnd, tightSeg)) continue;
             else if (!f.volumePeriod) { f.volumePeriod = { v: vv, noun: noun, period: period }; f.volumePeriodSrc = texts[i].src; }
             continue;
           }
@@ -20930,7 +21518,7 @@
              facturar…: 60 clases al mes», «Mi objetivo es vender…») no es
              el volumen de hoy: es el objetivo, no lo que se vende. Sin
              esto, la meta de V2 (60 clases) tapaba el volumen real. */
-          if (/(\bmeta\b|\bobjetivo\b|proyecci[oó]n|voy\s+a\s+(facturar|vender|cobrar)|facturar[eé]\b|vender[eé]\b|cobrar[eé]\b|quiero\s+(facturar|vender|cobrar)|espero\s+(facturar|vender|cobrar)|en\s+(los\s+)?pr[oó]ximos?\s+\d+\s*meses|dentro\s+de\s+\d+\s*meses)/i.test(frameBefore54)) continue;
+          if (/(\bmeta\b|\bobjetivo\b|proyecci[oó]n|voy\s+a\s+(facturar|vender|cobrar)|facturar[eé](?![a-záéíóúñ])|vender[eé](?![a-záéíóúñ])|cobrar[eé](?![a-záéíóúñ])|quiero\s+(facturar|vender|cobrar)|espero\s+(facturar|vender|cobrar)|en\s+(los\s+)?pr[oó]ximos?\s+\d+\s*meses|dentro\s+de\s+\d+\s*meses)/i.test(frameBefore54)) continue;
           /* v17.54 · R5-B6: un escenario ya NO se excluye, se DEGRADA
              (R4 lo excluía y eso dejaba a B sin ningún candidato con
              sustantivo: el 120 solo vivía en «El escenario pesimista es
@@ -20946,6 +21534,9 @@
              En V2 los dos escenarios van en frase y el degradado deja el 50
              pesimista; en F4-A la base queda como cifra real. */
           var scen54 = /(pesimista|optimista|\bescenario\b|\bmes\s+(malo|bueno)\b)/i.test(frameBefore54) || /((pesimista|optimista)\s*:|escenario\s+\w+\s+es)/i.test(t.slice(Math.max(0, countStart - 40), countStart));
+          /* v17.55 · F13: una adquisición tampoco entra en los
+             candidatos de volumen servido. */
+          if (acquisitionCount55(t, countStart, countEnd, tightSeg)) continue;
           if (/perder[ií]a/i.test(tightSeg)) continue;
           volCands54.push({ v: vv, noun: noun, unit: unit, src: texts[i].src, seg: tightSeg, scenario: scen54 });
         }
@@ -21522,6 +22113,26 @@
       }
       return false;
     }
+    /* v17.55 · F14: ¿la respuesta trae una pérdida en clientes sin su
+       costo en dinero? («me costó 3 clientas», «perdí N clientas» sin
+       «$» cerca de la pérdida). La cadena estática pregunta el dinero;
+       si no existe o no lo trae, la red moneyCostReask lo pide. */
+    function moneyCostReaskNeeded55(m, qi) {
+      var ev = "";
+      try { ev = combinedAnswerEvidence(m.id, qi); } catch (e) { ev = ""; }
+      if (!ev) return false;
+      var rec = null;
+      try { rec = fuRec(m.id, qi); } catch (e) { rec = null; }
+      if (rec && rec.moneyCostReaskAsked) return false;
+      var loss = ev.match(/(?:me\s+)?cost[oó]\s+(\d[\d.,]*)\s*(clientas?|clientes?)|perd[ií]\s+(\d[\d.,]*)\s*(clientas?|clientes?)|(\d[\d.,]*)\s*(clientas?|clientes?)[^.!?;]{0,60}?(?:me\s+)?cost[oó]/i);
+      if (!loss) return false;
+      var n = loss[1] || loss[3] || loss[5];
+      if (!n) return false;
+      var idx = ev.search(/(?:me\s+)?cost[oó]\s+\d|perd[ií]\s+\d|\d\s*(?:clientas?|clientes?)/i);
+      var win = idx >= 0 ? ev.slice(Math.max(0, idx - 40), idx + 160) : ev;
+      if (/\$\s*\d/.test(win)) return false;
+      return true;
+    }
     function pushNextStep(m, qi) {
       var q = questionFor(m, qi);
       var rec = fuRec(m.id, qi);
@@ -21553,6 +22164,26 @@
         }
         rec.steps.push(probeStep);
         return true;
+      }
+      /* v17.55 · F1: la exige compuesta sigue con partes sin responder
+         se pregunta ANTES que la cadena estática: la cadena profundiza
+         en lo ya respondido («¿Algún cliente te dijo que paga más en
+         otro lado?») y la parte que falta («gasto en alternativas»,
+         «cuánto más te paga hoy») nunca se pedía. Una sola vez. */
+      if (!rec.partReaskAsked) {
+        var pg55pre = null;
+        var st55pre = null;
+        try { st55pre = structuredEvidenceFor55(m.id, qi); } catch (e55pre) { st55pre = null; }
+        try { pg55pre = exigeGap(combinedAnswerEvidence(m.id, qi), q, st55pre); } catch (e55pre2) { pg55pre = null; }
+        var parts55pre = (pg55pre && pg55pre.needsParts && pg55pre.parts) ? pg55pre.parts : null;
+        if (parts55pre && parts55pre.length) {
+          var already55 = rec.steps.some(function (s) { return s && s.probe && s.probe.indexOf("Todavía me falta de esta pregunta") === 0; });
+          if (!already55) {
+            rec.steps.push({ probe: "Todavía me falta de esta pregunta: " + parts55pre.join("; ") + ". ¿Me cuentas lo que falta?", answer: "", kind: "chain", partReask: true });
+            rec.partReaskAsked = true;
+            return true;
+          }
+        }
       }
       if (!rec.chainSkipped && chainDone < chain.length) {
         /* v17.32 (WS4) · La cadena nunca se duplica: las sondas de
@@ -21627,7 +22258,9 @@
          «no tengo clientes» ya es la cifra. */
       if (!rec.chainSkipped && !rec.numberReaskAsked && !q.sinNumero) {
         var ng54 = null;
-        try { ng54 = exigeGap(combinedAnswerEvidence(m.id, qi), q); } catch (e) { ng54 = null; }
+        var st55d = null;
+        try { st55d = structuredEvidenceFor55(m.id, qi); } catch (e55d) { st55d = null; }
+        try { ng54 = exigeGap(combinedAnswerEvidence(m.id, qi), q, st55d); } catch (e) { ng54 = null; }
         if (ng54 && ng54.needsNumber) {
           var hz54 = false;
           try { hz54 = honestZero(combinedAnswerEvidence(m.id, qi), q); } catch (e) { hz54 = false; }
@@ -21646,7 +22279,9 @@
          diga que no. */
       if (!rec.chainSkipped && !rec.partReaskAsked) {
         var pg54b = null;
-        try { pg54b = exigeGap(combinedAnswerEvidence(m.id, qi), q); } catch (e) { pg54b = null; }
+        var st55e = null;
+        try { st55e = structuredEvidenceFor55(m.id, qi); } catch (e55e) { st55e = null; }
+        try { pg54b = exigeGap(combinedAnswerEvidence(m.id, qi), q, st55e); } catch (e) { pg54b = null; }
         var parts54 = (pg54b && pg54b.needsParts && pg54b.parts) ? pg54b.parts : null;
         if (!parts54) {
           try {
@@ -21661,6 +22296,17 @@
           rec.partReaskAsked = true;
           return true;
         }
+      }
+      /* v17.55 · F14: respaldo del costo en dinero — cuando la cadena
+         estática no existe o no trajo el dinero, se pide explícito,
+         una sola vez. La sonda nombra la pérdida en clientes que el
+         dueño ya contó. */
+      if (!rec.moneyCostReaskAsked && moneyCostReaskNeeded55(m, qi)) {
+        var lossN55 = null;
+        try { var ev55m = combinedAnswerEvidence(m.id, qi); var lm55 = ev55m.match(/(?:me\s+)?cost[oó]\s+(\d[\d.,]*)\s*(clientas?|clientes?)|perd[ií]\s+(\d[\d.,]*)\s*(clientas?|clientes?)|(\d[\d.,]*)\s*(clientas?|clientes?)/i); if (lm55) lossN55 = lm55[1] || lm55[3] || lm55[5]; } catch (e55m) { lossN55 = null; }
+        rec.steps.push({ probe: "Me dijiste que eso te costó " + (lossN55 || "unas") + " clientas: ¿cuánto es eso en dinero al mes?", answer: "", kind: "chain", moneyCostReask: true });
+        rec.moneyCostReaskAsked = true;
+        return true;
       }
       return false;
     }
@@ -21795,6 +22441,44 @@
       var m = mod(ui.module);
       var guardBlocker = executionBlocker(m.id);
       if (guardBlocker) { toast("Componente en solo lectura: completa primero " + codeOf(guardBlocker.id) + " · " + guardBlocker.name + " en su totalidad para poder responder aquí."); clearActiveMode(); return false; }
+      /* v17.55 · F2: una corrección explícita de precio dada como
+         mensaje libre con el componente ya completo («Me equivoqué: la
+         alternativa cobra $20.000…») se REGISTRA como corrección: antes
+         el guarda de componente completo la descartaba en silencio y la
+         ficha y el lienzo seguían con el precio viejo. No es una
+         respuesta: no toca la principal. */
+      /* v17.55 · R17 (ronda 6): la corrección explícita cede ante una
+         aclaración abierta. La pre-comprobación replica la decisión de
+         la rama de aclaración de abajo (isClarificationIntent + familia,
+         o llegar por «Responder»): si el texto contesta la brecha, el
+         F2 no se dispara y la rama de aclaración lo resuelve. Con el
+         módulo completo no hay pregunta nueva esperando, así que la
+         intención se evalúa con hasFreshQuestion en falso, igual que
+         abajo. Sin brecha abierta, clarFirst55 es falso y el F2 sigue
+         registrando la corrección como antes. */
+      var clarFirst55 = false;
+      try {
+        var openContra55 = openContradiction() || openUnitClarification();
+        if (openContra55) {
+          if (ui && ui.clarAnswerKey) { try { var tgt55 = contradictionNoteFor(ui.clarAnswerKey); if (tgt55) openContra55 = tgt55; } catch (e55t) {} }
+          var viaResp55 = !!(ui && ui.clarAnswerKey && openContra55 && ui.clarAnswerKey === openContra55.key);
+          var intent55 = false;
+          try { intent55 = isClarificationIntent(text, openContra55, false); } catch (e55i) { intent55 = false; }
+          if (!intent55 && viaResp55) intent55 = true;
+          if (intent55 && !viaResp55) {
+            try { var corr55 = parseCorrectedFigures(text, openContra55.key); if (!correctionBelongsToFamily(corr55, openContra55.key)) intent55 = false; } catch (e55c) {}
+          }
+          clarFirst55 = intent55;
+        }
+      } catch (e55o) { clarFirst55 = false; }
+      if (moduleComplete(m.id) && !pendingStep(m.id) && looksLikeExplicitCorrection(text) && !clarFirst55) {
+        try { recordPriceCorrection(text); } catch (e55h) {}
+        persist();
+        renderSidebar(); renderChat();
+        toast("Gracias: dejé registrada la corrección del precio.");
+        clearActiveMode();
+        return true;
+      }
       /* v17.24 · Aclaración a una contradicción abierta: el texto que
          llega NO es la respuesta a la siguiente pregunta ni a la
          repregunta pendiente — es la corrección que Analía pidió. Se
@@ -21855,12 +22539,16 @@
          suene a corrección («en realidad…»): nunca se sobrescribe
          una resolución con el texto respondido a otra pregunta. */
       var clarLeads = ws7ClarLeads(text, openContra);
-      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads) && clarIntent) {
+      /* v17.55 · F17: llegar por el botón «Responder» ES contestar la
+         aclaración: la rama admite el caso aunque haya una pregunta
+         nueva esperando (la respuesta es la aclaración, no la
+         pregunta). */
+      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads || clarViaResponder) && clarIntent) {
         clarCorr = parseCorrectedFigures(text, openContra.key);
         /* v17.53 · F7: por el botón «Responder» la familia no se comprueba: el dueño vino a contestar ESTA aclaración (sin pregunta nueva esperando), así que el texto es su respuesta aunque no traiga cifras con rol claro — la resolución ya marca needsRole y pregunta el rol en el hilo, en vez de dejar la respuesta sin registrar. */
         if (!clarViaResponder && !correctionBelongsToFamily(clarCorr, openContra.key)) clarIntent = false;
       }
-      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads) && clarIntent) {
+      if (openContra && (!pendFirst || clarViaResponder) && (!hasFreshQuestion || clarLeads || clarViaResponder) && clarIntent) {
         if (!state.contradictions) state.contradictions = [];
         var corr = clarCorr;
         var existing = null;
@@ -21869,6 +22557,18 @@
            ninguna cifra: queda registrado que falta el rol, para
            preguntarlo en el hilo en vez de cambiar nada en silencio. */
         var needsRole = Object.keys(corr).length === 0 && moneySpans(text).length > 0;
+        /* v17.55 · F6b: una respuesta al rol SIN cifra («Es el total»)
+           no borra la cifra de la resolución anterior: hereda su cifra
+           y le pone el rol que dice el texto nuevo. Sin rol en el
+           texto, la nota sigue abierta (needsRole). */
+        if (existing && existing.needsRole && Object.keys(corr).length === 0 && moneySpans(text).length === 0) {
+          var prevFig55 = null;
+          try { var prevSpans55 = moneySpans(existing.resolution || ""); if (prevSpans55.length) prevFig55 = prevSpans55[prevSpans55.length - 1]; } catch (e55j) {}
+          if (prevFig55) {
+            var roleWord55 = /\b(total|ventas|ingresos|factur\w*)\b/i.test(text) ? "ingresoTotal" : /\b(precio|cobro|cobrado)\b/i.test(text) ? "cobrado" : /\b(costo)\b/i.test(text) ? "costo" : /\b(neto|margen)\b/i.test(text) ? "neto" : null;
+            if (roleWord55) { corr = {}; corr[roleWord55] = { v: prevFig55.v, unit: prevFig55.unit || "al mes" }; needsRole = false; }
+          }
+        }
         if (existing) {
           existing.status = "resolved";
           existing.resolution = text;
@@ -21889,7 +22589,17 @@
         /* v17.41 · F8(b): si se llegó aquí con la casilla habilitada para
            responder una aclaración, la respuesta la cierra: la marca se
            limpia y el componente vuelve a solo lectura. */
-        if (ui && ui.clarAnswerKey && ui.clarAnswerKey === openContra.key) { ui.clarAnswerKey = null; ui.clarAnswerModule = null; }
+        /* v17.55 · F6b: mientras falte el rol, la marca NO se limpia:
+           la casilla sigue habilitada en ese módulo para responder el
+           rol. Una aclaración sin rol no es un callejón sin salida. */
+        if (ui && ui.clarAnswerKey && ui.clarAnswerKey === openContra.key && !existing.needsRole) { ui.clarAnswerKey = null; ui.clarAnswerModule = null; }
+        /* v17.55 · F6b (ronda 3): mientras falte el rol, la marca sigue
+           al módulo donde se acaba de responder: la respuesta puede
+           llegar en otro módulo que el del aterrizaje (la brecha vive
+           en M6 y el botón aterriza en M0) y la casilla debe quedar
+           habilitada donde el dueño está trabajando, no solo donde
+           aterrizó. */
+        else if (ui && ui.clarAnswerKey && ui.clarAnswerKey === openContra.key && existing.needsRole) { ui.clarAnswerModule = m.id; }
         /* v17.33 (WS1) · H1: si esta aclaración también corrige un cero de ventas que estaba vivo, queda registrada como retractación del cero. */
         maybeRecordZeroRetraction(text, zeroBefore, zeroLiveSnapBefore);
         maybeRecordRetarCorrection(text); /* v17.34 (WS2) · F4: una aclaración que niega literalmente una tasa del Retar también queda retractada. */
@@ -21901,7 +22611,11 @@
            respuesta a la pregunta nueva que esperaba, que es la
            pregunta del propio aviso (aquí, la del hueco entre fuentes
            y total). Nunca se pierde. */
-        if (!hasFreshQuestion) {
+        /* v17.55 · F17: por el botón «Responder» la aclaración se
+           resuelve SOLA: el texto no se guarda también como respuesta
+           de la pregunta nueva que espera. */
+        if (!hasFreshQuestion || clarViaResponder) {
+          try { recordPriceCorrection(text); } catch (e55k) {}
           persist();
           notePriceChangeForResearch(priceBeforeCommit);
           renderSidebar(); renderChat();
@@ -22103,16 +22817,23 @@
          burbuja — no sobre el fragmento solo ni por longitud: una
          respuesta corta y completa («Cobro $8.000, me cuesta $1.200»)
          no necesita cadena, y un fragmento largo sin lo pedido sí. */
-      var faltaDato = evidenceMissing(combinedAnswer(m.id, step), q, currentStage()).length > 0;
+      var st55f = null;
+      try { st55f = structuredEvidenceFor55(m.id, step); } catch (e55f) { st55f = null; }
+      var faltaDato = evidenceMissing(combinedAnswer(m.id, step), q, currentStage(), st55f).length > 0;
+      /* v17.55 · F14: una pérdida en clientes sin su costo en dinero
+         también abre la cadena: la pregunta del dinero es la cadena
+         estática, que sin esto nunca se pedía. */
+      var moneyCostNeeded55 = false;
+      try { moneyCostNeeded55 = moneyCostReaskNeeded55(m, step); } catch (e55g) { moneyCostNeeded55 = false; }
       /* v17.41 · F4b: sin cadena estática, la repregunta del caso tampoco
          llegaba: pushNextStep también corre cuando falta el caso que la
          pregunta exige, aunque la cadena esté vacía. */
       /* v17.44 · S3: la repregunta de la fecha también abre la cadena:
          sin ella, una pregunta que pide fecha y no tiene cadena se
          quedaba con el hueco abierto para siempre (C11 Q2). */
-      if ((faltaDato && (q.chain && q.chain.length || caseReaskNeeded(m, step) || dateReaskNeeded(m, step))) || ui.activeMode === "investigar" || ui.activeMode === "retar") {
+      if ((faltaDato && (q.chain && q.chain.length || caseReaskNeeded(m, step) || dateReaskNeeded(m, step))) || moneyCostNeeded55 || ui.activeMode === "investigar" || ui.activeMode === "retar") {
         var r = fuRec(m.id, step);
-        if (!faltaDato) r.chainSkipped = true;
+        if (!faltaDato && !moneyCostNeeded55) r.chainSkipped = true;
         if (ui.activeMode === "investigar" || ui.activeMode === "retar") consumeModeInto(r, m.id, step);
         pushNextStep(m, step);
       }
@@ -22170,7 +22891,7 @@
        concreto (cantidad, precio, costo, porcentaje, minutos o
        fecha)») marcaba como hueco cualquier respuesta sin dígitos,
        pidiera lo que pidiera la pregunta. */
-    function evidenceMissingCore(text, q, stage) {
+    function evidenceMissingCore(text, q, stage, structured) {
       var t = String(text || "").toLowerCase();
       var stg = stage || currentStage();
       var hasNumber = /\d/.test(text) || /\$|%|por ciento|\bcero\b/.test(t);
@@ -22187,7 +22908,7 @@
         if (text.length < 90 && !hasExample) return ["concreción: el texto exacto y completo, no una descripción de lo que dirías"];
         /* v17.53 · F6: sinNumero solo dispensa el NÚMERO, no el ejemplo ni la fecha: si la pregunta pide un caso real y no lo trae, el hueco es el caso (C3 Q7: la cita pelada + «0 reseñas» no es un caso y la rama devolvía [] sin consultar exigeGap). El hueco de cifra (needsNumber) sigue dispensado. */
         var egSN = null;
-        try { egSN = exigeGap(text, q); } catch (e) { egSN = null; }
+        try { egSN = exigeGap(text, q, structured); } catch (e) { egSN = null; }
         if (egSN && !egSN.needsNumber) return [egSN.text];
         return [];
       }
@@ -22238,7 +22959,7 @@
         }
         if (asksHyp) {
           var hypMiss = ["tu supuesto explícito y cómo lo vas a probar: qué harías para comprobarlo y qué resultado te haría cambiar de idea"];
-          var egHyp = exigeGap(text, q);
+          var egHyp = exigeGap(text, q, structured);
           if (egHyp) hypMiss.push(egHyp.text);
           return hypMiss;
         }
@@ -22248,7 +22969,7 @@
       var needs = exigeNeeds(q);
       /* Lo que la propia pregunta pide y falta: una sola vía para ese
          hueco (exigeGap), nunca dos textos distintos para lo mismo. */
-      var eg = exigeGap(text, q);
+      var eg = exigeGap(text, q, structured);
       if (eg) miss.push(eg.text);
       /* Una respuesta muy corta sin ninguna evidencia es delgada — pero
          solo cuando la pregunta pedía algo concreto. */
@@ -22334,7 +23055,7 @@
         /* v17.33 (WS7) · H15: igual que en questionFor, el
            incremental no se reescribe en hipótesis para un negocio
            maduro que opera. */
-        if ((STAGE_FAMILY[currentStage()] === "sinventas" || hasZeroDataBusiness()) && !isMatureOperatingBusiness()) inc = reframeHypothesisText(inc);
+        if ((STAGE_FAMILY[effectiveStageForQuestion55(currentStage())] === "sinventas" || hasZeroDataBusiness()) && !isMatureOperatingBusiness()) inc = reframeHypothesisText(inc);
         else if (isYoungBusiness()) inc = reframePastYearText(inc);
         return { q: q, text: "Ya me contaste que «" + dup.excerpt + "». " + inc };
       }
@@ -22863,6 +23584,15 @@
         if (retoUseCoveredByCorrection(r)) return;
         html += '<div class="na-note"><strong>Retar:</strong> te reté diciendo: «' + esc(r.retarSaid) + '»; respondiste: «' + esc(r.resolution || "") + '».</div>';
       });
+      /* v17.55 · F12: el Retar pendiente también queda por escrito. */
+      try {
+        var pendRetar55 = pendingRetarProbe55();
+        if (pendRetar55) {
+          var pendSaid55 = "";
+          try { pendSaid55 = retarUseSaid(pendRetar55.said) || pendRetar55.said; } catch (e55p) { pendSaid55 = pendRetar55.said; }
+          html += '<div class="na-note"><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaid55) + '»; todavía no lo has respondido.</div>';
+        }
+      } catch (e55q) {}
       var unitNote0 = unitClarificationNote();
       if (unitNote0) html += '<div class="na-note">' + esc(unitNote0) + "</div>";
       /* v17.26 (WS4) · «Dónde mirar primero» es EL MISMO diagnóstico
@@ -22898,7 +23628,11 @@
         weak.forEach(function (x) {
           var wm = mod(x.id);
           var wTitle = x.canvas ? canvasTitleOf[x.id] : wm.name;
-          var wSub = x.canvas ? wm.name + " · " + CANVAS_STATE_LABEL[canvasStateOf[x.id]] : "Solidez estimada: " + solidityLabel(moduleScore(x.id), answeredCount(x.id) > 0);
+          /* v17.55 · F16: el subtítulo del ranking lee el MISMO puntaje
+             que ordena (x.score, ya alineado) y el MISMO estado de
+             bloque que se ve en el lienzo (canvasBlockDisplay, no el
+             estado subyacente de blockEvidenceState). */
+          var wSub = x.canvas ? wm.name + " · " + (function () { try { var cb = null; CANVAS_MAP.forEach(function (b) { if (b.mod === x.id) cb = b; }); return canvasBlockDisplay(cb).label; } catch (e55) { return CANVAS_STATE_LABEL[canvasStateOf[x.id]]; } })() : "Solidez estimada: " + solidityLabel(x.score, answeredCount(x.id) > 0);
           html += '<div class="mod-row"><span class="code">' + codeOf(x.id) + '</span><div><div class="t">' + esc(wTitle) + '</div><div class="s">' + esc(wSub) + '</div></div><div class="right"><span class="pill ' + (x.score >= 75 ? "ok" : x.score > 0 ? "mid" : "none") + '">' + x.score + ' / 100</span><button class="btn small" data-goto="' + x.id + '">Trabajarlo</button></div></div>';
         });
       }
@@ -22912,6 +23646,9 @@
       }
       /* v17.35 (WS-OKR) · Los objetivos en el Resumen, con su medición
          viva (C14 arrastra lo medido en C13). */
+      /* v17.55 · F12: se construyen aquí si C12 cerró: sin esto, con
+         C13 abierto por diseño, el Resumen no mostraba ni KR ni tesis. */
+      try { buildOkrsIfNeeded(); } catch (e55) {}
       if (state.okrs) html += '<h2 class="section-title">Tus objetivos y resultados clave (KR = resultado clave: el número que prueba si la tarea de campo funcionó)</h2>' + okrHtml("resumen");
       html += '<h2 class="section-title">Los 15 componentes</h2><p style="color:var(--muted);margin-top:-6px">El avance es secuencial: puedes <strong>ver</strong> cualquier componente cuando quieras, pero solo puedes <strong>responder</strong> en uno cuando el anterior está completado en su totalidad. Los que aún no se activan aparecen como «Bloqueado · solo lectura».</p>';
       MODULES.forEach(function (m) {
@@ -24073,7 +24810,11 @@
       return MODULES.map(function (m, idx) {
         var e = byMod[m.id];
         if (e) return { id: m.id, idx: idx, score: e.score, coverage: e.coverage, missAvg: e.missAvg, modScore: e.modScore, canvas: true, blockTitle: e.b.title, blockStateKey: e.state.key };
-        return { id: m.id, idx: idx, score: moduleScore(m.id), coverage: moduleEvidenceCoverage(m.id), missAvg: moduleMissAvg(m.id), modScore: moduleScore(m.id), canvas: false, blockTitle: null, blockStateKey: null };
+        /* v17.55 · F16: el puntaje del ranking es moduleScoreAll
+           (denominador = TODAS las preguntas), el mismo que la lista
+           de componentes: con 1/10 respondidas, el ranking decía 100
+           (solo respondidas) mientras la lista decía 10. */
+        return { id: m.id, idx: idx, score: moduleScoreAll(m.id), coverage: moduleEvidenceCoverage(m.id), missAvg: moduleMissAvg(m.id), modScore: moduleScoreAll(m.id), canvas: false, blockTitle: null, blockStateKey: null };
       }).sort(rankCompare);
     }
     function canvasRanking() {
@@ -24643,7 +25384,18 @@
       if (chosen && chosen.trim()) {
         var signal = "";
         fuSteps("M12", 4).forEach(function (s) { if (s.answer) signal = s.answer; });
-        h += "<p><strong>Tesis elegida (C12):</strong> " + esc(chosen.trim()) + "</p>";
+        /* v17.55 · F12: «Elijo la tesis 2» es solo un puntero: el
+           lienzo muestra la tesis RESUELTA (okrThesisInfo), no el
+           número. Una respuesta que ya trae la tesis completa no se
+           toca. */
+        var thesisTxt55 = chosen.trim();
+        try {
+          if (/^\s*(elijo|escojo|me quedo con|voy con)\s+(la\s+)?tesis\s+\d+/i.test(chosen) || /^la tesis\s+\d+/i.test(chosen)) {
+            var th55 = okrThesisInfo();
+            if (th55 && th55.label) thesisTxt55 = th55.label;
+          }
+        } catch (e55) {}
+        h += "<p><strong>Tesis elegida (C12):</strong> " + esc(thesisTxt55) + "</p>";
         /* v17.32 (WS4) · La señal también va completa: el corte a 300
            la truncaba igual que las presentaciones. */
         if (signal) h += "<p><strong>Señal para corregirla (de tu seguimiento en C12):</strong> «" + esc(signal) + "»</p>";
@@ -25954,6 +26706,7 @@
       body += "<h2>Tesis del modelo</h2>" + canvasThesisHtml();
       body += "<h2>Diagnóstico</h2>" + canvasDiagnosisHtml();
       /* v17.35 (WS-OKR) · El documento Maestro trae los objetivos. */
+      try { buildOkrsIfNeeded(); } catch (e55) {}
       if (state.okrs) body += "<h2>Objetivos y resultados clave (KR = resultado clave: el número que prueba si la tarea de campo funcionó)</h2>" + okrHtml("doc");
       body += "<h2>Presentación de negocio</h2>" + canvasPitchHtml();
       body += "<h2>Brief del proyecto</h2>" + qaHtml(mod("M0"));
@@ -25986,7 +26739,12 @@
         var txt = blockText(b);
         h += "<h3>" + esc(b.title) + "</h3><p style='white-space:pre-wrap'>" + esc(txt || "Vacío — todavía falta construir este bloque.") + "</p>";
       });
-      h += "<h2>4. La presentación de negocio</h2>" + qaHtml(mod("M11")) +
+      /* v17.55 · F2 (ronda 2): el Plan trae la tesis viva del modelo
+         (con la cifra corregida): antes la tesis solo vivía en el
+         lienzo y en el documento Maestro, y el Plan nunca decía «La
+         alternativa cuesta $20.000» aunque la corrección mandara. */
+      h += "<h2>Tesis del modelo</h2>" + canvasThesisHtml() +
+        "<h2>4. La presentación de negocio</h2>" + qaHtml(mod("M11")) +
         "<h2>5. Estrategia a 12 meses</h2>" + qaHtml(mod("M12")) + okrPlanSection() +
         "<h2>6. Ejecución · próximos 90 días</h2>" + qaIndices(mod("M13"), [0, 1, 2]) + milestonesHtml() + qaIndices(mod("M13"), [4, 5]) + task13PlanHtml() +
         "<h2>7. Medición y seguimiento</h2>" + qaHtml(mod("M14"));
@@ -26049,6 +26807,20 @@
           h += '<div class="qa"><div class="q">Aclaración registrada en ' + esc(refMod) + " · " + esc(clarificationKeyLabel(r.key)) + '</div><div class="a">' + esc(refBits) + "</div></div>";
         });
       }
+      /* v17.55 · F12: el Retar usado —respondido o todavía pendiente—
+         queda por escrito en el Plan, igual que en el Resumen. */
+      try {
+        (state.contradictions || []).forEach(function (r) {
+          if (r.key !== RETO_USE_KEY || !r.retarSaid) return;
+          if (r.status === "resolved" && r.resolution) h += '<p><strong>Retar:</strong> te reté diciendo: «' + esc(r.retarSaid) + '»; respondiste: «' + esc(r.resolution) + '».</p>';
+        });
+        var pendRetarP55 = pendingRetarProbe55();
+        if (pendRetarP55) {
+          var pendSaidP55 = "";
+          try { pendSaidP55 = retarUseSaid(pendRetarP55.said) || pendRetarP55.said; } catch (e55r) { pendSaidP55 = pendRetarP55.said; }
+          h += '<p><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaidP55) + '»; todavía no lo has respondido.</p>';
+        }
+      } catch (e55s) {}
       h += "<h2>8. Decálogo maestro</h2>";
       var decItems = decalogoItems();
       if (decItems.length) {
@@ -27328,8 +28100,8 @@
              tiene proyectos y el respaldo del documento viejo nunca se
              usaría. El meta real siempre trae ambos campos (los escribe
              writeCloudMeta juntos). */
-          if (!('activeProjectId' in d) && !('deleted' in d)) return null;
-          return { email: d.email || null, activeProjectId: d.activeProjectId || null, deleted: d.deleted || {} };
+          if (!('activeProjectId' in d) && !('deleted' in d) && !('oldDocMigrated' in d)) return null;
+          return { email: d.email || null, activeProjectId: d.activeProjectId || null, deleted: d.deleted || {}, oldDocMigrated: !!d.oldDocMigrated };
         });
       }
       /* Lista todos los proyectos de la nube (subcolección items).
@@ -27375,6 +28147,9 @@
           deleted: (localShape && localShape.deleted) || {},
           actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
         };
+        /* v17.55 · LAG: la marca de migración ya verificada viaja en el
+           meta: en la próxima entrada no se relee el documento viejo. */
+        if (window.__cloudOldDocMigrated) meta.oldDocMigrated = true;
         return cloudMetaRef().set(meta, { merge: true });
       }
       /* Negarse a subir UN proyecto: ese proyecto queda marcado como
@@ -27512,7 +28287,18 @@
           return verify;
         }).then(function () {
           check.ok = ids.every(function (id) { var e = check.projects[id]; return e && e.ok; }) && check.metaWritten;
-          if (check.ok) window.__cloudMigrated = true;
+          if (check.ok) {
+            window.__cloudMigrated = true;
+            /* v17.55 · LAG: la migración verificada se marca de forma
+               persistente — local y en el meta de la nube — para que la
+               próxima entrada no vuelva a leer el documento viejo ni a
+               re-migrarlo. La marca local lleva la cuenta (v17.37). Si
+               la escritura del meta falla, la marca local ya quedó y la
+               migración sigue marcada: el fallo no revierte check.ok. */
+            window.__cloudOldDocMigrated = true;
+            try { window.localStorage.setItem(LS_KEY + "." + (me && me.uid) + ".oldDocMigrated", "1"); } catch (e55) {}
+            return writeCloudMeta(oldStore).then(function () { return check; }, function () { return check; });
+          }
           return check;
         }).catch(function () {
           check.ok = false;
@@ -28095,7 +28881,12 @@
            ciegas podría resucitar un proyecto borrado. */
         var cloudItemsP = readCloudAllProjects(user.uid);
         var cloudMetaP = readCloudMeta(user.uid);
-        var cloudOldP = db.collection("proyectos").doc(user.uid).get().catch(function () { return null; });
+        /* v17.55 · LAG: el documento viejo ya migrado no se vuelve a
+           leer en cada entrada: la marca local (puesta al verificar la
+           migración) lo salta. La lectura del meta sigue (1 lectura). */
+        var oldDocMigrated55 = false;
+        try { oldDocMigrated55 = !!window.localStorage.getItem(LS_KEY + "." + user.uid + ".oldDocMigrated"); } catch (e55) { oldDocMigrated55 = false; }
+        var cloudOldP = oldDocMigrated55 ? Promise.resolve(null) : db.collection("proyectos").doc(user.uid).get().catch(function () { return null; });
         Promise.all([cloudItemsP, cloudMetaP, cloudOldP]).then(function (res) {
           var items = res[0] || { projects: {}, unreadable: [] };
           var meta = res[1];
@@ -28121,7 +28912,11 @@
              documento viejo sigue siendo la referencia hasta que la
              migración se verifique (window.__migrationCheck). Las
              escrituras se aplazan mientras corre (writeCloudNow). */
-          if (cloudRaw && cloudRaw.projects && Object.keys(cloudRaw.projects).length && !window.__cloudMigrated) {
+          /* v17.55 · LAG: la migración no se re-dispara si ya está
+             marcada (local o en el meta de la nube): el documento viejo
+             se releía y se re-migraba en CADA entrada (2N lecturas). */
+          var migratedMarked55 = oldDocMigrated55 || !!(meta && meta.oldDocMigrated);
+          if (cloudRaw && cloudRaw.projects && Object.keys(cloudRaw.projects).length && !window.__cloudMigrated && !migratedMarked55) {
             try {
               var migP = migrateOldDocToItems(cloudRaw);
               if (migP && migP.catch) migP.catch(function () {});
@@ -28205,7 +29000,17 @@
                  limpian, porque ya no describen nada pendiente. */
               var bringsNew = false;
               try {
-                var revCheck = mergeStores(cloudShape, localStoreShape);
+                /* v17.55 · LAG (ronda 2): la comprobación es contra la
+                   tienda FUSIONADA que se acaba de persistir, no contra
+                   la copia local previa a la fusión: la fusión misma
+                   puede crear datos locales que la nube no tiene (el
+                   backfill congela las confirmaciones de objetivo al
+                   entrar) y compararla contra la copia vieja decía
+                   «no trae nada nuevo», borraba las marcas de sucio y
+                   la subida nunca llevaba esas confirmaciones — cada
+                   entrada siguiente las volvía a subir (2 lecturas por
+                   proyecto en cada inicio). */
+                var revCheck = mergeStores(cloudShape, toStoreShape(store));
                 bringsNew = !!(revCheck && revCheck.changed);
               } catch (e) { bringsNew = true; }
               if (!bringsNew && (merged.store.activeProjectId || null) !== (cloudShape.activeProjectId || null)) bringsNew = true;
@@ -28385,12 +29190,73 @@
         if (msg) authError(msg);
       }
 
+      /* v17.55 · LAG: aplica el documento del usuario cuando llega la
+         lectura de fondo (entrada provisional): rol, cortesía y activo.
+         La cortesía se guarda por cuenta para la próxima entrada. */
+      function applyUserDoc55(user, snap, ref) {
+        var isAdm = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+        if (!snap || !snap.exists) {
+          if (isAdm) {
+            ref.set({
+              email: user.email, rol: "admin", activo: true,
+              creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(function () {
+              if (!isAdmin) { isAdmin = true; window.__isAdmin = true; $("accountRole").textContent = "Administrador"; $("navAdmin").style.display = ""; try { renderResumen(); renderProgressPanel(); } catch (e) {} }
+            });
+            return;
+          }
+          setTimeout(function () {
+            ref.get().then(function (snap2) {
+              if (snap2.exists) { applyUserDoc55(user, snap2, ref); }
+              else { auth.signOut(); lockScreen("Esta cuenta no está autorizada en Analía."); }
+            }).catch(function () { /* sin nube: se queda la entrada provisional */ });
+          }, 1200);
+          return;
+        }
+        var d = snap.data() || {};
+        window.__courtesy = d.cortesia === true;
+        window.__courtesyUntil = (d.cortesia === true && d.cortesiaHasta) ? d.cortesiaHasta : null;
+        try { window.localStorage.setItem(LS_KEY + "." + user.uid + ".courtesy", JSON.stringify({ cortesia: d.cortesia === true, cortesiaHasta: window.__courtesyUntil })); } catch (e) {}
+        if (d.activo === false) {
+          auth.signOut();
+          lockScreen("Tu cuenta está desactivada. Habla con el administrador para reactivarla.");
+          return;
+        }
+        var adminNow = isAdm || d.rol === "admin";
+        if (adminNow !== isAdmin) {
+          isAdmin = adminNow; window.__isAdmin = !!adminNow;
+          $("accountRole").textContent = adminNow ? "Administrador" : "Usuario";
+          $("navAdmin").style.display = adminNow ? "" : "none";
+          try { renderResumen(); renderProgressPanel(); } catch (e) {}
+        }
+      }
       auth.onAuthStateChanged(function (user) {
         if (!user) { lockScreen(); return; }
         /* v17.37 · Esta pestaña ya tuvo una sesión autenticada: el
            próximo cierre de sesión limpia la tienda de la memoria. */
         window.__everAuthed = true;
         window.__cloudLoginPending = true; /* v17.27 (WS4) · hay sesión: la restauración espera a que su fusión de entrada termine */
+        var isAdm55 = (user.email || "").toLowerCase() === ADMIN_EMAIL;
+        /* v17.55 · LAG: la entrada no espera la lectura del documento
+           del usuario: si este navegador ya tiene la copia local de
+           ESTA cuenta (o es el correo del administrador), se entra ya
+           con ella y la lectura corre por detrás — el rol, la cortesía
+           y el activo se aplican cuando llega, y si la cuenta está
+           desactivada se cierra la sesión entonces. Sin copia local,
+           la entrada sigue esperando la lectura (no hay nada que
+           pintar todavía). */
+        var hasLocalCopy55 = false;
+        try { hasLocalCopy55 = !!window.localStorage.getItem(LS_KEY + "." + user.uid); } catch (e55) { hasLocalCopy55 = false; }
+        if (hasLocalCopy55 || isAdm55) {
+          try {
+            var cc55 = window.localStorage.getItem(LS_KEY + "." + user.uid + ".courtesy");
+            if (cc55) { var ccObj55 = JSON.parse(cc55); window.__courtesy = ccObj55.cortesia === true; window.__courtesyUntil = ccObj55.cortesiaHasta || null; }
+          } catch (e55c) {}
+          enterAs(user, isAdm55);
+          var ref55 = db.collection("usuarios").doc(user.uid);
+          ref55.get().then(function (snap55) { applyUserDoc55(user, snap55, ref55); }).catch(function () { /* sin nube: se queda la entrada provisional */ });
+          return;
+        }
         var ref = db.collection("usuarios").doc(user.uid);
         ref.get().then(function (snap) {
           var isAdm = (user.email || "").toLowerCase() === ADMIN_EMAIL;
