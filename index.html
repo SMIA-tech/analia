@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.56 -->
+    <!-- Analía v17.57 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -7487,6 +7487,7 @@
     /* v17.30 (WS2) · La vía de un CAC por cercanía a la cifra (±150
        caracteres), cuando el tramo entre cifras no la trae: el canal
        puede quedar fuera del segmento y la vía salía nula. */
+    /* v17.57 · F3b (prueba 34, A2): el canal que gobierna una cifra es el que la precede («Por recomendación me cuesta $18.000», «Adquirir un cliente por recomendación me cuesta $18.000»): un canal nombrado DESPUÉS de la cifra suele abrir otra cláusula («y por alianzas la comisión…», «entre volantes y ferias gasto…») y no gobierna esta cifra — en vivo, «volantes» (9 caracteres después) le ganaba a «recomendación» (11 antes) y «alianzas» a «Instagram», y el $22.000 mal atribuido a alianzas se emparejaba con el $4.650 real de alianzas y disparaba «cac-distinto». Por eso un canal de después tiene que estar mucho más cerca para mandar: su distancia cuenta con +30. */
     function channelNearFigure(text, f) {
       var t = String(text || ""), low = t.toLowerCase();
       var best = null, bestD = 151;
@@ -7494,7 +7495,7 @@
         var idx = low.indexOf(ch);
         while (idx >= 0) {
           var fe = f.i + (f.len || 0);
-          var d = (idx + ch.length <= f.i) ? f.i - (idx + ch.length) : (idx >= fe ? idx - fe : 0);
+          var d = (idx + ch.length <= f.i) ? f.i - (idx + ch.length) : (idx >= fe ? idx - fe + 30 : 0);
           if (d < bestD) { bestD = d; best = ch; }
           idx = low.indexOf(ch, idx + 1);
         }
@@ -7548,12 +7549,31 @@
         var personBound = ACQ_PERSON_RE.test(beforePart) && /(cliente|clienta|alumna|alumno|vecina|vecino|persona)/i.test(seg);
         var hasAcquire = strongBound || personBound;
         var hasPerCustomer = PER_PERSON_RE.test(seg) || PER_PERSON_RE.test(t);
-        if (!hasAcquire) return;
+        /* v17.57 · F3 (prueba 34, A2): el margen no es un CAC aunque la frase hable de adquisición («Mi margen después de ese costo de adquisición es $16.000 menos $18.000»): la cifra que el margen gobierna («es $16.000») no se marca como costo de adquirir un cliente. La marca de margen vale en el último tramo antes de la cifra, introducida por «es/son». */
+        var marginGov57 = false;
+        try {
+          var beforePieces57 = beforePart.split(/,|;|\s+y\s+|\s+menos\s+|\s+m[aá]s\s+|\s+pero\s+/i).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+          var lastPiece57 = beforePieces57.length ? beforePieces57[beforePieces57.length - 1] : "";
+          if (/\b(mi\s+margen|me\s+(deja|dejan|queda|quedan)|neto)\b/i.test(lastPiece57) && /\b(es|son)\s*$/i.test(lastPiece57)) marginGov57 = true;
+        } catch (e57m) { marginGov57 = false; }
+        if (marginGov57) return;
+        if (!hasAcquire) {
+          /* v17.57 · F3 (prueba 34, A2): la comisión de un canal ES su CAC («por alianzas la comisión del 15% sería $4.650 por arreglo»): el canal cobra por cada venta que trae, así que ese importe por unidad es lo que cuesta adquirir un cliente por esa vía. */
+          var commCh57 = null;
+          var commM57 = seg.match(/\b(por|en)\s+(alianzas|recomendaci[oó]n|referidos|facebook|instagram|whatsapp|tiktok|google|ferias|puerta a puerta|llamadas|correo|email|radio|volantes|marketplace)\b/i);
+          if (commM57) commCh57 = commM57[2].toLowerCase();
+          if (commCh57 && /\bcomisi[oó]n\b/i.test(seg) && /\bpor\s+(arreglo|sesi[oó]n|venta|pedido|cliente|reparaci[oó]n|mantenimiento|producto|servicio|unidad|pieza|clase|consulta|evento|tour|foto|art[ií]culo|corte|plato)\b/i.test(seg)) {
+            var fs57c = f.i - part.start, fe57c = fs57c + (f.len || 0);
+            out.push({ v: f.v, i: f.i, len: f.len || 0, unit: "por cliente", kind: f.kind || "desconocida", label: "cac", channel: commCh57, denom: denomOf(seg, fs57c, fe57c), src: src });
+          }
+          return;
+        }
         if (!hasPerCustomer && !strongBound) return;
         if (!hasPerCustomer && f.unit === "mensual") return;
         if (!hasPerCustomer && /en total/i.test(afterPart)) return;
         var fs = f.i - part.start, fe = fs + (f.len || 0);
-        out.push({ v: f.v, i: f.i, len: f.len || 0, unit: "por cliente", kind: f.kind || "desconocida", label: "cac", channel: channelOf(seg) || channelNearFigure(t, f), denom: denomOf(seg, fs, fe), src: src });
+        /* v17.57 · F3 (prueba 34, A2/B5): la vía de un CAC es la mención MÁS CERCANA a la cifra, no la primera en orden fijo de lista. */
+        out.push({ v: f.v, i: f.i, len: f.len || 0, unit: "por cliente", kind: f.kind || "desconocida", label: "cac", channel: channelNearFigure(t, f) || channelOf(seg), denom: denomOf(seg, fs, fe), src: src });
       });
     }
     /* CAC calculado de C4 Q7: inversión total del trimestre dividida
@@ -7576,7 +7596,7 @@
       if (/(\d[\d.,]*)\s*%/.test(cm[0])) return null;
       var n = parseInt((cm[1] && /^\d/.test(cm[1]) ? cm[1] : cm[2]).replace(/[.,]/g, ""), 10);
       if (isNaN(n) || n <= 0) return null;
-      return { v: Math.round(total.v / n), i: total.i, len: total.len || 0, unit: "por cliente", kind: "desconocida", label: "cac", channel: channelOf(t), denom: { n: n, noun: "clientes" }, src: "M4:7", computed: true };
+      return { v: Math.round(total.v / n), i: total.i, len: total.len || 0, unit: "por cliente", kind: "desconocida", label: "cac", channel: channelNearFigure(t, total) || channelOf(t), denom: { n: n, noun: "clientes" }, src: "M4:7", computed: true };
     }
     function extractCacFigures() {
       var out = [];
@@ -7608,6 +7628,53 @@
         });
       });
       return out;
+    }
+    /* v17.57 · F5 (prueba 34, B5/A2): el CANAL PRINCIPAL del negocio — el que más clientes trae — y su CAC. El CAC que manda para comparar con el margen (la nota), para el KR3 y para la línea etiquetada del lienzo es el del canal principal, no el primero que salga en la extracción ni el más alto. Se lee de C4 Q4/Q5 («El canal que más me trae es la recomendación», «Mi canal principal es X») y, si no está declarado, del porcentaje mayor por vía; si tampoco hay porcentaje, del Brief (C0 Q2) vía mainChannelInfo. */
+    function normChannel57(s) { return String(s || "").toLowerCase().replace(/[áä]/g, "a").replace(/[éë]/g, "e").replace(/[íï]/g, "i").replace(/[óö]/g, "o").replace(/[úü]/g, "u").replace(/[^a-z]/g, ""); }
+    function primaryChannelName() {
+      var texts = [];
+      try { var q4 = combinedAnswer("M4", 4); if (q4) texts.push(q4); } catch (e) {}
+      try { var q5 = combinedAnswer("M4", 5); if (q5) texts.push(q5); } catch (e) {}
+      var joined = texts.join(" ");
+      /* Declaración explícita: «el canal que más me trae es X», «mi canal principal/primario es X». */
+      var decl = joined.match(/(?:canal\s+(?:principal|primario|que\s+m[aá]s\s+me\s+trae))\s*(?:es|:)\s*(?:la\s+|el\s+|los\s+|las\s+)?([a-záéíóúñ][a-záéíóúñ\s]{2,30}?)(?::|,|\.|;|\s+y\s|\s+\d|$)/i);
+      if (decl) {
+        var cand = decl[1].trim();
+        for (var ci = 0; ci < CAC_CHANNELS.length; ci++) { if (normChannel57(CAC_CHANNELS[ci]) === normChannel57(cand) || normChannel57(cand).indexOf(normChannel57(CAC_CHANNELS[ci])) === 0) return CAC_CHANNELS[ci]; }
+      }
+      /* Porcentaje mayor por vía («recomendación: 60%», «60% por recomendación»). */
+      var best = null, bestPct = -1;
+      CAC_CHANNELS.forEach(function (ch) {
+        var low = joined.toLowerCase();
+        var idx = low.indexOf(ch.toLowerCase());
+        while (idx >= 0) {
+          var win = joined.slice(Math.max(0, idx - 40), idx + ch.length + 40);
+          var pm = win.match(/(\d+)\s*%/);
+          if (pm) { var pv = parseInt(pm[1], 10); if (!isNaN(pv) && pv > bestPct) { bestPct = pv; best = ch; } }
+          idx = low.indexOf(ch.toLowerCase(), idx + 1);
+        }
+      });
+      if (best) return best;
+      /* Respaldo: el Brief (C0 Q2) vía mainChannelInfo. */
+      try { var mc = mainChannelInfo(); if (mc && mc.main === "recomendacion") return "recomendación"; } catch (e2) {}
+      return null;
+    }
+    function primaryCacFromList(cacArr) {
+      if (!cacArr || !cacArr.length) return null;
+      var prim = null;
+      try { prim = primaryChannelName(); } catch (e) { prim = null; }
+      if (prim) {
+        for (var i = 0; i < cacArr.length; i++) {
+          if (cacArr[i] && cacArr[i].channel && normChannel57(cacArr[i].channel) === normChannel57(prim)) return cacArr[i];
+        }
+      }
+      return cacArr[0];
+    }
+    function primaryCacFigure() {
+      var cacArr = null;
+      try { cacArr = contradictionFigures().cac; } catch (e) { cacArr = null; }
+      if (!cacArr || !cacArr.length) { try { cacArr = extractCacFigures(); } catch (e2) { cacArr = []; } }
+      return primaryCacFromList(cacArr);
     }
     /* Valor de vida del cliente (C6 Q5): la cifra de su tramo que habla
        de «valor de vida» o de lo que paga en total. Sin LTV no hay
@@ -8604,7 +8671,8 @@
          incluido el primer componente. */
       for (j = 0; j < sentences.length; j++) {
         var st = sentences[j];
-        if (!/(cada|por)\s+(prenda|venta|baño|logo|pedido|cliente|servicio|consulta|noche|habitaci[oó]n|unidad)/i.test(st.txt)) continue;
+        /* v17.57 · F4 (prueba 34, A4): la lista del costo se suma entera también para «arreglo», «sesión» y demás unidades de producto/servicio: sin ellas, un desglose sin «en total» caía al primer componente como costo total. */
+        if (!/(cada|por)\s+(prenda|venta|baño|logo|pedido|cliente|servicio|consulta|noche|habitaci[oó]n|unidad|arreglo|sesi[oó]n|reparaci[oó]n|mantenimiento|corte|plato|pieza|taza|vaso|bolsa|caja|paquete|foto|art[ií]culo|producto|clase|evento|tour|kilo|libra|metro|hora)/i.test(st.txt)) continue;
         if (!/(cuesta|costo|cuestan)\b/i.test(st.txt)) continue;
         var listAt = -1;
         var entreM = /\bentre\b/i.exec(st.txt);
@@ -9023,8 +9091,8 @@
            regla. Sin margen no se compara el CAC con nada. */
         if (margin != null && margin < 0) margin = null;
         if (margin != null) {
-          var worst = cacs[0];
-          cacs.forEach(function (c) { if (c.v > worst.v) worst = c; });
+          /* v17.57 · F5 (prueba 34, B5/A2): la nota compara el CAC del CANAL PRINCIPAL con el margen, no el más alto: el CAC de otra vía no es lo que cuesta traer un cliente por la vía que más trae. */
+          var worst = primaryCacFromList(cacs) || cacs[0];
           /* Misma tolerancia que costo-mayor-precio: $12.500 contra
              $12.000 dispara, $12.050 no. */
           if (worst.v > margin + Math.max(100, Math.round(margin * 0.02))) {
@@ -9577,11 +9645,19 @@
            quedaba en $0. Sin vía detectable, se conserva el casillero
            único de antes. */
         if (role === "cac") {
-          var cacCh = channelNearFigure(text, f);
-          if (cacCh) {
-            if (!out.cacChannels) out.cacChannels = {};
-            if (!out.cacChannels[cacCh]) out.cacChannels[cacCh] = { v: f.v, unit: storedUnit, kind: f.kind };
-          } else if (!out["cac"]) out["cac"] = { v: f.v, unit: storedUnit, kind: f.kind };
+          /* v17.57 · F3 (prueba 34, A2): un gasto periódico («entre volantes y ferias gasto $540.000 al trimestre») NO es un CAC por cliente: el total gastado en un periodo nunca se guarda como costo por cliente. Solo vale con «por cliente» pegado a la cifra en su propio tramo, o con la división gasto ÷ clientes ya hecha en el texto. */
+          var cacSeg57 = "";
+          try { cacSeg57 = figureSegment(String(text || ""), f.i, f.len || 0); } catch (e57c) { cacSeg57 = ""; }
+          var cacSpend57 = /(gast[eé]|invert[ií]|inversi[oó]n|presupuesto|pagu[eé])\b/i.test(cacSeg57) && /\b(al\s+trimestre|al\s+mes|en\s+el\s+trimestre|trimestral|mensual)\b/i.test(cacSeg57);
+          if (cacSpend57 && !/por\s+cliente/i.test(cacSeg57)) {
+            /* gasto total del periodo: no se guarda como CAC */
+          } else {
+            var cacCh = channelNearFigure(text, f);
+            if (cacCh) {
+              if (!out.cacChannels) out.cacChannels = {};
+              if (!out.cacChannels[cacCh]) out.cacChannels[cacCh] = { v: f.v, unit: storedUnit, kind: f.kind };
+            } else if (!out["cac"]) out["cac"] = { v: f.v, unit: storedUnit, kind: f.kind };
+          }
         } else if (role && !out[role]) out[role] = { v: f.v, unit: storedUnit, kind: f.kind };
       });
       return out;
@@ -13672,7 +13748,8 @@
         for (var i = 0; i < dateParts.length; i++) {
           var covered = false;
           for (var j = 0; j < steps.length; j++) {
-            if (hasDateIn(steps[j].answer) && probeSharesPartTokens55(steps[j].probe, dateParts[i])) { covered = true; break; }
+            /* v17.57 · F6 (prueba 34, B6): la fecha de una repregunta vale solo si es fecha PROPIA de esa respuesta («Desde el lunes» eco del marco de la pregunta no es fecha): hasDateInOwn quita el eco del marco. */
+            if (hasDateInOwn(steps[j].answer, q) && probeSharesPartTokens55(steps[j].probe, dateParts[i])) { covered = true; break; }
           }
           if (!covered) return false;
         }
@@ -13688,7 +13765,7 @@
       exSegs55.forEach(function (sg55) { if (/\b(fechas?|plazos?)\b/i.test(sg55)) exToks = exToks.concat(ws6Tokens(sg55)); });
       if (!exToks.length) exToks = ws6Tokens((q && q.exige) || "");
       for (var k = 0; k < steps.length; k++) {
-        if (!hasDateIn(steps[k].answer)) continue;
+        if (!hasDateInOwn(steps[k].answer, q)) continue;
         var qt = ws6Tokens(steps[k].probe);
         for (var a = 0; a < exToks.length; a++) {
           for (var b = 0; b < qt.length; b++) {
@@ -13787,6 +13864,9 @@
       for (var i = 0; i < answerTokens.length; i++) {
         var at = answerTokens[i];
         if (at === ptok) return true;
+        /* v17.57 · F8 (prueba 34, B8 C0 Q8): «margen» y «neto» son el mismo concepto («los netos de cada mes son $6.120.000…» es el margen): un token cubre al otro. */
+        if ((ptok === "margen" || ptok === "margenes") && (at === "neto" || at === "netos")) return true;
+        if ((ptok === "neto" || ptok === "netos") && (at === "margen" || at === "margenes")) return true;
         var n = 0;
         while (n < ptok.length && n < at.length && ptok[n] === at[n]) n++;
         if (n >= 4) return true;
@@ -13867,6 +13947,17 @@
          fecha en la respuesta, la parte no es un hueco (la fecha,
          cuando la hay, la reconoce hasDateIn). */
       if (/\b(fecha|plazo)\b/i.test(part) && /solo\s+si\s+hay|si\s+hay\s+alguna/i.test(part)) return true;
+      /* v17.57 · F5/F8 (prueba 34, A5/B8): equivalencias semánticas que el solape de palabras no ve — la respuesta trae la evidencia con otras palabras. */
+      /* (i) «qué los distingue» — una comparación entre dos clientes («el cliente típico… el cliente nuevo… es más joven») ES la distinción, aunque no repita la palabra «distingue». */
+      if (/distingu|distinto/i.test(part) && /\b(m[aá]s|menos)\s+(joven|viejo|nuevo|grande|peque[ñn]o|r[aá]pido|lento|barato|caro|fiel|exigente|puntual|cercano|frecuente|serio|tranquilo|formal|moderno|tradicional|alto|bajo|fuerte|bueno|malo|mejor|peor)\b/i.test(a) && /[.!?]\s/.test(a)) return true;
+      /* (j) «Un solo pedido» — el pedido se hace con el verbo («Le pido…»): el verbo en primera persona cuenta como el pedido. */
+      if (/un\s+solo\s+pedido|un\s+pedido/i.test(part) && /\b(pido|ped[ií]|pedimos|piden|pedir)\b/i.test(a)) return true;
+      /* (k) «con acción» — un verbo de acción en primera persona ES la acción. */
+      if (/\bcon\s+acci[oó]n\b/i.test(part) && /\b(escribo|escrib[ií]|llamo|llam[ée]|pido|ped[ií]|ofrezco|ofrec[ií]|hablo|habl[ée]|pregunto|pregunt[ée]|visito|visit[ée]|mando|mand[ée]|digo|dije|hago|hice|entrego|entregu[ée]|cobro|cobr[ée]|atiendo|atend[ií]|reviso|revis[ée]|contesto|contest[ée]|respondo|respond[ií])\b/i.test(a)) return true;
+      /* (l) «siguiente paso concreto» — una fecha concreta (día de semana con hora) ES el paso concreto. */
+      if (/siguiente\s+paso/i.test(part) && hasDateIn(a)) return true;
+      /* (n) «qué aporta» — un verbo de aporte con su objeto («vende y recomienda mis servicios») ES lo que aporta. */
+      if (/qu[eé]\s+aporta/i.test(part) && /\b(vende|vend[eé]|entrega|entreg[aá]|recomienda|recomiendo|trae|traigo|pone|pongo|da|doy|ayuda|ayudo|presta|presto|ofrece|ofrezco|aporta|aporto|consigue|consigo|busca|busco)\b/i.test(a)) return true;
       /* Las partes que mencionan cifra/fecha/caso se evalúan con su
          propio chequeo, no por solape de palabras. */
       if (/\b(fecha|plazo)\b/i.test(part)) return hasDateIn(a);
@@ -14076,7 +14167,8 @@
     function asksHypothesisOrBet(q) {
       if (!q) return false;
       var s = ((q.q || "") + " " + (q.exige || "")).toLowerCase();
-      return /(hip[oó]tesis|apuesta|apostar|tesis|supuesto|conviene|te rinde|coherencia|contradicci[oó]n)/.test(s);
+      /* v17.57 · F8c (prueba 34, B8 C0 Q8): la pregunta que PIDE una estimación o un cálculo («El neto estimado por venta con su cálculo», «Haz la cuenta con tus costos estimados») no marca «supuesto sin probar» — es lo que la pregunta pide, igual que el juicio, la apuesta o la tesis (dispensa G8, v17.32). El caso que debe seguir marcado (v1748 C4 Q6, «creo que se enfrían unas 4 al mes») no casa: su pregunta dice «estimas», no «estimad», y «cuántos crees», no «cuánto crees». */
+      return /(hip[oó]tesis|apuesta|apostar|tesis|supuesto|conviene|te rinde|coherencia|contradicci[oó]n|estimad[oa]s?|haz la cuenta)/.test(s);
     }
     /* v17.33 (WS3) · H3 «supuesto»: una pregunta contrafáctica de
        dependencia («si desaparecieras dos semanas, ¿qué seguiría
@@ -14093,7 +14185,8 @@
     }
     function hasFutureTestPlan(text) {
       var t = String(text || "").toLowerCase();
-      return /(pienso probar|voy a probar|lo voy a probar|voy a validar|pienso validar|voy a testear|pienso testear|voy a hacer una prueba|pienso hacer una prueba)/.test(t);
+      /* v17.57 · F8 (prueba 34, B8 C0 Q5): «voy a comprobar / verificar / medir / contar / preguntar / hablar con / encuestar» también es un plan de prueba con clientes reales, igual que «voy a probar». */
+      return /(pienso probar|voy a probar|lo voy a probar|voy a validar|pienso validar|voy a testear|pienso testear|voy a hacer una prueba|pienso hacer una prueba|voy a comprobar|lo voy a comprobar|pienso comprobar|voy a verificar|pienso verificar|voy a medir|voy a contar|voy a preguntar|voy a hablar con|voy a encuestar)/.test(t);
     }
     /* v17.43 · S2: ¿la estimación trae su base observada fuera de la
        cláusula de la hipótesis? Número + unidad de tiempo o frecuencia
@@ -14122,6 +14215,30 @@
       });
       return found;
     }
+    /* v17.57 · F8d (prueba 34, B8 C0 Q8): un «creo» que es una CUENTA, no una conjetura: el resultado de la cuenta (la cifra de la cláusula del «creo») es la resta o la suma exacta de dos cifras que la misma respuesta enuncia como hechos — en cláusulas sin «creo/supongo/pienso» y en presente («cobro $90.000 y me cuesta $54.000» → $36.000). Una conjetura sobre el mercado («creo que se enfrían unas 4 al mes») no tiene esa derivación: su cifra no sale de ninguna cuenta. Y un pronóstico con cuenta («creo que venderé 40 a $10.000, o sea $400.000») tampoco: sus cifras de entrada viven dentro de la cláusula del «creo», no como hechos. */
+    function hasArithmeticDerivation(text) {
+      var t = String(text || "");
+      if (!/\d/.test(t)) return false;
+      var HYPO_D = /(creo|supongo|pienso|imagino|mi hip[oó]tesis|hip[oó]tesis|supuesto|apuesta|me parece|mi idea es|espero que)/i;
+      var clauses = t.split(/[;!?:\n]+|\.(?!\d)/);
+      var facts = [], results = [];
+      clauses.forEach(function (cl) {
+        if (!cl.trim()) return;
+        var figs = moneyFigures(cl);
+        if (!figs.length) return;
+        if (HYPO_D.test(cl)) figs.forEach(function (f) { results.push(f.v); });
+        else figs.forEach(function (f) { facts.push(f.v); });
+      });
+      if (!facts.length || !results.length) return false;
+      for (var ri = 0; ri < results.length; ri++) {
+        for (var ai = 0; ai < facts.length; ai++) {
+          for (var bi = ai + 1; bi < facts.length; bi++) {
+            if (Math.abs(facts[ai] - facts[bi]) === results[ri] || facts[ai] + facts[bi] === results[ri]) return true;
+          }
+        }
+      }
+      return false;
+    }
     function isUntestedHypothesis(text, q, stage) {
       var t = String(text || "").toLowerCase();
       if (honestZero(text, q)) return false;
@@ -14145,6 +14262,7 @@
          al mes». Un «creo que venderé 40» sin base fuera de la
          cláusula sigue siendo un supuesto. */
       if (hasGroundedEstimateBase(text)) return false;
+      if (hasArithmeticDerivation(text)) return false;
       return true;
     }
     function assessEvidence(text, q, stage, structured) {
@@ -15206,7 +15324,8 @@
       try { be = breakEvenInputs(); } catch (e) { be = null; }
       try { vol = okrVolumeNow(); } catch (e) { vol = null; }
       try { ltv = extractLtvInfo(); } catch (e) { ltv = null; }
-      try { var cacArr = contradictionFigures().cac; cac = (cacArr && cacArr.length) ? cacArr[0].v : null; } catch (e) { cac = null; }
+      /* v17.57 · F5 (prueba 34, B5): el KR3 compara contra el CAC del canal principal, no contra el primero de la lista. */
+      try { var cacFig57 = primaryCacFigure(); cac = cacFig57 ? cacFig57.v : null; } catch (e) { cac = null; }
       if (ltv && typeof ltv.marginPerSale === "number") margin = ltv.marginPerSale;
       if (margin == null) { try { margin = marginPerSale(contradictionFigures()); } catch (e) { margin = null; } }
       try { goal = okrGoalPace(); } catch (e) { goal = null; }
@@ -16033,6 +16152,24 @@
        tiene sentido completo. Si la primera frase no tiene terminador,
        se devuelve el texto entero. Los puntos decimales («$2.500.000»)
        no cierran frase. */
+    /* v17.57 · F1 (prueba 34, B1): el punto de un número de lista («1.», «2.») no cierra la frase: «Mis tres tesis son: 1.» no es una frase completa y una cita cortada ahí no tiene sentido. Un número de lista es un entero corto (1-2 dígitos) que abre un ítem: va al principio del texto, tras «:», «;», «(», o tras el fin de la frase anterior, y le sigue un espacio con más texto. */
+    function isListNumberDot57(s, i) {
+      if (!s || s[i] !== ".") return false;
+      var j = i - 1;
+      if (j < 0 || !/\d/.test(s[j])) return false;
+      var numStart = j;
+      while (numStart > 0 && /\d/.test(s[numStart - 1])) numStart--;
+      if (i - numStart > 2) return false;
+      if (i + 1 >= s.length || s[i + 1] !== " ") return false;
+      if (numStart === 0) return true;
+      var before = s[numStart - 1];
+      if (before === ":" || before === ";" || before === "(") return true;
+      if (before === " " && numStart >= 2) {
+        var before2 = s[numStart - 2];
+        if (before2 === ":" || before2 === ";" || before2 === "(" || before2 === "." || before2 === "!" || before2 === "?") return true;
+      }
+      return false;
+    }
     function firstSentence56(text) {
       var s = String(text || "").replace(/\s+/g, " ").trim();
       if (!s) return s;
@@ -16042,6 +16179,7 @@
         if (c56 === ".") {
           var prev56 = i56 > 0 ? s[i56 - 1] : "", next56 = i56 + 1 < s.length ? s[i56 + 1] : "";
           if (/\d/.test(prev56) && /\d/.test(next56)) continue;
+          if (isListNumberDot57(s, i56)) continue;
           return s.slice(0, i56 + 1).trim();
         }
       }
@@ -16059,6 +16197,7 @@
           var c = h[i];
           if (c !== "." && c !== "!" && c !== "?") continue;
           if (c === "." && /\d/.test(h[i - 1] || "") && /\d/.test(h[i + 1] || "")) continue;
+          if (c === "." && isListNumberDot57(h, i)) continue;
           if (i + 1 >= h.length || /\s/.test(h[i + 1])) end = i + 1;
         }
         return end;
@@ -16077,8 +16216,9 @@
       }
       var ce = clauseEnd(head);
       if (ce > 0) return head.slice(0, ce).trim();
-      var first = s.match(/^((?:[^.!?;]|\.(?=\d))+[.!?])/);
-      if (first && first[0].length <= 160) return first[0].trim();
+      /* v17.57 · F1 (prueba 34, B1): la primera frase completa la da firstSentence56, que ya no corta en el punto de un número de lista («Mis tres tesis son: 1.»): la regex de antes se paraba en el «1.». */
+      var first56 = firstSentence56(s);
+      if (first56 && first56.length <= 160) return first56;
       var sp = head.lastIndexOf(" ");
       return (sp > 0 ? head.slice(0, sp) : head).trim();
     }
@@ -16330,7 +16470,8 @@
                «pagos»): «yo pago» / «voy a pagar» es el dueño pagando un
                costo, no cobrando. «deja/dejan» NO entran («me deja
                $19.000» es lo neto, no el precio: se resuelve arriba). */
-            var OWN_VERB48 = /\b(cobr[a-záéíóúñ]*|vend[a-záéíóúñ]*|ofre[zc][a-záéíóúñ]*|me\s+pag[a-záéíóúñ]*|pag(a|an|os|ó|aron|ando)|pong[a-záéíóúñ]*|pon[a-záéíóúñ]*|dej(o|ar|amos|ando|aría|é)|fij[a-záéíóúñ]*|sub[a-záéíóúñ]*|pid[a-záéíóúñ]*)\b/i;
+            /* v17.57 · F2 (prueba 34, B2 C2 Q7): «pagarme/pagarle» es verbo propio: el cliente ME paga a mí («dispuesto a pagarme $120.000 por la sesión premium»). Sin el enclítico, esa cifra caía en el anclaje por valor y se etiquetaba como de la alternativa, y la F4d no veía el choque de roles. */
+            var OWN_VERB48 = /\b(cobr[a-záéíóúñ]*|vend[a-záéíóúñ]*|ofre[zc][a-záéíóúñ]*|me\s+pag[a-záéíóúñ]*|pag(a|an|os|ó|aron|ando|arme|arle|arte|arnos|arles)|pong[a-záéíóúñ]*|pon[a-záéíóúñ]*|dej(o|ar|amos|ando|aría|é)|fij[a-záéíóúñ]*|sub[a-záéíóúñ]*|pid[a-záéíóúñ]*)\b/i;
             var MONTHLY48 = /\b(al mes|por mes|mensual(?:es)?|cada mes)\b/i;
             var PERUNIT48 = /\bpor\s+(cocada|caf[eé]|venta|plato|almuerzo|noche|habitaci[oó]n|unidad|pieza|producto|servicio|cliente|persona|clase|sesi[oó]n|consulta|pedido|reserva|hora|d[ií]a|semana)\b/i;
             /* v17.52 · F1b: el marcador mensual se mira en el SUBTRAMO de
@@ -16342,6 +16483,14 @@
                mes») sigue sin rol: el marcador está en su propio
                subtramo. */
             var seg48 = figureSegment(String(text), figureIdx, effLen48);
+            /* v17.57 · F4 (prueba 34, A1): el inicio de la CLÁUSULA de esta cifra (figureClause parte por «:», «,», «;»): la marca de neto y los fijos se miran solo dentro de la cláusula, no en toda la frase. */
+            var clauseStart57 = figureIdx;
+            while (clauseStart57 > 0) {
+              var ch57 = String(text).charAt(clauseStart57 - 1);
+              if (ch57 === "!" || ch57 === "?" || ch57 === "," || ch57 === ";" || ch57 === ":") break;
+              if (ch57 === ".") { var p57 = clauseStart57 > 1 ? String(text).charAt(clauseStart57 - 2) : ""; var n57 = String(text).charAt(clauseStart57); if (/\d/.test(p57) && /\d/.test(n57)) { clauseStart57--; continue; } break; }
+              clauseStart57--;
+            }
             if (MONTHLY48.test(seg48) && !PERUNIT48.test(seg48)) return { label: "", definitive: true };
             /* v17.56 · F4b: «El primer mes vendí $4.000.000» es un TOTAL
                mensual, no un precio: el verbo de venta en pasado gobierna
@@ -16391,7 +16540,9 @@
             /* v17.56 · F4c: una cifra seguida de «en fijos» / «de fijos» /
                «costos fijos» es un costo fijo, no el precio propio
                («$2.550.000 en fijos»). */
-            if (/\b(en|de)\s+fijos\b|\bcostos?\s+fijos\b/i.test(String(text).slice(figureIdx + (figureLen || 0), figureIdx + (figureLen || 0) + 40))) return { label: "costo", definitive: true };
+            if (/\b(en|de)\s+fijos\b|\bcostos?\s+fijos\b|^\s*fijos\b/i.test(String(text).slice(figureIdx + (figureLen || 0), figureIdx + (figureLen || 0) + 40))) return { label: "costo", definitive: true };
+            /* v17.57 · F4 (prueba 34, A1/B2): los fijos ANTES de la cifra también son costo fijo («Mis costos fijos son $2.400.000»): la F4c solo veía lo que sigue a la cifra. */
+            if (/\bcostos?\s+fijos\b/i.test(String(text).slice(Math.max(sentStart48, clauseStart57), figureIdx))) return { label: "costo", definitive: true };
             /* v17.52 · F1: «me deja $19.000 por unidad» es lo neto, no el
                precio: un verbo de neto pegado a ESTA cifra (desde la cifra
                anterior hasta esta) la etiqueta «neto», aunque el canon no
@@ -16427,7 +16578,8 @@
                siendo propio). El anclaje por valor no la reclama: el
                canon trae $45.000 como alternativa por la corrección. */
             if (/\b(perd[ií]|perdiste|perdi[oó]|perdimos)(?![a-záéíóúñ])[^.!?;]{0,60}\bventa\b/i.test(String(text).slice(prevEnd48, figureIdx + (figureLen || 0)))) return { label: "", definitive: true }; /* v17.56 · F4e-bis: el \b tras «perd[ií]» no existe con vocal acentuada («perdí»): \b es ASCII y «í» no es \w. */
-            if (/\b(me\s+(deja|dejan|queda|quedan)|margen|neto|ganancia|utilidad)\b/i.test(String(text).slice(sentStart48, figureIdx))) return { label: "neto", definitive: true };
+            /* v17.57 · F4 (prueba 34, A1): la marca de neto («margen», «me deja», «neto») tiene que gobernar ESTA cifra: estar en su misma cláusula, no solo en su frase («El tamaño mínimo con el que el margen sigue positivo es 150 arreglos al mes: con menos, no cubro los $2.400.000 fijos» — el «margen» gobierna los 150 arreglos, no los $2.400.000). */
+            if (/\b(me\s+(deja|dejan|queda|quedan)|margen|neto|ganancia|utilidad)\b/i.test(String(text).slice(Math.max(sentStart48, clauseStart57), figureIdx))) return { label: "neto", definitive: true };
             /* v17.52 · F1: un VERBO propio en la cláusula («cobro»,
                «ofrezco», «me pagan», «dejar en $X», «fijo») dice que la
                cifra ES el precio del dueño para ese artículo, aunque su
@@ -16474,6 +16626,8 @@
             var OWN_SENT50 = /\b(vend(o|emos|er|id[oa]s?)|cobr(o|amos|ar)|ofre(zco|cer)|dej(o|ar|amos)|pong(o|er|amos)|fij(o|ar|amos)|me\s+pagan|mis\s+clientes\s+ya\s+pagan)\b/i;
             if (RIVAL_SENT50.test(sent50)) return { label: canon.alternativa === value ? "alternativa" : "", definitive: canon.alternativa === value ? true : "alternativa" };
             if (OWN_SENT50.test(sent50)) return { label: canon.propio === value ? "propio" : "", definitive: canon.propio === value ? true : "propio" };
+            /* v17.57 · F2 (prueba 34, B2 C13 Q1): una cifra que es el precio de MI sesión/producto en un tramo de reservas o pedidos («6 reservas de $120.000» de mi sesión premium) es precio propio, aunque su valor coincida con el de la alternativa: el anclaje por valor no reclama una cifra gobernada por mi producto. */
+            if (/\b(reservas?|pedidos?|encargos?|citas?)\b/i.test(seg48) && /\b(sesi[oó]n\s+premium|mi\s+(sesi[oó]n|producto|servicio|arreglo)|mis\s+(sesiones|productos|servicios|arreglos))\b/i.test(sent50) && !RIVAL_SENT50.test(sent50)) return { label: "propio", definitive: true };
           }
           var roles = ["propio", "alternativa", "costo", "neto", "cac", "ltv"];
           var match = null, n = 0;
@@ -18364,15 +18518,19 @@
         }
       } catch (e) { recAt = null; }
       var kind = role === "alternativa" ? "alternativa" : "propio";
+      /* v17.57 · F7 (prueba 34, A7): una corrección sin NINGUNA respuesta viva que la respalde es obsoleta: después de rehacer el componente, todas las referencias están vacías y la corrección no puede seguir mandando (antes el bucle saltaba las vacías y devolvía «vigente» por vacío). */
+      var anyLive57 = false;
       for (var j = 0; j < refs.length; j++) {
         var t = mainAnswerText(refs[j][0], refs[j][1]);
         if (!t) continue;
+        anyLive57 = true;
         var v = labeledPrice(t, kind);
         if (v == null || v === corr) continue;
         var metaAt = null;
         try { var meta = state.answerMeta && state.answerMeta[refs[j][0] + ":" + refs[j][1]]; metaAt = meta && meta.at; } catch (e2) { metaAt = null; }
         if (!recAt || !metaAt || metaAt >= recAt) return false;
       }
+      if (!anyLive57) return false;
       return true;
     }
     function ownPriceFromBrief() {
@@ -19872,7 +20030,9 @@
              el componente rehecho) y el registro de uso del
              Retar (el intercambio vive en ese componente); las
              demás aclaraciones resueltas sobreviven al rehacer. */
-          if (Array.isArray(state.contradictions)) state.contradictions = state.contradictions.filter(function (rc) { if (!rc || rc.resolvedModule !== m.id) return true; if (rc.status !== "resolved") return false; if (rc.key === "precio-aclarado" || rc.key === "reto-usado") return false; return true; });
+          /* v17.57 · F7 (prueba 34, A7): la corrección de precio vive en C0 (sus cifras son de C0 Q4/Q5): rehacer C0 la invalida aunque el registro se anclara en otro componente (el Responder la ancla donde se resolvió). Rehacer un componente retira evidencia: el trinquete de la solidez (solidityPeak) se reinicia, para que la solidez mostrada caiga con la media nueva en vez de sostener el máximo viejo. */
+          if (Array.isArray(state.contradictions)) state.contradictions = state.contradictions.filter(function (rc) { if (!rc) return true; if (rc.key === "precio-aclarado" && rc.status === "resolved" && m.id === "M0") return false; if (rc.resolvedModule !== m.id) return true; if (rc.status !== "resolved") return false; if (rc.key === "precio-aclarado" || rc.key === "reto-usado") return false; return true; });
+          if (state) delete state.solidityPeak;
           if (state.diagnosis) delete state.diagnosis;
           if (state.coachNotes) Object.keys(state.coachNotes).forEach(function (ck) { if (ck.indexOf(m.id + ":") === 0) delete state.coachNotes[ck]; });
           if (m.id === "M0" && state.research) state.research = { searches: [], seenAt: "", attempts: [] };
@@ -22094,6 +22254,19 @@
        respuesta en C0 Q7»), para que el dueño sepa de dónde salió.
        El cierre también cambia con la etapa, el tamaño y el sector
        del negocio, no solo con qué casilla se llenó. */
+    /* v17.57 · F10 (prueba 34, A3/B4): el Retar COMPUTADO — el margen mensual que deja el volumen de hoy (volumen al mes × margen por venta) — sin necesidad de haber respondido una sonda: el Retar existe desde que hay volumen y margen, y el Resumen y el Plan lo muestran aunque Analía nunca haya presentado la distorsión. */
+    function computedRetarNote57() {
+      var monthly = null;
+      try { monthly = canonicalVolumeMarginMonthly(); } catch (e) { monthly = null; }
+      if (monthly == null || monthly <= 0) return null;
+      var f = null;
+      try { f = retarFigures(); } catch (e2) { f = null; }
+      if (!f || !f.volume || f.volume.unit !== "mes") return null;
+      var margin = null;
+      try { margin = marginFrom(f.price, f.cost, f.neto); } catch (e3) { margin = null; }
+      if (margin == null || margin <= 0) return null;
+      return "a " + f.volume.v.toLocaleString("es-CO") + " " + (f.volume.noun || "ventas") + " al mes, te quedan $" + monthly.toLocaleString("es-CO") + " al mes (cada venta te deja $" + margin.toLocaleString("es-CO") + ")";
+    }
     function buildRetarProbe(m, qi) {
       var f = retarFigures();
       var stage = currentStage();
@@ -22690,6 +22863,26 @@
       if (openContra && openContra.key && openContra.key.indexOf("cac-") === 0 && moneySpans(head).length > 0 && moneyPerClient56(head)) return true;
       return false;
     }
+    /* v17.57 · F8b (prueba 34, B8 C0 Q5): la dispensa F11 («negocio con ventas declaradas + plan concreto para probar») depende del total mensual declarado, que puede aparecer DESPUÉS de que la pregunta se respondiera (C0 Q5 se responde antes que C0 Q6, que declara las ventas): el veredicto congelado guardaba la marca «supuesto sin probar» y nadie lo volvía a mirar. Al responder cualquier cosa, si el total ya está declarado, se revalúan las preguntas cuya marca congelada es el «supuesto»: storeVerdict nunca degrada (su guarda conserva el veredicto anterior si la revaloración es peor), así que revaluar solo puede limpiar o dejar igual. */
+    var reevalSupuesto57Running = false;
+    function reevaluateSupuestoVerdicts57() {
+      if (reevalSupuesto57Running) return;
+      var tot = null;
+      try { tot = extractDeclaredMonthlyTotal(); } catch (e) { tot = null; }
+      if (tot == null || tot <= 0) return;
+      if (!state || !state.answerMeta) return;
+      reevalSupuesto57Running = true;
+      try {
+        Object.keys(state.answerMeta).forEach(function (key) {
+          var meta = state.answerMeta[key] || {};
+          var v = meta.verdict;
+          if (!v || !(v.miss || []).some(function (mm) { return /supuesto sin probar/.test(mm); })) return;
+          var parts = key.split(":");
+          if (parts.length !== 2) return;
+          try { storeVerdict(parts[0], parseInt(parts[1], 10)); } catch (e2) {}
+        });
+      } finally { reevalSupuesto57Running = false; }
+    }
     function commitAnswer(text) {
       /* v17.14 · Una pestaña vieja no responde: sus respuestas pisarían el
          avance más reciente. Primero recarga o fusiona lo nuevo.
@@ -22945,6 +23138,7 @@
         /* v17.30 (WS1) · La repregunta también congela el veredicto: lo
            acumulado cambió y la burbuja no debe re-derivarlo después. */
         storeVerdict(m.id, pend.qi);
+        try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
         /* v17.20 · El modo se consume con ESTA respuesta, como prometía
            el aviso: si se activó Retar o Investigar mientras había una
            repregunta pendiente, la sonda queda anotada en este registro
@@ -23018,6 +23212,20 @@
          anteriores, no con esta) y queda en answerMeta.q. El registro es
          literalmente lo que se preguntó. */
       var dpSnap = displayPrompt(m, step);
+      /* v17.57 · F6 (prueba 34, A6): una respuesta principal que repite EXACTA una respuesta de SEGUIMIENTO de la pregunta anterior no es la respuesta a esta pregunta: es la cadena de la pregunta anterior que llegó tarde (o dos veces). No se guarda como respuesta nueva: se pide la respuesta que pide esta pregunta. Solo vale con texto largo e idéntico (una cifra corta repetida sí puede ser la respuesta a dos preguntas). v17.57b: la guarda NO cubre repetir la respuesta PRINCIPAL anterior — el mismo texto para dos preguntas seguidas es legítimo (las suites de humo usan el mismo relleno en todas y un usuario puede dar la misma cifra dos veces); solo el seguimiento ya dado se rechaza como main. */
+      if (step > 0) {
+        var norm57 = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9áéíóúñ]+/g, " ").replace(/\s+/g, " ").trim(); };
+        var nText57 = norm57(text);
+        if (nText57.length >= 40) {
+          var dupPrev57 = false;
+          var prevSteps57 = [];
+          try { prevSteps57 = fuSteps(m.id, step - 1) || []; } catch (e57d) { prevSteps57 = []; }
+          for (var ps57 = 0; ps57 < prevSteps57.length; ps57++) {
+            if (prevSteps57[ps57] && prevSteps57[ps57].answer && norm57(prevSteps57[ps57].answer) === nText57) { dupPrev57 = true; break; }
+          }
+          if (dupPrev57) { toast("Ya me contaste eso en la pregunta anterior: dime lo que pide esta pregunta."); clearActiveMode(); return false; }
+        }
+      }
       state.answers[m.id][step] = text;
       /* v17.40 · F8: si este texto resolvió una aclaración (doble
          uso), la foto de cifras se vuelve a tomar DESPUÉS de
@@ -23085,6 +23293,7 @@
          pregunta tal como se mostró (dpSnap.q). */
       state.answerMeta[m.id + ":" + step] = { at: new Date().toISOString(), q: dpSnap.text };
       storeVerdict(m.id, step, dpSnap.q);
+      try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
       var q = questionFor(m, step);
       /* Cadena condicional: la pregunta de seguimiento aparece cuando la
          respuesta no trae el dato que la pregunta pide (frecuencia, precio,
@@ -23175,7 +23384,8 @@
       var stg = stage || currentStage();
       var hasNumber = /\d/.test(text) || /\$|%|por ciento|\bcero\b/.test(t);
       var hasExample = /(por ejemplo|ejemplo|un caso|el caso|cliente|cuando|vez que|la vez|pasada|pasado|ayer|la semana|el mes)/.test(t);
-      var hasFreqCost = /(cada|por mes|al mes|mensual|semanal|por semana|veces|cuesta|costo|precio|pesos|horas|minutos|días|dias)/.test(t);
+      /* v17.57 · F8 (prueba 34, B8 C9 Q1): una cifra de dinero ES un costo («$30.000 por unidad»): el hueco «la frecuencia o el costo» se cubre con cualquiera de los dos. */
+      var hasFreqCost = /(cada|por mes|al mes|mensual|semanal|por semana|veces|cuesta|costo|precio|pesos|horas|minutos|días|dias|\$\s*\d)/.test(t);
       /* v17.24 · Un cero declarado con su unidad ES el dato completo:
          «0 clientes» no es una respuesta corta sin desarrollar: es la
          medida real. No genera ningún hueco. */
@@ -23854,6 +24064,32 @@
       if (retoRet) {
         html += '<div class="na-note"><strong>Corrección registrada (Retar):</strong> antes te reté diciendo: «' + esc(retoRet.retarSaid) + "»; con tu aclaración quedó corregido: " + esc(retoRet.retarCorrected || "") + ".</div>";
       }
+      /* v17.57 · F3 (prueba 34, B3): una corrección real resuelta (precio, alternativa, CAC…) también se ve en el Resumen como «Corrección registrada», igual que en el Plan: antes solo se veían el cero retractado y la corrección del Retar, y una corrección de C0 quedaba invisible aquí. v17.57b: solo las correcciones que cambian una cifra de la OFERTA (precio propio, alternativa, costo, neto, CAC, valor de vida, margen) se ven en el Resumen; una aclaración que solo explica una brecha (p. ej. el total de ingresos) queda en el Plan y en el hilo, como antes — el Resumen no es el rastro de auditoría (phase3 F1 S1a: Resumen 0 para la aclaración de ingresos). */
+      (state.contradictions || []).forEach(function (r) {
+        if (!r || r.status !== "resolved" || !r.resolution) return;
+        if (r.key === RETO_USE_KEY || r.key === RETO_CORRECTION_KEY || r.key === ZERO_SALES_KEY) return;
+        var c57 = r.corrected || {};
+        var offer57 = c57.cobrado || c57.alternativa || c57.costo || c57.neto || c57.cac || c57.ltv || c57.margenCliente || (c57.cacChannels && Object.keys(c57.cacChannels).length > 0);
+        if (!offer57) return;
+        var bits57 = [];
+        if (r.corrected) {
+          if (r.corrected.cobrado) bits57.push("Precio propio: $" + r.corrected.cobrado.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.cobrado.unit));
+          if (r.corrected.alternativa) bits57.push("Alternativa: $" + r.corrected.alternativa.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.alternativa.unit));
+          if (r.corrected.costo) bits57.push("Costo: $" + r.corrected.costo.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.costo.unit));
+          if (r.corrected.neto) bits57.push("Neto: $" + r.corrected.neto.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.neto.unit));
+          if (r.corrected.cac) bits57.push("Costo de adquirir un cliente: $" + r.corrected.cac.v.toLocaleString("es-CO") + " por cliente");
+          if (r.corrected.cacChannels) Object.keys(r.corrected.cacChannels).forEach(function (ch) { var cc = r.corrected.cacChannels[ch]; bits57.push("En " + ch.charAt(0).toUpperCase() + ch.slice(1) + ": $" + cc.v.toLocaleString("es-CO") + " por cliente"); });
+          if (r.corrected.ltv) bits57.push("Valor de vida (lo que te deja un cliente en total): $" + r.corrected.ltv.v.toLocaleString("es-CO") + " en total");
+          if (r.corrected.ingresoTotal) bits57.push("Total mensual: $" + r.corrected.ingresoTotal.v.toLocaleString("es-CO") + " al mes");
+          if (r.corrected.margenCliente) bits57.push("Margen por cliente: $" + r.corrected.margenCliente.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.margenCliente.unit));
+        }
+        var txt57 = bits57.join(" · ");
+        var res57 = (r.resolution || "").trim();
+        if (res57) txt57 = (txt57 ? txt57 + " — " : "") + "«" + res57 + "»";
+        if (!txt57) return;
+        var refMod57 = r.resolvedModule ? codeOf(r.resolvedModule) : "";
+        html += '<div class="na-note"><strong>Corrección registrada' + (refMod57 ? " en " + refMod57 : "") + ':</strong> ' + esc(txt57) + "</div>";
+      });
       /* v17.36 (WS1) · F2: el Retar usado y respondido se cita aunque no
          se detectara una cita errónea: la sonda y la respuesta quedan
          por escrito. Si la misma sonda ya tiene su corrección
@@ -23872,6 +24108,17 @@
           html += '<div class="na-note"><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaid55) + '»; todavía no lo has respondido.</div>';
         }
       } catch (e55q) {}
+      /* v17.57 · F10 (prueba 34, A3/B4): el Retar computado también queda por escrito cuando no hay sonda respondida ni pendiente: el Retar existe desde que hay volumen y margen. */
+      try {
+        var hasRetarRec57 = false;
+        (state.contradictions || []).forEach(function (r) { if (r && r.key === RETO_USE_KEY && r.status === "resolved" && r.retarSaid) hasRetarRec57 = true; });
+        var pendRetar57b = null;
+        try { pendRetar57b = pendingRetarProbe55(); } catch (e57q) { pendRetar57b = null; }
+        if (!hasRetarRec57 && !pendRetar57b) {
+          var compRetar57 = computedRetarNote57();
+          if (compRetar57) html += '<div class="na-note"><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetar57) + ".</div>";
+        }
+      } catch (e57r) {}
       var unitNote0 = unitClarificationNote();
       if (unitNote0) html += '<div class="na-note">' + esc(unitNote0) + "</div>";
       /* v17.26 (WS4) · «Dónde mirar primero» es EL MISMO diagnóstico
@@ -23893,14 +24140,20 @@
          con todas las preguntas pero una repregunta pendiente salía
          de esta lista aunque en todas las demás vistas siguiera
          abierto. */
-      var weak = rankedAll.filter(function (x) { return (!moduleFullyComplete(x.id) || moduleScore(x.id) < 75) && canExecuteModule(x.id); }).slice(0, 3);
-      /* v17.56 · F10: con todo sólido (15/15, todos ≥75) la lista quedaba
-         vacía y la sección desaparecía: se muestran los tres de menor
-         solidez (rankedAll ya viene del más débil al más fuerte). */
+      /* v17.57 · F8 (prueba 34, A8): la lista se filtra por el puntaje QUE SE MUESTRA (x.score, ya alineado), no por moduleScore: C3 se veía en 55/100 mientras el filtro lo medía en ≥75 y la lista caía en el respaldo «ninguno por debajo de 75» con un 55 a la vista. Y la lista se completa hasta 3 con los más débiles, para que nunca se vean solo 2. */
+      var weak = rankedAll.filter(function (x) { return (!moduleFullyComplete(x.id) || x.score < 75) && canExecuteModule(x.id); }).slice(0, 3);
       var weakAllSolid56 = false;
-      if (!weak.length && completedModules() > 0) {
-        weak = rankedAll.filter(function (x) { return canExecuteModule(x.id); }).slice(0, 3);
-        weakAllSolid56 = weak.length > 0;
+      if (completedModules() > 0) {
+        if (weak.length < 3) {
+          rankedAll.forEach(function (x) {
+            if (weak.length >= 3) return;
+            if (!canExecuteModule(x.id)) return;
+            var dup57 = false;
+            weak.forEach(function (w) { if (w.id === x.id) dup57 = true; });
+            if (!dup57) weak.push(x);
+          });
+        }
+        weakAllSolid56 = weak.length > 0 && weak.every(function (x) { return x.score >= 75; });
       }
       if (weak.length && completedModules() > 0) {
         html += '<h2 class="section-title">Dónde mirar primero</h2><p style="color:var(--muted);margin-top:-6px">' + (weakAllSolid56 ? "Todos los componentes están sólidos (ninguno por debajo de 75): estos son los tres con menor solidez estimada, por si quieres reforzarlos." : "Los componentes con menor solidez estimada, en el mismo orden que el diagnóstico del lienzo y de cada componente. El siguiente paso recomendado es trabajar el primero de esta lista.") + '</p>';
@@ -24096,7 +24349,8 @@
          cambia: sigue exigiendo la tarea verificada. */
       var scored = started.filter(function (m) { return !(m.id === "M13" && !taskComplete13()); });
       if (!scored.length) return "—";
-      var s = scored.reduce(function (sum, m) { return sum + moduleScore(m.id); }, 0);
+      /* v17.57 · F8 (prueba 34, A8): la media usa moduleScoreAll (denominador = TODAS las preguntas): con el denominador «solo respondidas», un componente rehecho a 1/10 con una sola respuesta fuerte puntuaba 100 y la solidez SUBÍA al rehacer. Un componente a medias no es sólido. */
+      var s = scored.reduce(function (sum, m) { return sum + moduleScoreAll(m.id); }, 0);
       var mean = s / scored.length;
       var vf = projectValidationFactor();
       var current = Math.round(mean * vf.factor);
@@ -25475,27 +25729,44 @@
         var end = spans[k].i + (spans[k].len || 0);
         var nextStart = k + 1 < spans.length ? spans[k + 1].i : t.length;
         var after = t.slice(end, Math.min(nextStart, end + 40));
-        var m = after.match(/^\s*(por\s+[a-záéíóúñ]+|al\s+mes|cada\s+[a-záéíóúñ]+)/i);
+        var m = after.match(/^\s*(por\s+(?:(?:una?|la|el|las|los)\s+)?[a-záéíóúñ]+|al\s+mes|cada\s+[a-záéíóúñ]+)/i);
         /* v17.33 (WS7) · H8: «por esa / este / esta» es un demostrativo,
            nunca una unidad: «$40.000 por esa venta» no dice «por esa»;
            sin esta guarda, el precio rescatado de C0 Q5 («que me pagó
            a mí por esa venta») salía con unidad «por esa». */
-        if (m && !/^por\s+(esa|ese|esta|este|aquel|aquella)$/i.test(m[1])) return m[1].toLowerCase().replace(/\s+/g, " ");
+        /* v17.57 · F7 (prueba 34, B7): «por una sesión» es «por sesión»: el artículo entre «por» y el sustantivo no es la unidad — la regex tiene que capturar «por + artículo + sustantivo», no solo una palabra tras «por». */
+        if (m && !/^por\s+(esa|ese|esta|este|aquel|aquella)(\s+[a-záéíóúñ]+)?$/i.test(m[1])) {
+          var mu57 = m[1].toLowerCase().replace(/\s+/g, " ");
+          var art57 = mu57.match(/^por\s+(una?|la|el|las|los)\s+([a-záéíóúñ]+)$/);
+          if (art57) return "por " + art57[2];
+          return mu57;
+        }
         /* v17.29 (WS3) - La unidad puede venir despues de «netos/netas»:
            «me quedan $13.000 netos por vela» - «por vela» no va pegado
            a la cifra sino a «netos». Se busca la primera unidad en la
            ventana (hasta la cifra vecina), sin inventar: «por ejemplo»
            no es unidad. */
-        var unitRe = /\b(por\s+[a-záéíóúñ]+|al\s+mes|cada\s+[a-záéíóúñ]+)/gi, um;
+        var unitRe = /\b(por\s+(?:(?:una?|la|el|las|los)\s+)?[a-záéíóúñ]+|al\s+mes|cada\s+[a-záéíóúñ]+)/gi, um;
         while ((um = unitRe.exec(after)) !== null) {
           var u = um[1].toLowerCase().replace(/\s+/g, " ");
           if (u === "por ejemplo" || u === "por favor" || u === "por eso" || u === "por fin" || u === "por esa" || u === "por este" || u === "por esta" || u === "por ese" || u === "por aquel" || u === "por aquella") continue;
+          if (/^por\s+(esa|ese|esta|este|aquel|aquella)(\s+[a-záéíóúñ]+)?$/.test(u)) continue;
+          var artU57 = u.match(/^por\s+(una?|la|el|las|los)\s+([a-záéíóúñ]+)$/);
+          if (artU57) return "por " + artU57[2];
           return u;
         }
         var prevEnd = k > 0 ? spans[k - 1].i + (spans[k - 1].len || 0) : 0;
         var before = t.slice(Math.max(prevEnd, spans[k].i - 40), spans[k].i);
-        var mb = before.match(/(por\s+[a-záéíóúñ]+|al\s+mes)\s*$/i);
-        if (mb) return mb[1].toLowerCase().replace(/\s+/g, " ");
+        var mb = before.match(/(por\s+(?:(?:una?|la|el|las|los)\s+)?[a-záéíóúñ]+|al\s+mes)\s*$/i);
+        if (mb) {
+          var mb57 = mb[1].toLowerCase().replace(/\s+/g, " ");
+          if (/^por\s+(esa|ese|esta|este|aquel|aquella)(\s+[a-záéíóúñ]+)?$/.test(mb57)) { /* demostrativo: no es unidad */ }
+          else {
+            var artB57 = mb57.match(/^por\s+(una?|la|el|las|los)\s+([a-záéíóúñ]+)$/);
+            if (artB57) return "por " + artB57[2];
+            return mb57;
+          }
+        }
       }
       return null;
     }
@@ -25545,7 +25816,8 @@
       if (lit) return lit;
       var prod = productPhrase() || productFallback();
       if (prod) {
-        var w = prod.toLowerCase().split(/[^a-záéíóúñ]+/).filter(function (x) { return x.length >= 3; })[0];
+        /* v17.57 · F7 (prueba 34, B7): el artículo no es la unidad («una sesión» es «por sesión», no «por una»). */
+        var w = prod.toLowerCase().split(/[^a-záéíóúñ]+/).filter(function (x) { return x.length >= 3 && !/^(una?|la|el|las|los|de|del|con|por|para|mi|mis|su|sus)$/.test(x); })[0];
         if (w && !/^(hostal|hotel|alojamiento|servicio|tours?|asesor[ií]a|consulta|clase|taller|evento|noche|habitaci[oó]n|hu[eé]sped|persona|cliente|suscripci[oó]n|proyecto|paquete|membres[ií]a)$/.test(w)) {
           var sing = w.replace(/s$/, "");
           if (sing.length >= 3) return "por " + sing;
@@ -25656,9 +25928,10 @@
       if (n == null || isNaN(n)) return "";
       return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
-    function canvasThesisHtml() {
+    /* v17.57 · F7 (prueba 34, B7): el título «Tesis del modelo» va UNA sola vez: el lienzo lo pone en h3 y el Plan y el documento Maestro en h2 — cuando el llamador ya pone su h2, la función no repite el h3. */
+    function canvasThesisHtml(noHeading) {
       var name = state.project.name || "Tu negocio";
-      var h = "<h3>Tesis del modelo</h3>";
+      var h = noHeading ? "" : "<h3>Tesis del modelo</h3>";
       var chosen = mainAnswerText("M12", 4);
       /* v17.33 (WS6) · H11: una respuesta con las tres tesis juntas
          NO es una tesis elegida: el lienzo nunca la muestra como
@@ -26126,12 +26399,17 @@
           lead = ordered.join(" ");
         }
       }
+      var cacLine57 = null;
       if (lead) {
         parts.push("Canal principal: " + lead);
-        if (!/cac|adquirir un cliente|por cliente/i.test(lead)) {
+        /* v17.57 · F5 (prueba 34, B5): la línea etiquetada del CAC del canal principal va SIEMPRE, aunque la prosa del canal ya mencione un CAC: la prosa no es la línea etiquetada, y el CAC que manda es el del canal principal. */
+        var primCac57 = null;
+        try { primCac57 = primaryCacFigure(); } catch (e57p) { primCac57 = null; }
+        if (primCac57) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(primCac57.v) + " por cliente" + (primCac57.channel ? " (vía " + primCac57.channel + ")" : "") + ".";
+        else {
           var cacs = [];
           try { cacs = extractCacFigures() || []; } catch (e) { cacs = []; }
-          if (cacs.length) parts.push("CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(cacs[0].v) + " por cliente" + (cacs[0].channel ? " (vía " + cacs[0].channel + ")" : "") + ".");
+          if (cacs.length) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(cacs[0].v) + " por cliente" + (cacs[0].channel ? " (vía " + cacs[0].channel + ")" : "") + ".";
         }
       } else {
         /* Toda la Q4 habla del canal roto (o no hay Q4): no hay
@@ -26164,8 +26442,11 @@
       });
       if (brokenAll.length) parts.push("Antes (canal que dejó de funcionar): " + brokenAll.join(" "));
       q1Rest.forEach(function (ln) { parts.push(ln); });
-      if (!parts.length) return "";
-      return dedupEvidenceLines(parts.join("\n"));
+      if (!parts.length && !cacLine57) return "";
+      var out57 = dedupEvidenceLines(parts.join("\n"));
+      /* v17.57 · F5b (prueba 34, B5): la línea del CAC es calculada y etiquetada: se añade DESPUÉS del dedup, como la línea de certeza y el valor de vida (v17.35 F3) — el dedup la comía por compartir la cifra $15.000 y las palabras con la prosa del canal (sameEvidence: solape 0,57), y el lienzo se quedaba sin su línea etiquetada. */
+      if (cacLine57) out57 = out57 ? out57 + "\n" + cacLine57 : cacLine57;
+      return out57;
     }
     /* v17.33 (WS4) · H6: qué frase delata un canal roto — la
        misma prueba para Q1 y para Q4. Marcan historia: dejó/dejaron
@@ -26991,7 +27272,7 @@
          presentación): la tesis elegida en C12 o el borrador previo, y
          el bloque más débil, el más fuerte y el riesgo principal
          sintetizado. Antes no traía ni «tesis» ni «débil/fuerte/riesgo». */
-      body += "<h2>Tesis del modelo</h2>" + canvasThesisHtml();
+      body += "<h2>Tesis del modelo</h2>" + canvasThesisHtml(true);
       body += "<h2>Diagnóstico</h2>" + canvasDiagnosisHtml();
       /* v17.35 (WS-OKR) · El documento Maestro trae los objetivos. */
       try { buildOkrsIfNeeded(); } catch (e55) {}
@@ -27031,7 +27312,7 @@
          (con la cifra corregida): antes la tesis solo vivía en el
          lienzo y en el documento Maestro, y el Plan nunca decía «La
          alternativa cuesta $20.000» aunque la corrección mandara. */
-      h += "<h2>Tesis del modelo</h2>" + canvasThesisHtml() +
+      h += "<h2>Tesis del modelo</h2>" + canvasThesisHtml(true) +
         "<h2>4. La presentación de negocio</h2>" + qaHtml(mod("M11")) +
         "<h2>5. Estrategia a 12 meses</h2>" + qaHtml(mod("M12")) + okrPlanSection() +
         "<h2>6. Ejecución · próximos 90 días</h2>" + qaIndices(mod("M13"), [0, 1, 2]) + milestonesHtml() + qaIndices(mod("M13"), [4, 5]) + task13PlanHtml() +
@@ -27109,6 +27390,17 @@
           h += '<p><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaidP55) + '»; todavía no lo has respondido.</p>';
         }
       } catch (e55s) {}
+      /* v17.57 · F10 (prueba 34, A3/B4): el Retar computado también queda por escrito en el Plan cuando no hay sonda respondida ni pendiente. */
+      try {
+        var hasRetarRecP57 = false;
+        (state.contradictions || []).forEach(function (r) { if (r && r.key === RETO_USE_KEY && r.status === "resolved" && r.retarSaid) hasRetarRecP57 = true; });
+        var pendRetarPP57 = null;
+        try { pendRetarPP57 = pendingRetarProbe55(); } catch (e57qp) { pendRetarPP57 = null; }
+        if (!hasRetarRecP57 && !pendRetarPP57) {
+          var compRetarP57 = computedRetarNote57();
+          if (compRetarP57) h += '<p><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetarP57) + ".</p>";
+        }
+      } catch (e57rp) {}
       h += "<h2>8. Decálogo maestro</h2>";
       var decItems = decalogoItems();
       if (decItems.length) {
