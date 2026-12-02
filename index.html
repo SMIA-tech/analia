@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.58 -->
+    <!-- Analía v17.59 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -7258,7 +7258,8 @@
       { re: /\b(por hu[eé]sped|por cada hu[eé]sped|cada hu[eé]sped)\b/i, unit: "por huésped" },
       { re: /\b(por habitaci[oó]n|por cada habitaci[oó]n|cada habitaci[oó]n)\b/i, unit: "por habitación" },
       { re: /\b(por cliente|por cada cliente|cada cliente)\b/i, unit: "por cliente" },
-      { re: /\b(por venta|por arepa|por servicio|por plato|por unidad|por visita|cada venta|por persona|por pasajero|por tour|por taza|por docena|por libra|por kilo|por gramo|por litro|por caja|por paquete|por bandeja|cada (?:arepa|servicio|plato|unidad|visita|persona|venta|taza|docena|libra|kilo))\b/i, unit: "por venta" },
+      /* v17.59 · F1 (lote 1): la unidad por pieza conserva el sustantivo que el dueño dijo (por docena, por clase…): el patrón captura el sustantivo (unitNoun: 1) y nearestMoneyMarker devuelve «por <sustantivo>» en vez de generalizarlo a «por venta». */
+      { re: /\b(?:por|cada)\s+(venta|arepa|servicio|plato|unidad|visita|persona|pasajero|tour|taza|docena|libra|kilo|gramo|litro|caja|paquete|bandeja)\b/i, unit: "por venta", unitNoun: 1 },
       /* v17.29 (WS4) · Genérico «por/cada <sustantivo>»: cualquier
          unidad por pieza («por vela», «por clase», «por sesión») es
          por venta, salvo las unidades propias de arriba (por noche,
@@ -7267,7 +7268,7 @@
          Sin esto, «$8.000 POR TAZA» era «sin unidad clara» y ninguna
          aclaración la apagaba. Las propias ganan el empate porque van
          antes y el desempate es por distancia. */
-      { re: /\b(?:por|cada)\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b|favor\b|eso\b|esto\b|lo\b|la\b|el\b|los\b|las\b|un\b|una\b|uno\b|unos\b|unas\b|vez\b|veces\b|ejemplo\b|tanto\b|cuanto\b|qu[eé](?![a-záéíóúñ])|s[ií](?![a-záéíóúñ])|no\b|primera\b|primer\b|segunda\b|segundo\b|última\b|último\b|pasada\b|pasado\b|próxima\b|próximo\b)([a-záéíóúñ]+)\b/i, unit: "por venta" }
+      { re: /\b(?:por|cada)\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b|favor\b|eso\b|esto\b|lo\b|la\b|el\b|los\b|las\b|un\b|una\b|uno\b|unos\b|unas\b|vez\b|veces\b|ejemplo\b|tanto\b|cuanto\b|qu[eé](?![a-záéíóúñ])|s[ií](?![a-záéíóúñ])|no\b|primera\b|primer\b|segunda\b|segundo\b|última\b|último\b|pasada\b|pasado\b|próxima\b|próximo\b)([a-záéíóúñ]+)\b/i, unit: "por venta", unitNoun: 1 }
     ];
     var MONEY_KIND_PATTERNS = [
       { re: /\b(neto|neta|me quedan|quedan netos?|ganancia neta|utilidad neta|margen neto|lo que me queda)\b/i, kind: "neto" },
@@ -7293,7 +7294,8 @@
              coma entre el marcador y la cifra. */
           if (nextStart != null && nextStart < text.length && /^\s*(de\s+|es\s+de\s+|son\s+de\s+)?$/.test(text.slice(me, nextStart))) { if (m.index === re.lastIndex) re.lastIndex++; continue; }
           var dist = (me <= start) ? start - me : (ms >= end) ? ms - end : 0;
-          if (dist < bestDist) { bestDist = dist; best = pat[field]; }
+          /* v17.59 · F1 (lote 1): con unitNoun, el valor es «por <sustantivo>» tal como el dueño lo dijo (por arreglo, por docena, por clase…), no la unidad genérica del patrón: la unidad de origen viaja con la cifra hasta el clasificador y el canon. Sin sustantivo capturado, el valor del patrón manda como antes. */
+          if (dist < bestDist) { bestDist = dist; best = (field === "unit" && pat.unitNoun && m[pat.unitNoun]) ? "por " + String(m[pat.unitNoun]).toLowerCase() : pat[field]; }
           if (m.index === re.lastIndex) re.lastIndex++;
         }
       });
@@ -7305,6 +7307,88 @@
        plural («mis clientes pagan», «N pagos de»).
        v17.47 · F1: y los verbos de fijar precio («poner/dejar/
        fijar en/a $X»). */
+    /* v17.59 · F1 (lote 4): la unidad de una cifra es el «por <sustantivo>» de SU PROPIA frase, inmediatamente después de la cifra (o en su misma cláusula, después de ella). Un «por X» ANTES de la cifra introduce otra cosa (el canal —«Por recomendación…», «por Instagram…»—, el contexto) y nunca es su unidad; un «por X» de una cláusula posterior (tras «;» o «.») pertenece a otra cifra. Por eso la búsqueda va solo hacia delante, desde el final de la cifra hasta el primer corte de cláusula o la cifra vecina. Un marcador «cada X» que encabeza la cláusula de la cifra siguiente («…me cuesta $18.000 y cada arreglo me deja $16.000»: «cada arreglo» es el sujeto de la cláusula del $16.000, no la unidad del $18.000) tampoco vale: solo vale si entre él y la cifra siguiente hay un corte de cláusula. Y el respaldo: el «cada X» que encabeza la cláusula de ESTA cifra («Cada cuaderno me sale en $4.600», «De cada taza me quedan $6.000») SÍ es su unidad — el sujeto por unidad —, pero solo marcadores «cada X» (o «por cada X»): un «por X» anterior nunca lo es. Sin «por X» después en su propia frase ni sujeto «cada X», la cifra no tiene unidad declarada (null): no se inventa ninguna. */
+    function unitAfterFigure59(s, start, end, nextStart, prevEnd) {
+      var t = String(s || "");
+      var limit = (nextStart != null && nextStart < t.length) ? nextStart : t.length;
+      function isBreakAt59(q) {
+        var ch = t[q];
+        if (ch === "!" || ch === "?" || ch === "," || ch === ";" || ch === ":") return true;
+        if (ch === ".") {
+          var prev = q > 0 ? t[q - 1] : "", nx = q + 1 < t.length ? t[q + 1] : "";
+          if (/\d/.test(prev) && /\d/.test(nx)) return false;
+          return true;
+        }
+        return false;
+      }
+      var p = end;
+      while (p < limit && !isBreakAt59(p)) p++;
+      limit = p;
+      var cands = [];
+      MONEY_UNIT_PATTERNS.forEach(function (pat, pi) {
+        var re = new RegExp(pat.re.source, "gi"), m;
+        re.lastIndex = end;
+        while ((m = re.exec(t)) !== null) {
+          if (m.index >= limit) break;
+          cands.push({ idx: m.index, end: m.index + m[0].length, cada: /^(por\s+)?cada\b/i.test(m[0]), seq: pi,
+            unit: (pat.unitNoun && m[pat.unitNoun]) ? "por " + String(m[pat.unitNoun]).toLowerCase() : pat.unit });
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      });
+      cands.sort(function (a, b) { return (a.idx - b.idx) || (a.seq - b.seq); });
+      for (var ci = 0; ci < cands.length; ci++) {
+        var c = cands[ci];
+        /* Un «cada X» que encabeza la cláusula de la cifra siguiente no es la unidad de esta cifra: entre él y la cifra siguiente tiene que haber un corte de cláusula (o no haber cifra siguiente). */
+        if (c.cada && nextStart != null && nextStart < t.length) {
+          var q = c.end, hasBreak = false;
+          while (q < nextStart) { if (isBreakAt59(q)) { hasBreak = true; break; } q++; }
+          if (!hasBreak) continue;
+        }
+        return c.unit;
+      }
+      /* Respaldo: el «cada X» que encabeza la cláusula de ESTA cifra («Cada cuaderno me sale en $4.600», «De cada taza me quedan $6.000») es su unidad: el sujeto por unidad. Solo vale el «cada» de la propia cláusula — desde el corte anterior (o la cifra anterior) hasta esta cifra — y solo marcadores «cada X» (o «por cada X»): un «por X» anterior («Por recomendación…», «por Instagram…») introduce el canal o el contexto y nunca es la unidad. Sin ese sujeto, la cifra no tiene unidad declarada. */
+      var backFrom = (prevEnd != null && prevEnd > 0) ? prevEnd : 0;
+      var cs = start;
+      while (cs > backFrom && !isBreakAt59(cs - 1)) cs--;
+      var bestB = null, bestBIdx = Infinity;
+      MONEY_UNIT_PATTERNS.forEach(function (pat) {
+        var re = new RegExp(pat.re.source, "gi"), m;
+        re.lastIndex = cs;
+        while ((m = re.exec(t)) !== null) {
+          if (m.index >= start) break;
+          if (!/^(cada|por\s+cada)\b/i.test(m[0])) { if (m.index === re.lastIndex) re.lastIndex++; continue; }
+          if (m.index < bestBIdx) {
+            bestBIdx = m.index;
+            bestB = (pat.unitNoun && m[pat.unitNoun]) ? "por " + String(m[pat.unitNoun]).toLowerCase() : pat.unit;
+          }
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      });
+      return bestB;
+    }
+    /* v17.59 · F1 (lote 4): la unidad que una ACLARACIÓN declara para todas sus cifras («el precio es $8.000 y el costo es $1.500, todo por taza»): solo vale un marcador que venga DESPUÉS de la última cifra del texto Y precedido por «todo/toda/todos/todas» — la señal de que la unidad vale para todas las cifras. Un «por X» suelto tras la última cifra es una cláusula de finalidad o de contexto («…no lo que pago por conseguir un cliente»: «por conseguir» no es una unidad, es para qué se paga), y aceptarlo resucitaba ese marcador como unidad del CAC («$18.000 por conseguir»). Sin marcador final con «todo», no se inventa ninguna. */
+    function trailingUnit59(text) {
+      var t = String(text || "");
+      var spans = moneySpans(t);
+      if (!spans.length) return null;
+      var lastEnd = 0;
+      spans.forEach(function (sp) { var e = sp.i + (sp.len || 0); if (e > lastEnd) lastEnd = e; });
+      var best = null, bestIdx = Infinity;
+      MONEY_UNIT_PATTERNS.forEach(function (pat) {
+        var re = new RegExp(pat.re.source, "gi"), m;
+        re.lastIndex = lastEnd;
+        while ((m = re.exec(t)) !== null) {
+          var u = (pat.unitNoun && m[pat.unitNoun]) ? "por " + String(m[pat.unitNoun]).toLowerCase() : pat.unit;
+          if (u === "mensual") { if (m.index === re.lastIndex) re.lastIndex++; continue; }
+          /* La declaración total se señala con «todo»: sin él, el marcador es finalidad o contexto, no unidad. */
+          var before59 = t.slice(0, m.index).replace(/\s+$/, "");
+          if (!/\btod[oa]s?$/i.test(before59)) { if (m.index === re.lastIndex) re.lastIndex++; continue; }
+          if (m.index < bestIdx) { bestIdx = m.index; best = u; }
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      });
+      return best;
+    }
     function moneyFigures(text) {
       var s = String(text || "");
       var spans = moneySpans(s);
@@ -7341,7 +7425,8 @@
            de esta cifra, como ya se hacía con la clase: sin ese
            límite, un «$77.000 netos por noche» robaba el «al mes» de
            la cifra vecina y se leía como facturación mensual. */
-        var unit = nearestMoneyMarker(s, sp.i, end, MONEY_UNIT_PATTERNS, "unit", lo, hi, nextStart) || "desconocida";
+        /* v17.59 · F1 (lote 4): la unidad se busca solo DESPUÉS de la cifra, en su propia cláusula (unitAfterFigure59): un «por X» anterior introduce el canal o el contexto y no es la unidad de esta cifra; el respaldo es el sujeto «cada X» de su propia cláusula. La clase (bruto/neto) sigue buscándose con nearestMoneyMarker como antes. */
+        var unit = unitAfterFigure59(s, sp.i, end, nextStart, prevEnd) || "desconocida";
         var kind = nearestMoneyMarker(s, sp.i, end, MONEY_KIND_PATTERNS, "kind", lo, hi, nextStart) || "desconocida";
         /* v17.29 (WS4) · Marca mensual del tramo: aunque el marcador
            «al mes» quede a más de 40 caracteres y la unidad salga
@@ -7547,9 +7632,28 @@
       if (/(costo por venta|variables?|cada venta|por bolsa|por unidad|por (taza|plato|arepa|servicio|noche|habitaci[oó]n|hu[eé]sped|cliente))\b/i.test(tail)) return false;
       return true;
     }
+    /* v17.59 · F1 (lote 1): una unidad «por <sustantivo>» es una unidad por pieza, sea cual sea el sustantivo que el dueño dijo (por arreglo, por docena, por clase, por venta…): «por venta» es solo el caso genérico. Las unidades propias (por cliente, por noche, por huésped, por habitación), la mensual y el total no son por pieza. */
+    function isPerUnit59(u) {
+      if (!u) return false;
+      if (u === "por venta") return true;
+      if (u === "mensual" || u === "por cliente" || u === "por noche" || u === "por huésped" || u === "por habitación" || u === "total" || u === "desconocida") return false;
+      return /^por [a-záéíóúñ]+$/.test(u);
+    }
+    function unitMatches59(figUnit, wanted) {
+      if (figUnit === wanted) return true;
+      if (wanted === "por venta") return isPerUnit59(figUnit);
+      return false;
+    }
+    /* v17.59 · F1 (lote 1): el sufijo de unidad de una cifra del canon: la unidad registrada, tal cual; sin unidad registrada no se inventa ninguna (sin sufijo). */
+    function cacUnitSuffix59(u) {
+      if (!u || u === "desconocida") return "";
+      if (u === "mensual") return " al mes";
+      if (u === "total") return " en total";
+      return " " + u;
+    }
     function pickFigure(figs, label, unit, text) {
       var i, f;
-      for (i = 0; i < figs.length; i++) { f = figs[i]; if (f.label === label && f.unit === unit && !(label === "costo" && unit === "por venta" && inMonthlyFixedList(text, f))) return f; }
+      for (i = 0; i < figs.length; i++) { f = figs[i]; if (f.label === label && unitMatches59(f.unit, unit) && !(label === "costo" && unit === "por venta" && inMonthlyFixedList(text, f))) return f; }
       /* v17.29 (WS4) · Exclusión DURA: una cifra cuyo tramo es mensual
          («al mes», «fijo») nunca se devuelve como cifra por venta,
          aunque su unidad haya salido «desconocida». Antes, el fijo
@@ -7563,7 +7667,7 @@
          con él. Una cifra sin etiqueta no es un precio. */
       for (i = 0; i < figs.length; i++) {
         f = figs[i];
-        if (f.label === "ninguna" && f.unit === unit && !(label === "costo" && unit === "por venta" && inMonthlyFixedList(text, f))) {
+        if (f.label === "ninguna" && unitMatches59(f.unit, unit) && !(label === "costo" && unit === "por venta" && inMonthlyFixedList(text, f))) {
           if (text && /(alternativa|convencional|competencia|sin domicilio|de barrio)/i.test(figureSentence(text, f.i, f.len))) continue;
           return f;
         }
@@ -7580,7 +7684,7 @@
       if (text) {
         for (i = 0; i < figs.length; i++) {
           f = figs[i];
-          if (f.kind === "neto" && (f.unit === unit || f.unit === "desconocida") && !(unit === "por venta" && f.monthly) &&
+          if (f.kind === "neto" && (unitMatches59(f.unit, unit) || f.unit === "desconocida") && !(unit === "por venta" && f.monthly) &&
               /netos?/i.test(String(text).slice(Math.max(0, f.i - 12), f.i + (f.len || 0) + 12))) return f;
         }
       }
@@ -7590,7 +7694,7 @@
          porque «me quedaría neto por vela» cae en la ventana de 60
          caracteres de la cifra siguiente. Misma disciplina que el
          precio propio (WS1): la etiqueta manda sobre la cercanía. */
-      for (i = 0; i < figs.length; i++) { f = figs[i]; if (f.kind === "neto" && f.unit === unit && f.label !== "costo") return f; }
+      for (i = 0; i < figs.length; i++) { f = figs[i]; if (f.kind === "neto" && unitMatches59(f.unit, unit) && f.label !== "costo") return f; }
       for (i = 0; i < figs.length; i++) { f = figs[i]; if (f.kind === "neto" && f.unit === "desconocida" && f.label !== "costo" && !(unit === "por venta" && f.monthly)) return f; }
       return null;
     }
@@ -7708,9 +7812,11 @@
           var commCh57 = null;
           var commM57 = seg.match(/\b(por|en)\s+(alianzas|recomendaci[oó]n|referidos|facebook|instagram|whatsapp|tiktok|google|ferias|puerta a puerta|llamadas|correo|email|radio|volantes|marketplace)\b/i);
           if (commM57) commCh57 = commM57[2].toLowerCase();
-          if (commCh57 && /\bcomisi[oó]n\b/i.test(seg) && /\bpor\s+(arreglo|sesi[oó]n|venta|pedido|cliente|reparaci[oó]n|mantenimiento|producto|servicio|unidad|pieza|clase|consulta|evento|tour|foto|art[ií]culo|corte|plato)\b/i.test(seg)) {
+          /* v17.59 · F1 (lote 1): la comisión vale por cualquier unidad que el dueño declare (por docena, por clase…), no solo por la lista cerrada de sustantivos: la unidad la trae la cifra (f.unit), no esta lista. Las unidades de tiempo (por mes, por día…) no son unidades de comisión. */
+          if (commCh57 && /\bcomisi[oó]n\b/i.test(seg) && /\bpor\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b)([a-záéíóúñ]+)\b/i.test(seg)) {
             var fs57c = f.i - part.start, fe57c = fs57c + (f.len || 0);
-            out.push({ v: f.v, i: f.i, len: f.len || 0, unit: "por cliente", kind: f.kind || "desconocida", label: "cac", channel: commCh57, denom: denomOf(seg, fs57c, fe57c), src: src });
+            /* v17.59 · F1 (lote 4): la comisión ES un CAC (el canal cobra por cada cliente que trae): sin unidad declarada, es por cliente por definición de su rol, igual que la rama principal. Con unidad declarada (por arreglo, por venta, por docena…), manda la declarada. */
+            out.push({ v: f.v, i: f.i, len: f.len || 0, unit: (f.unit && f.unit !== "desconocida") ? f.unit : "por cliente", kind: f.kind || "desconocida", label: "cac", channel: commCh57, denom: denomOf(seg, fs57c, fe57c), src: src });
           }
           return;
         }
@@ -7719,7 +7825,8 @@
         if (!hasPerCustomer && /en total/i.test(afterPart)) return;
         var fs = f.i - part.start, fe = fs + (f.len || 0);
         /* v17.57 · F3 (prueba 34, A2/B5): la vía de un CAC es la mención MÁS CERCANA a la cifra, no la primera en orden fijo de lista. */
-        out.push({ v: f.v, i: f.i, len: f.len || 0, unit: "por cliente", kind: f.kind || "desconocida", label: "cac", channel: channelNearFigure(t, f) || channelOf(seg), denom: denomOf(seg, fs, fe), src: src });
+        /* v17.59 · F1 (lote 4): la unidad es la que trae la cifra (f.unit) cuando la declaró; si no declaró ninguna, el CAC es por cliente por definición de su rol: esta rama solo se dispara cuando el texto establece que se adquiere un cliente (marca fuerte de adquisición y/o «por cliente» en el tramo), así que el costo es por cliente — igual que computedCac, que devuelve «por cliente» porque su denominador es un conteo de clientes. No es una cifra cableada: vale para cualquier negocio y cualquier importe. */
+        out.push({ v: f.v, i: f.i, len: f.len || 0, unit: (f.unit && f.unit !== "desconocida") ? f.unit : "por cliente", kind: f.kind || "desconocida", label: "cac", channel: channelNearFigure(t, f) || channelOf(seg), denom: denomOf(seg, fs, fe), src: src });
       });
     }
     /* CAC calculado de C4 Q7: inversión total del trimestre dividida
@@ -8039,7 +8146,7 @@
         var k, f;
         for (k = 0; k < figs.length; k++) {
           f = figs[k];
-          if (f.unit !== "por venta") continue;
+          if (!isPerUnit59(f.unit)) continue;
           if (ltvIsTotalFigure(t, f)) continue;
           if (ltvIsCacFigure(f, TEXT_SRCS[ti])) continue;
           if (ownP != null && f.v > ownP) continue;
@@ -8356,7 +8463,7 @@
                 var qClause58 = "";
                 try { qClause58 = figureClause(ch, figs[k].i, figs[k].len || 0); } catch (e58q) { qClause58 = ""; }
                 if (/\b(margen|neto|netos|utilidad|ganancia|me\s+(deja|dejan|queda|quedan))\b/i.test(qClause58)) continue;
-                if (figs[k].unit === "por venta") v = figs[k].v * q;
+                if (isPerUnit59(figs[k].unit)) v = figs[k].v * q;
               }
               for (var k2 = 0; k2 < figs.length && v == null; k2++) {
                 var f3 = figs[k2];
@@ -8364,7 +8471,7 @@
                 var qClause58b = "";
                 try { qClause58b = figureClause(ch, f3.i, f3.len || 0); } catch (e58q2) { qClause58b = ""; }
                 if (/\b(margen|neto|netos|utilidad|ganancia|me\s+(deja|dejan|queda|quedan))\b/i.test(qClause58b)) continue;
-                if (f3.unit === "por venta") continue;
+                if (isPerUnit59(f3.unit)) continue;
                 if (f3.monthly) {
                   /* «al mes» pegado a la cifra («$500.000 al mes») es
                      mensual, no precio; pero si el «al mes» pertenece
@@ -8400,7 +8507,7 @@
                coma-lista mete el «precio» de la cifra siguiente en la
                cláusula de la fuente anterior («$1.000.000 al mes y el
                precio es $45.000…») y la fuente buena se perdería. */
-            if (mf.unit === "por venta") continue;
+            if (isPerUnit59(mf.unit)) continue;
             var ws5Before = ch.slice(mi > 0 ? mfigs[mi - 1].i + (mfigs[mi - 1].len || 0) : 0, mf.i);
             var ws5Cut = Math.max(ws5Before.lastIndexOf("."), ws5Before.lastIndexOf(","), ws5Before.lastIndexOf(";"), ws5Before.lastIndexOf(":"));
             if (ws5Cut >= 0) ws5Before = ws5Before.slice(ws5Cut + 1);
@@ -8848,7 +8955,7 @@
           var costCtx = /(cuesta|costo|cuestan)\b/i.test(sentences[si].txt) ||
             (si > 0 && /(cuesta|costo|cuestan)\b/i.test(sentences[si - 1].txt));
           if (!costCtx) continue;
-          return { v: cand.v, i: cand.i, len: cand.len || 0, unit: "por venta", kind: cand.kind || "desconocida", label: "costo", summed: false };
+          return { v: cand.v, i: cand.i, len: cand.len || 0, unit: cand.unit, kind: cand.kind || "desconocida", label: "costo", summed: false };
         }
       }
       var i, j;
@@ -8875,7 +8982,7 @@
           if (others58.length < 2) continue;
           if (others58.some(function (ff) { return ff.label === "propio" || ff.label === "alternativa"; })) continue;
           var sum58 = others58.reduce(function (s, ff) { return s + ff.v; }, 0);
-          if (sum58 === cand58.v) return { v: cand58.v, i: cand58.i, len: cand58.len || 0, unit: "por venta", kind: cand58.kind || "desconocida", label: "costo", summed: false };
+          if (sum58 === cand58.v) return { v: cand58.v, i: cand58.i, len: cand58.len || 0, unit: cand58.unit, kind: cand58.kind || "desconocida", label: "costo", summed: false };
         }
       }
       /* (2) Sin total declarado: la lista del costo se suma ENTERA,
@@ -8899,7 +9006,10 @@
         var listFigs = figsIn(st).filter(function (f) { return f.i >= listAt; });
         if (listFigs.length >= 2) {
           var sumL = listFigs.reduce(function (s, f) { return s + f.v; }, 0);
-          return { v: sumL, i: listFigs[0].i, len: 0, unit: "por venta", kind: "desconocida", label: "costo", summed: true };
+          /* v17.59 · F1 (lote 1): el costo sumado lleva la unidad de sus componentes cuando todos la comparten; si mezclan unidades, no se inventa ninguna. */
+          var listUnit59 = listFigs[0].unit;
+          for (var li59 = 1; li59 < listFigs.length; li59++) if (listFigs[li59].unit !== listUnit59) listUnit59 = "desconocida";
+          return { v: sumL, i: listFigs[0].i, len: 0, unit: listUnit59, kind: "desconocida", label: "costo", summed: true };
         }
       }
       return picked;
@@ -9154,7 +9264,10 @@
       }
       function lineFor58(c, isPrim) {
         var ch = c.channel ? String(c.channel) : "";
-        var val = "$" + Number(c.v).toLocaleString("es-CO") + " por cliente";
+        /* v17.59 · F1 (lote 4): la unidad es la que trae LA ENTRADA (la cifra del CAC, leída de su propio texto); el canon solo es respaldo cuando la entrada no declaró unidad, y solo si el canon registra ese valor COMO CAC: la unidad es por rol — lo neto «por taza» de un mismo importe ($6.000 neto por taza y CAC por cliente) no puede filtrarse al render del CAC. Sin unidad en la entrada ni en el canon como CAC, no se inventa ninguna: se omite el sufijo. La guarda de reentrada del canon devuelve vacío mientras se construye, y ahí manda la unidad de la entrada. */
+        var u59 = (c.unit && c.unit !== "desconocida") ? c.unit : "";
+        if (!u59) { try { var reg59 = figureRoleRegistry58(); if (reg59 && reg59[c.v] && reg59[c.v].role === "cac" && reg59[c.v].unit && reg59[c.v].unit !== "desconocida") u59 = reg59[c.v].unit; } catch (e59u) { u59 = ""; } }
+        var val = "$" + Number(c.v).toLocaleString("es-CO") + cacUnitSuffix59(u59);
         if (isPrim) return "CAC (lo que te cuesta conseguir un cliente): " + val + (ch ? " (vía " + ch + ")" : "") + ".";
         return "En " + (ch ? ch.charAt(0).toUpperCase() + ch.slice(1) : "otro canal") + ": " + val + ".";
       }
@@ -9186,7 +9299,7 @@
       var m61t = combinedAnswer("M6", 1), m05t = combinedAnswer("M0", 5);
       var ownP = ownPrice();
       figs.cobrado = ownP != null
-        ? { v: ownP, i: -1, len: 0, unit: "por venta", kind: "desconocida", label: "propio", src: "propio" }
+        ? { v: ownP, i: -1, len: 0, unit: ownPriceDeclaredUnit(), kind: "desconocida", label: "propio", src: "propio" }
         : (pickFigure(moneyFigures(m61t), "propio", "por venta", m61t)
         || pickFigure(moneyFigures(m05t), "propio", "por venta", m05t));
       figs.costo = totalUnitCostFromText(combinedAnswer("M10", 0));
@@ -9207,13 +9320,13 @@
           var m6q3figs = moneyFigures(m6q3t);
           for (var nfi = 0; nfi < m6q3figs.length; nfi++) {
             var nf = m6q3figs[nfi];
-            if (nf.unit !== "por venta") continue;
+            if (!isPerUnit59(nf.unit)) continue;
             var nPrev = nfi > 0 ? m6q3figs[nfi - 1].i + (m6q3figs[nfi - 1].len || 0) : 0;
             var nBefore = m6q3t.slice(Math.max(nPrev, nf.i - 60), nf.i);
             if (!/\b(margen|me\s+(deja|dejan|queda|quedan)|neto|ganancia|utilidad)\b/i.test(nBefore)) continue;
             var nAfter = m6q3t.slice(nf.i + (nf.len || 0), nf.i + (nf.len || 0) + 15);
             if (/^\s*en\s+total\b/i.test(nAfter)) continue;
-            figs.neto = { v: nf.v, unit: "por venta", kind: "neto", label: "neto" };
+            figs.neto = { v: nf.v, unit: nf.unit, kind: "neto", label: "neto" };
             break;
           }
         } catch (eNeto) {}
@@ -9238,7 +9351,8 @@
             if (chs.length) {
               figs.cac = chs.map(function (ch) {
                 var cc = c[ch];
-                return { v: cc.v, i: -1, len: 0, unit: (cc.unit && cc.unit !== "desconocida") ? cc.unit : "por cliente", kind: cc.kind || "desconocida", label: "cac", channel: ch, denom: cc.denom || null, src: "corregido" };
+                /* v17.59 · F1 (lote 1): sin unidad declarada en la corrección no se inventa «por cliente»: la unidad queda como viene (o «desconocida», que el render omite). */
+                return { v: cc.v, i: -1, len: 0, unit: cc.unit || "desconocida", kind: cc.kind || "desconocida", label: "cac", channel: ch, denom: cc.denom || null, src: "corregido" };
               });
             }
             return;
@@ -9255,7 +9369,8 @@
             /* v17.32 (WS1b) · El margen de cliente tiene su propio
                casillero: nunca se cuela como costo, neto ni precio. */
             if (role === "margenCliente") { figs.margenCliente = { v: c.v, i: -1, len: 0, unit: (c.unit && c.unit !== "desconocida") ? c.unit : "por cliente", kind: c.kind || "desconocida", label: "corregido" }; return; }
-            if (role === "cac") { figs.cac = [{ v: c.v, i: -1, len: 0, unit: (c.unit && c.unit !== "desconocida") ? c.unit : "por cliente", kind: c.kind || "desconocida", label: "cac", channel: c.channel || null, denom: c.denom || null, src: "corregido" }]; return; }
+            /* v17.59 · F1 (lote 1): sin unidad declarada en la corrección no se inventa «por cliente» (ver P7a). */
+            if (role === "cac") { figs.cac = [{ v: c.v, i: -1, len: 0, unit: c.unit || "desconocida", kind: c.kind || "desconocida", label: "cac", channel: c.channel || null, denom: c.denom || null, src: "corregido" }]; return; }
             /* v17.29 (WS4) · La unidad que el dueño DECLARÓ en la
                aclaración manda: «POR TAZA» ya se detecta como por
                venta (9a), y si la aclaración no trae marcador, la
@@ -9266,7 +9381,7 @@
                noche…) nunca sobreescribe una cifra por venta: un
                «costo» mensual guardado antes de este arreglo no puede
                volver a ser el costo por venta. */
-            if ((role === "costo" || role === "neto" || role === "cobrado") && c.unit && c.unit !== "desconocida" && c.unit !== "por venta") return;
+            if ((role === "costo" || role === "neto" || role === "cobrado") && c.unit && c.unit !== "desconocida" && !isPerUnit59(c.unit)) return;
             figs[role] = { v: c.v, i: -1, len: 0, unit: (c.unit && c.unit !== "desconocida") ? c.unit : "por venta", kind: c.kind || "desconocida", label: "corregido" };
           }
         });
@@ -9419,7 +9534,7 @@
               lab = "alternativa";
             }
             if (f.unit === "mensual") return;
-            if (f.unit !== "por venta" && f.unit !== "desconocida") return;
+            if (!isPerUnit59(f.unit) && f.unit !== "desconocida") return;
             var key = f.v + "|" + (f.unit || "") + "|" + mid + ":" + qi;
             if (seen[key]) return;
             seen[key] = 1;
@@ -9437,11 +9552,11 @@
       /* v17.25 · El costo tiene que SUPERAR al precio con margen (2% o
          $100): con >=, una misma cifra mal asignada (el costo leído
          como precio) disparaba siempre, porque 1200 >= 1200. */
-      if (f.cobrado && f.costo && f.cobrado.unit === "por venta" && f.costo.unit === "por venta" && f.costo.v > f.cobrado.v + Math.max(100, Math.round(f.cobrado.v * 0.02)) && !skipped("costo-mayor-precio"))
-        return { key: "costo-mayor-precio", mods: contradictionMods("costo-mayor-precio"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me contaste que cobras alrededor de $" + f.cobrado.v.toLocaleString("es-CO") + " por venta, pero que cada venta te cuesta unos $" + f.costo.v.toLocaleString("es-CO") + ". Si el costo supera al precio, cada venta te hace perder. ¿Cuál de las dos cifras revisamos?" };
-      if (f.cobrado && f.neto && f.cobrado.unit === "por venta" && f.neto.unit === "por venta" && f.neto.v > f.cobrado.v && !skipped("neto-mayor-precio"))
-        return { key: "neto-mayor-precio", mods: contradictionMods("neto-mayor-precio"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me dijiste que tu precio es de $" + f.cobrado.v.toLocaleString("es-CO") + " y que te quedan netos $" + f.neto.v.toLocaleString("es-CO") + " por venta. Lo neto no puede ser más que el precio. ¿Me ayudas a revisar cuál de las dos cifras es la correcta?" };
-      if (f.cobrado && f.alternativa && f.cobrado.unit === "por venta" && f.alternativa.unit === "por venta" && f.alternativa.v > 0 && f.cobrado.v > f.alternativa.v * 5 && !skipped("precio-5x-alternativa"))
+      if (f.cobrado && f.costo && isPerUnit59(f.cobrado.unit) && f.cobrado.unit === f.costo.unit && f.costo.v > f.cobrado.v + Math.max(100, Math.round(f.cobrado.v * 0.02)) && !skipped("costo-mayor-precio"))
+        return { key: "costo-mayor-precio", mods: contradictionMods("costo-mayor-precio"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me contaste que cobras alrededor de $" + f.cobrado.v.toLocaleString("es-CO") + cacUnitSuffix59(f.cobrado.unit) + ", pero que cada venta te cuesta unos $" + f.costo.v.toLocaleString("es-CO") + ". Si el costo supera al precio, cada venta te hace perder. ¿Cuál de las dos cifras revisamos?" };
+      if (f.cobrado && f.neto && isPerUnit59(f.cobrado.unit) && f.cobrado.unit === f.neto.unit && f.neto.v > f.cobrado.v && !skipped("neto-mayor-precio"))
+        return { key: "neto-mayor-precio", mods: contradictionMods("neto-mayor-precio"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Me dijiste que tu precio es de $" + f.cobrado.v.toLocaleString("es-CO") + " y que te quedan netos $" + f.neto.v.toLocaleString("es-CO") + cacUnitSuffix59(f.neto.unit) + ". Lo neto no puede ser más que el precio. ¿Me ayudas a revisar cuál de las dos cifras es la correcta?" };
+      if (f.cobrado && f.alternativa && isPerUnit59(f.cobrado.unit) && f.cobrado.unit === f.alternativa.unit && f.alternativa.v > 0 && f.cobrado.v > f.alternativa.v * 5 && !skipped("precio-5x-alternativa"))
         return { key: "precio-5x-alternativa", mods: contradictionMods("precio-5x-alternativa"), text: "Me llama la atención algo que me contaste: tu precio es más de cinco veces lo que paga tu cliente por la alternativa convencional ($" + f.alternativa.v.toLocaleString("es-CO") + " frente a $" + f.cobrado.v.toLocaleString("es-CO") + "). Puede ser verdad si tu valor es muy distinto, pero yo quiero entenderlo contigo: ¿qué recibe tu cliente por esa diferencia?" };
       /* v17.54 · A1/B1: dos precios distintos de la alternativa en respuestas
          distintas son una contradicción, no dos datos: se pregunta cuál es
@@ -9499,9 +9614,9 @@
                  El respaldo cubre el caso imposible (ltv sin info);
                  con info, la salida es la misma de siempre. */
               var ltvTxt = ltvFormulaText(ltvInfo) || ("$" + ltv.toLocaleString("es-CO") + " en total en su vida como cliente");
-              if (!skipped("cac-supera-margen-ltv")) return { key: "cac-supera-margen-ltv", mods: contradictionMods("cac-supera-margen-ltv"), text: "Me llama la atención algo que me contaste: adquirir un cliente te cuesta $" + worst.v.toLocaleString("es-CO") + " por cliente, y por cada venta te quedan $" + margin.toLocaleString("es-CO") + ". En la primera venta no se paga solo lo que costó traerlo — faltan $" + loss.toLocaleString("es-CO") + " —, pero si ese cliente te deja " + ltvTxt + ", la cuenta puede cerrar: ¿en cuántas compras se recupera lo que costó adquirirlo, y qué te hace pensar que vuelve?" };
+              if (!skipped("cac-supera-margen-ltv")) return { key: "cac-supera-margen-ltv", mods: contradictionMods("cac-supera-margen-ltv"), text: "Me llama la atención algo que me contaste: adquirir un cliente te cuesta $" + worst.v.toLocaleString("es-CO") + cacUnitSuffix59(worst.unit) + ", y por cada venta te quedan $" + margin.toLocaleString("es-CO") + ". En la primera venta no se paga solo lo que costó traerlo — faltan $" + loss.toLocaleString("es-CO") + " —, pero si ese cliente te deja " + ltvTxt + ", la cuenta puede cerrar: ¿en cuántas compras se recupera lo que costó adquirirlo, y qué te hace pensar que vuelve?" };
             }
-            if (!skipped("cac-supera-margen")) return { key: "cac-supera-margen", mods: contradictionMods("cac-supera-margen"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Adquirir un cliente te cuesta $" + worst.v.toLocaleString("es-CO") + " por cliente, pero por cada venta te quedan $" + margin.toLocaleString("es-CO") + ". Con esa cuenta, la primera venta no alcanza a pagar lo que costó traer a ese cliente: perderías $" + loss.toLocaleString("es-CO") + " en la primera venta. ¿Ese cliente vuelve a comprar, o cuánto te deja en total en su vida como cliente?" };
+            if (!skipped("cac-supera-margen")) return { key: "cac-supera-margen", mods: contradictionMods("cac-supera-margen"), text: "Esto no me cuadra con lo que me dijiste antes, ¿me lo aclaras? Adquirir un cliente te cuesta $" + worst.v.toLocaleString("es-CO") + cacUnitSuffix59(worst.unit) + ", pero por cada venta te quedan $" + margin.toLocaleString("es-CO") + ". Con esa cuenta, la primera venta no alcanza a pagar lo que costó traer a ese cliente: perderías $" + loss.toLocaleString("es-CO") + " en la primera venta. ¿Ese cliente vuelve a comprar, o cuánto te deja en total en su vida como cliente?" };
           }
         }
         /* Dos CAC distintos para lo mismo: misma vía (o sin vía en los
@@ -9691,7 +9806,7 @@
       for (var i = 0; i < pairs.length; i++) {
         var a = f[pairs[i][0]], b = f[pairs[i][1]];
         if (!a || !b) continue;
-        if (a.unit === "por venta" && b.unit === "por venta") continue;
+        if (isPerUnit59(a.unit) && a.unit === b.unit) continue;
         if (a.unit === "mensual" || b.unit === "mensual") continue; /* roles distintos: un costo fijo mensual no se compara con un precio por venta */
         if (a.unit === "desconocida" || b.unit === "desconocida") {
           var key = "unidad-" + pairs[i][0] + "-" + pairs[i][1];
@@ -9728,7 +9843,7 @@
                clave nula, openUnitClarification la descartaba y la
                aclaración del dueño se tragaba como respuesta a la
                siguiente pregunta, sin dejar registro que la apagara. */
-            return { key: "cac-distinto-canal", text: "Me contaste dos costos distintos para adquirir un cliente en vías distintas: $" + cau.v.toLocaleString("es-CO") + " por cliente en " + capA + " y $" + cbu.v.toLocaleString("es-CO") + " por cliente en " + capB + ". Puede ser verdad —una vía puede salir más cara que otra—: ¿cuál de las dos te trae clientes que compran más de una vez, y cuál te conviene más?" };
+            return { key: "cac-distinto-canal", text: "Me contaste dos costos distintos para adquirir un cliente en vías distintas: $" + cau.v.toLocaleString("es-CO") + cacUnitSuffix59(cau.unit) + " en " + capA + " y $" + cbu.v.toLocaleString("es-CO") + cacUnitSuffix59(cbu.unit) + " en " + capB + ". Puede ser verdad —una vía puede salir más cara que otra—: ¿cuál de las dos te trae clientes que compran más de una vez, y cuál te conviene más?" };
           }
         }
       }
@@ -9928,7 +10043,7 @@
              el total de hoy, y «en 2 meses son $4.800.000 en total» no es
              mensual. */
           else if (openKey === "ingresos-fuentes-vs-total" && /(total correcto|en total|total de (ventas|ingresos)|factur\w* al mes|el total (es|son)|(mis\s+)?(ventas|ingresos)\s+son)/i.test(segBefore) && monthlyAttachedToFigure(String(text || ""), f, figs, k) && !isGoalFramedFigure(figureClause(String(text || ""), f.i, f.len || 0)) && !figureIsPeriodTotal(figureClause(String(text || ""), f.i, f.len || 0))) role = "ingresoTotal";
-          else if (/(me (deja|dejan|queda|quedan)|margen|neto)/i.test(aroundWide) && (f.unit === "por venta" || f.unit === "desconocida")) role = "neto";
+          else if (/(me (deja|dejan|queda|quedan)|margen|neto)/i.test(aroundWide) && (isPerUnit59(f.unit) || f.unit === "desconocida")) role = "neto";
           /* v17.32 (WS1b) · Margen de cliente: una cifra de margen
              atada al cliente («son el margen por cliente en 3 meses»,
              «$128.000 de margen al mes» del cliente habitual) tiene su
@@ -10031,8 +10146,9 @@
            aplicarse (ver contradictionFigures). */
         var storedUnit = f.unit;
         if (storedUnit === "desconocida") {
-          var nearUnit = nearestMoneyMarker(String(text || ""), f.i, f.i + (f.len || 0), MONEY_UNIT_PATTERNS, "unit", null, null, null);
-          if (nearUnit) storedUnit = nearUnit;
+          /* v17.59 · F1 (lote 4): el respaldo ya no es el marcador más cercano en todo el texto (eso resucitaba el marcador de OTRA cifra: «cada arreglo me deja $16.000» se leía como unidad del CAC anterior, y «al mes» como unidad por pieza): solo vale un marcador final con «todo» (trailingUnit59), que es como una aclaración declara una unidad para todas sus cifras («…todo por taza»). Un «por X» suelto tras la última cifra («…por conseguir un cliente») es finalidad, no unidad. */
+          var trail59 = trailingUnit59(String(text || ""));
+          if (trail59) storedUnit = trail59;
         }
         /* v17.30 (WS2) · El CAC corregido se guarda POR CANAL, no en
            un solo casillero: «Facebook $0 por cliente, Instagram
@@ -10052,7 +10168,8 @@
             if (cacCh) {
               if (!out.cacChannels) out.cacChannels = {};
               if (!out.cacChannels[cacCh]) out.cacChannels[cacCh] = { v: f.v, unit: storedUnit, kind: f.kind };
-            } else if (!out["cac"]) out["cac"] = { v: f.v, unit: storedUnit, kind: f.kind };
+            /* v17.59 · F1 (lote 4): un CAC corregido sin unidad declarada es por cliente por definición de su rol (igual que en scanCacFigures): el Retar lee esta entrada directamente, sin respaldo del canon, y sin el rol la cifra quedaba sin sufijo. Las correcciones POR CANAL (cacChannels) no llevan este valor por defecto: su unidad la aporta el canon (el registro original), como decidió el lote 1. */
+            } else if (!out["cac"]) out["cac"] = { v: f.v, unit: (storedUnit && storedUnit !== "desconocida") ? storedUnit : "por cliente", kind: f.kind };
           }
         } else if (role && !out[role]) out[role] = { v: f.v, unit: storedUnit, kind: f.kind };
       });
@@ -12087,6 +12204,35 @@
         pts += add58b;
       });
       return Math.round(pts / total * 100);
+    }
+    /* v17.59 · F2 (lote 2): UN solo puntuador canónico de solidez de
+       módulo. Antes convivían tres: la fuerza de evidencia del bloque
+       del lienzo (blockEvidence.strength, calidad sobre un subconjunto
+       de preguntas, con «Por validar» sin huecos colapsando en 75/100)
+       para los 9 módulos del lienzo, moduleScoreAll (denominador =
+       todas las preguntas) para los otros 6 en el ranking, y
+       moduleScore (solo respondidas) en la auditoría de cierre. El
+       canónico es moduleScoreAll (denominador = TODAS las preguntas:
+       un componente a medias no es sólido) y lo usan el ranking, la
+       lista de los 15 componentes y la auditoría de cierre; la solidez
+       global del proyecto (avgScore) ya lo usaba, así que no cambia.
+       Un módulo abierto por diseño (tarea de cierre con vencimiento
+       futuro, sin completar: C13, el único componente con tarea) NO
+       tiene solidez medida: devuelve null, nunca 0 como si fuera el
+       más débil. Con el vencimiento ya pasado, o sin tarea asignada,
+       la solidez vuelve a ser la normal (0 mientras no se verifique). */
+    function moduleOpen59(id) {
+      if (id !== "M13" || !state) return false;
+      if (!taskAssigned() || taskComplete13()) return false;
+      var due = null;
+      try { due = parseTask13Due(state.task13 && state.task13.due); } catch (e) { due = null; }
+      if (!due) return false;
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      return due.getTime() >= today.getTime();
+    }
+    function moduleSolidity59(id) {
+      if (moduleOpen59(id)) return null;
+      return moduleScoreAll(id);
     }
     /* ---------- Avance secuencial obligatorio ----------
        Visualizar es libre: cualquier componente se puede abrir y consultar
@@ -14286,7 +14432,14 @@
        su sonda — para que una fecha dada para una parte no cubra la
        fecha que pide otra parte. Es la misma selección que
        combinedAnswerEvidence (sin sondas de grado), partida por paso. */
-    function structuredEvidenceFor55(mid, qi) {
+    /* v17.59 · F3 (lote 3): la evidencia estructurada de UNA pregunta es
+       SOLO su principal + sus repreguntas propias (sin la sonda del grado
+       declarado). Ninguna otra respuesta del proyecto entra aquí, así que
+       una fecha de otra pregunta nunca puede alimentar
+       dateCoveredStructured55 ni limpiar la marca de esta. Esta es la
+       guarda explícita: structuredEvidenceFor55 delega aquí, y es el
+       único productor de esa evidencia. */
+    function ownQuestionEvidence59(mid, qi) {
       var main = "";
       try { main = mainAnswerText(mid, qi) || ""; } catch (e) { main = ""; }
       var steps = [];
@@ -14297,6 +14450,88 @@
         });
       } catch (e) { steps = []; }
       return { main: main, steps: steps };
+    }
+    function structuredEvidenceFor55(mid, qi) {
+      return ownQuestionEvidence59(mid, qi);
+    }
+    /* v17.59 · F3 (lote 3): ¿el veredicto guardado de esta pregunta pide
+       todavía la fecha? La marca es el texto exacto de exigeGap. */
+    function dateMiss59(miss) {
+      return (miss || []).some(function (mm) { return /la fecha o el plazo que pide esta pregunta/.test(mm); });
+    }
+    /* v17.59 · F3 (lote 3): la procedencia registrada de la limpieza de
+       la marca de fecha de una pregunta (o null si nunca se limpió una
+       marca con rastro). */
+    function verdictProvenance59(mid, qi) {
+      try { var m = state && state.answerMeta && state.answerMeta[mid + ":" + qi]; return (m && m.verdictProvenance59) || null; } catch (e) { return null; }
+    }
+    /* v17.59 · F3 (lote 3): QUÉ texto concreto de la propia pregunta
+       satisface el criterio de fecha — el espejo exacto de
+       dateCoveredStructured55 (misma principal, mismas partes de fecha,
+       mismo respaldo por tokens de la exige), devuelto como lista de
+       coberturas {kind, probe, text} en vez de un booleano. Si el
+       criterio dice que la fecha está cubierta, esta función localiza el
+       texto que la cubre; si no lo localiza, devuelve [] (y eso es una
+       discrepancia a investigar, no una procedencia inventada). Sin
+       evidencia estructurada (el respaldo de assessEvidence), se busca
+       la primera frase con fecha propia en el texto combinado, que
+       también es solo de esta pregunta. */
+    function dateCoveringEvidence59(structured, q, combinedText) {
+      var covers = [];
+      if (structured) {
+        var main = structured.main || "";
+        if (hasDateInOwn(main, q)) return [{ kind: "main", probe: "", text: main }];
+        var parts = null;
+        try { parts = exigeParts(q); } catch (e) { parts = null; }
+        var dateParts = (parts || []).filter(function (p) { return /\b(fechas?|plazos?)\b/i.test(p); });
+        var steps = structured.steps || [];
+        if (dateParts.length) {
+          for (var i = 0; i < dateParts.length; i++) {
+            var hit = null;
+            for (var j = 0; j < steps.length; j++) {
+              if (hasDateInOwn(steps[j].answer, q) && probeSharesPartTokens55(steps[j].probe, dateParts[i])) { hit = steps[j]; break; }
+            }
+            if (!hit) return [];
+            covers.push({ kind: "step", probe: hit.probe || "", text: hit.answer });
+          }
+          return covers;
+        }
+        var exSegs59 = String((q && q.exige) || "").split(/;|,\s*y\s+/i);
+        var exToks59 = [];
+        exSegs59.forEach(function (sg59) { if (/\b(fechas?|plazos?)\b/i.test(sg59)) exToks59 = exToks59.concat(ws6Tokens(sg59)); });
+        if (!exToks59.length) exToks59 = ws6Tokens((q && q.exige) || "");
+        for (var k = 0; k < steps.length; k++) {
+          if (!hasDateInOwn(steps[k].answer, q)) continue;
+          var qt = ws6Tokens(steps[k].probe);
+          var shared = false;
+          for (var a = 0; a < exToks59.length && !shared; a++) {
+            for (var b = 0; b < qt.length && !shared; b++) {
+              if (exToks59[a] === qt[b]) shared = true;
+              else { var n = 0; while (n < exToks59[a].length && n < qt[b].length && exToks59[a][n] === qt[b][n]) n++; if (n >= 4) shared = true; }
+            }
+          }
+          if (shared) return [{ kind: "step", probe: steps[k].probe || "", text: steps[k].answer }];
+        }
+        return [];
+      }
+      var sents = [];
+      try { sents = splitSentencesSafe(String(combinedText || "")); } catch (e) { sents = []; }
+      for (var s59 = 0; s59 < sents.length; s59++) {
+        if (hasDateInOwn(sents[s59], q)) return [{ kind: "combined", probe: "", text: sents[s59] }];
+      }
+      return [];
+    }
+    /* v17.59 · F3 (lote 3): la frase que cita la auditoría es la que trae
+       la fecha, no el principio de la respuesta: un extracto de los
+       primeros 160 caracteres puede cortar antes de llegar a la fecha
+       que limpió la marca. */
+    function dateSentence59(text, q) {
+      var sents = [];
+      try { sents = splitSentencesSafe(String(text || "")); } catch (e) { sents = []; }
+      for (var i = 0; i < sents.length; i++) {
+        if (hasDateInOwn(sents[i], q)) return sents[i].trim();
+      }
+      return excerptOf(text || "", 160);
     }
     function probeSharesPartTokens55(probe, part) {
       var pt = ws6Tokens(part), qt = ws6Tokens(probe);
@@ -14454,12 +14689,53 @@
       }
       return false;
     }
+    /* v17.59 · F5 (lote 1): la fecha de un hito también se dice «al día N» / «a los N días» / «en N días», no solo con fecha de calendario: un hito fechado así es comprobable el día N. */
+    function hasMilestoneDate59(s) {
+      var t = String(s || "");
+      if (hasDateIn(t)) return true;
+      return /\b(al\s+)?d[ií]a\s+\d{1,3}\b/i.test(t) || /\ba\s+los\s+\d+\s+d[ií]as?\b/i.test(t) || /\b(en|dentro de)\s+\d+\s+d[ií]as?\b/i.test(t);
+    }
+    /* v17.59 · F5 (lote 1): un conteo es número + sustantivo plural en posición de conteo. El sustantivo lo pone el dueño (vecinos, huéspedes, paquetes…): ninguna lista cerrada. Las unidades de tiempo y de dinero no son sujetos contados. */
+    /* v17.59 · F5 (lote 4): un fragmento trae SU PROPIO sujeto cuando empieza con un determinante + sustantivo («el taller…», «mi estudio…», «un club…»): nombra otra cosa que el hito anterior, no continúa su frase. Se usa en la agrupación de la rama (p): con sujeto propio, el fragmento es un hito autónomo aunque empiece con una palabra de continuación («y el taller andando»). */
+    function hasMilestoneSubject59(s) {
+      var t = String(s || "");
+      return /^\s*(?:y|que|con|por|en|o|pero|como|para|sin|al|del)?\s*(el|la|los|las|un|una|unos|unas|mi|mis|tu|tus|su|sus|nuestro|nuestra|nuestros|nuestras|este|esta|estos|estas|ese|esa|esos|esas|aquel|aquella|aquellos|aquellas)\s+[a-záéíóúñ]+\b/i.test(t);
+    }
+    function hasMilestoneCount59(s) {
+      var t = String(s || "");
+      var re = /\b\d[\d.,]*\s+([a-záéíóúñ]+)\b/gi, m;
+      var TIME59 = { "dias": 1, "días": 1, "semanas": 1, "meses": 1, "anos": 1, "años": 1, "horas": 1, "minutos": 1, "veces": 1, "pesos": 1 };
+      while ((m = re.exec(t)) !== null) {
+        var noun = String(m[1] || "").toLowerCase();
+        if (TIME59[noun]) continue;
+        if (/s$/.test(noun) && noun.length >= 4) return true;
+      }
+      return false;
+    }
     /* v17.58 · F8 (familia 2): una prueba observable se dice con cualquier palabra: pago, reserva, nombre, anticipo, fecha, registro, medición, agenda o cifra — no solo con «prueba / observable / cumplimiento». */
     function hasObservableProof58(seg) {
       var s = String(seg || "");
       if (/\$\s*\d/.test(s)) return true;
+      /* v17.59 · F5 (lote 1): un conteo fechado ES observable sin $: número + sustantivo contable + fecha en el mismo hito, con el sustantivo que el dueño use (vecinos, huéspedes, paquetes, alumnos…). */
+      if (hasMilestoneCount59(s) && hasMilestoneDate59(s)) return true;
       if (/\b\d+\s*(clientes?|ventas?|sesiones|clubes|pedidos?|reservas?|pagos?)\b/i.test(s)) return true;
-      return /\b(pag[oa]|pagan|pagaron|reserv[a-záéíóúñ]*|nombre|anticipo|fecha|registro|registr[a-záéíóúñ]*|medici[oó]n|med[ií]|cont[ée]|compruebo|comprueba|piden|pide|firma|contrato|factur[a-záéíóúñ]*|vend[ií]|agenda|cuaderno|celular)\b/i.test(s);
+      /* v17.59 · F5 (lote 1): un estado concreto fechado también se comprueba con sí o no («al día 60, el taller andando»): la fecha fija el cuándo y el estado, el qué. Sin fecha, un estado suelto no es prueba. */
+      if (hasMilestoneDate59(s) && /\b(andando|abierto|abierta|funcionando|listo|lista|terminado|terminada|en marcha|operando|activo|activa|instalado|instalada|publicado|publicada|entregado|entregada|vendido|vendida|firmado|firmada)\b/i.test(s)) return true;
+      return hasProofWord58(s);
+    }
+    /* v17.59 · F5 (lote 4): las palabras que nombran una prueba observable (un pago, una reserva, un nombre, un anticipo, un registro…): extraídas de hasObservableProof58 para que la rama (p) pueda distinguir una prueba dura de un estado fechado (ver milestoneHasProof59). Sin cambio de conducta: hasObservableProof58 las sigue usando tal cual. */
+    function hasProofWord58(s) {
+      return /\b(pag[oa]|pagan|pagaron|reserv[a-záéíóúñ]*|nombre|anticipo|fecha|registro|registr[a-záéíóúñ]*|medici[oó]n|med[ií]|cont[ée]|compruebo|comprueba|piden|pide|firma|contrato|factur[a-záéíóúñ]*|vend[ií]|agenda|cuaderno|celular)\b/i.test(String(s || ""));
+    }
+    /* v17.59 · F5 (lote 4): la prueba de UN hito en la rama (p) («cada uno con su prueba observable»): un conteo, una cifra en $ o una palabra de prueba. Una fecha + un estado («al día 60, el taller andando») dice CUÁNDO y QUÉ, pero no trae ninguna prueba observable: la fecha no es la prueba, y el estado es lo que habría que comprobar, no con qué se comprueba. Por eso un hito así no limpia la marca en la rama (p) — la app pide la cadena, que es donde llega la prueba — aunque hasObservableProof58 siga aceptando el estado fechado como prueba en general (un estado fechado sí se comprueba con sí o no fuera de la rama). */
+    function milestoneHasProof59(s) {
+      var t = String(s || "");
+      if (!hasObservableProof58(t)) return false;
+      if (/\$\s*\d/.test(t)) return true;
+      if (hasMilestoneCount59(t) && hasMilestoneDate59(t)) return true;
+      if (/\b\d+\s*(clientes?|ventas?|sesiones|clubes|pedidos?|reservas?|pagos?)\b/i.test(t)) return true;
+      if (hasProofWord58(t)) return true;
+      return false;
     }
     function exigePartCovered(part, answer) {
       var a = String(answer || "");
@@ -14565,8 +14841,18 @@
             if (need58p === "prueba") return hasObservableProof58(a);
             return /\d/.test(a);
           }
-          for (var sg58p = 0; sg58p < segs58p.length; sg58p++) {
-            var ok58p = need58p === "fecha" ? hasDateIn(segs58p[sg58p]) : need58p === "prueba" ? hasObservableProof58(segs58p[sg58p]) : /\d/.test(segs58p[sg58p]);
+          /* v17.59 · F5 (lote 1): los fragmentos se agrupan en hitos antes de exigir la prueba a cada uno: un fragmento sin fecha, sin conteo, sin $ y sin palabra de prueba, que además empieza como continuación (y/que/con/por/en/o/pero/como/para/sin), no es un hito autónomo: es la cola del hito anterior y se evalúa junto a él. Un fragmento con sujeto y estado propios («el taller andando») sí es un hito autónomo y debe traer su propia prueba. */
+          var milestones59 = [];
+          segs58p.forEach(function (sg59) {
+            /* v17.59 · F5 (lote 4): una cola solo es cola si no trae fecha propia ni sujeto propio: un fragmento con su propio sujeto («y el taller andando») es un hito autónomo y debe traer su propia prueba, aunque empiece con una palabra de continuación («y», «con»…). */
+            var anchor59 = hasMilestoneDate59(sg59) || hasMilestoneCount59(sg59) || /\$\s*\d/.test(sg59) || hasObservableProof58(sg59) || hasMilestoneSubject59(sg59);
+            var continuation59 = !anchor59 && /^\s*(y|que|con|por|en|o|pero|como|para|sin|al|del)\b/i.test(sg59);
+            if (milestones59.length && continuation59) milestones59[milestones59.length - 1] += "; " + sg59;
+            else milestones59.push(sg59);
+          });
+          for (var sg58p = 0; sg58p < milestones59.length; sg58p++) {
+            /* v17.59 · F5 (lote 4): en la rama (p) la prueba de cada hito es milestoneHasProof59, no hasObservableProof58: un estado fechado («al día 60, el taller andando») no es la prueba del hito (ver milestoneHasProof59). Sin esto, la principal sola limpiaba la marca y la cadena del tercer hito nunca se pedía (regresión del lote 1: F8/FAM2b de repro35). */
+            var ok58p = need58p === "fecha" ? hasDateIn(milestones59[sg58p]) : need58p === "prueba" ? milestoneHasProof59(milestones59[sg58p]) : /\d/.test(milestones59[sg58p]);
             if (!ok58p) return false;
           }
           return true;
@@ -15108,13 +15394,27 @@
         try { if (incomeGapCheck()) coh += "Hay un descuadre de ingresos sin resolver: revisa cuál total vale antes de darlo por cerrado. "; } catch (e) {}
       }
       /* 3 · Solidez. */
-      var sc = 0;
-      try { sc = moduleScore(m.id); } catch (e) {}
-      var sol = "<strong>3 · Solidez.</strong> Este componente está en " + sc + " / 100 (" + solidityLabel(sc, answeredCount(m.id) > 0) + "). ";
+      /* v17.59 · F2 (lote 2): la solidez de la auditoría es la canónica (moduleSolidity59), la misma del ranking y de la lista de componentes — antes era moduleScore (solo respondidas) y discrepaba. Un módulo abierto por diseño no tiene número: se dice que está abierto y cuándo vence su tarea. */
+      var sc = null;
+      try { sc = moduleSolidity59(m.id); } catch (e) {}
+      var sol = sc == null ? "<strong>3 · Solidez.</strong> Este componente está abierto: la tarea de cierre vence el " + esc(fmtTask13Due(state.task13 && state.task13.due)) + "; todavía no tiene una solidez medida. " : "<strong>3 · Solidez.</strong> Este componente está en " + sc + " / 100 (" + solidityLabel(sc, answeredCount(m.id) > 0) + "). ";
       var body = "";
       if (hasGaps) body = (isM13 ? "Antes de la tarea final, este es el registro honesto de lo que quedó como afirmación y todavía no como evidencia en tus respuestas:" : "El componente está completo y nada de esto bloquea tu avance: es el registro honesto de lo que quedó como afirmación y todavía no como evidencia. Cuando consigas esos datos, vuelve y amplía tus respuestas desde el Resumen.") + gaps.join("");
       else if (hasNoFound) body = (isM13 ? "Antes de la tarea final, este es el registro honesto: estas respuestas quedaron como afirmación, sin una cifra, una fecha o un caso concreto que las respalde — Pregunta " : "El componente está completo y nada de esto bloquea tu avance: estas respuestas quedaron como afirmación, sin una cifra, una fecha o un caso concreto que las respalde — Pregunta ") + noFoundQs.join(", Pregunta ") + ". Cuando consigas esos datos, vuelve y amplía tus respuestas desde el Resumen.";
       else body = "Todas las respuestas de este componente traen evidencia concreta — números, ejemplos o casos —. Nada quedó como afirmación suelta.";
+      /* v17.59 · F3 (lote 3): la auditoría muestra la procedencia de cada marca de fecha ya limpiada en este componente: qué texto propio la cubrió (la respuesta principal, la respuesta a una repregunta o la edición de esa pregunta). Una marca limpiada sin procedencia registrada no se cita: es la señal de que algo se limpió sin rastro, y no se inventa una cita para taparlo. */
+      try {
+        var prov59 = "";
+        m.questions.forEach(function (q, qi) {
+          var pv = null;
+          try { pv = state.answerMeta && state.answerMeta[m.id + ":" + qi] && state.answerMeta[m.id + ":" + qi].verdictProvenance59; } catch (e) { pv = null; }
+          if (!pv || !pv.date || !pv.date.covers || !pv.date.covers.length) return;
+          var c0 = pv.date.covers[0];
+          var src59 = c0.kind === "step" ? "tu respuesta a «" + excerptOf(c0.probe || "", 80) + "»" : "tu respuesta";
+          prov59 += "<br>· <strong>Pregunta " + (qi + 1) + ":</strong> la fecha que pedía esta pregunta la diste en " + src59 + ": «" + esc(dateSentence59(c0.text || "", q)) + "».";
+        });
+        if (prov59) body += "<br><strong>Fechas que ya diste en tus propias respuestas:</strong>" + prov59;
+      } catch (e) {}
       return "<strong>Revisión de cierre · Auditar.</strong><br>" + integ + "<br>" + coh + "<br>" + sol + body;
     }
     /* Retar sin cifras (punto 17): cuestiona el primer supuesto no
@@ -16147,7 +16447,7 @@
           if (/meta|factur/i.test(clause) && (!/[:;.!?]/.test(t.slice(0, f.i)) || /meta|facturar/i.test(clause)) && (!bestM || f.v > bestM.v)) bestM = f;
           return;
         }
-        if (f.unit === "por venta" || clausePerUnit) return;
+        if (isPerUnit59(f.unit) || clausePerUnit) return;
         if (/meta|factur|12 meses|doce meses/i.test(clause) && (!best || f.v > best.v)) best = f;
       });
       if (!best) {
@@ -16156,7 +16456,7 @@
           try { clause2 = figureClause(t, f.i, f.len || 0); } catch (e) { clause2 = ""; }
           var isMonthly2 = false;
           try { isMonthly2 = monthlyAttachedToFigure(t, f, figs, k2); } catch (e) { isMonthly2 = !!(f.monthly || f.unit === "mensual"); }
-          if (isMonthly2 || f.unit === "mensual" || f.unit === "por venta") return;
+          if (isMonthly2 || f.unit === "mensual" || isPerUnit59(f.unit)) return;
           if (/\bpor\s+(cocada|caf[eé]|venta|plato|almuerzo|noche|habitaci[oó]n|unidad|pieza|producto|servicio|cliente|persona|clase|sesi[oó]n|consulta|pedido|reserva|hora|d[ií]a|semana|prenda|limpieza)\b/i.test(clause2)) return;
           if (!best || f.v > best.v) best = f;
         });
@@ -16977,6 +17277,35 @@
       var ws6Covered58 = !!(prevVerdict && (prevVerdict.miss || []).length && (a.miss || []).length < (prevVerdict.miss || []).length);
       if (!isEdit && prevVerdict && verdictRank(a.label, a.miss) < verdictRank(prevVerdict.label, prevVerdict.miss) && !(ws6CaseMissBefore && ws6CaseNow) && !ws6Covered58) {
         a = { label: prevVerdict.label, miss: (prevVerdict.miss || []).slice() };
+      }
+      /* v17.59 · F3 (lote 3): procedencia de la limpieza de la marca de
+         fecha. Cuando el veredicto que se guarda deja de pedir la fecha
+         que pedía el congelado, queda registrado QUÉ texto propio la
+         cubrió (principal, repregunta o edición de ESTA pregunta):
+         una limpieza sin rastro es indistinguible de un error, y este
+         fallo es la prueba. Si la marca ya estaba limpia, la
+         procedencia se refresca con el texto vigente (una edición
+         puede haber reescrito la frase que la cubría); y una edición
+         deliberada también deja rastro aunque la marca ya estuviera
+         limpia desde antes de v17.59 (sin esto, una limpieza vieja
+         nunca podría citarse). Si la marca
+         reaparece (la edición quitó la fecha), la procedencia vieja
+         se borra: no puede citar un texto que ya no cubre nada. Si
+         el criterio se satisface sin un texto localizable (la fecha
+         quedó dispensada, no dada), no se inventa procedencia. La
+         guarda de no-degradación ya decidió `a` arriba, así que la
+         comparación es contra el veredicto final que se guarda. */
+      var needsDate59 = false;
+      try { var n59 = exigeNeeds(meta.verdictQ); needsDate59 = !!(n59 && n59.date); } catch (e) { needsDate59 = false; }
+      var prevDateMiss59 = dateMiss59(prevVerdict && prevVerdict.miss);
+      var newDateMiss59 = dateMiss59(a.miss);
+      if (needsDate59 && !newDateMiss59 && (prevDateMiss59 || meta.verdictProvenance59 || isEdit)) {
+        var covers59 = [];
+        try { covers59 = dateCoveringEvidence59(st55b, meta.verdictQ, text) || []; } catch (e59) { covers59 = []; }
+        if (covers59.length) meta.verdictProvenance59 = { date: { at: new Date().toISOString(), covers: covers59 } };
+        else delete meta.verdictProvenance59;
+      } else if (newDateMiss59) {
+        delete meta.verdictProvenance59;
       }
       meta.verdict = { label: a.label, miss: a.miss, found: found };
       state.answerMeta[key] = meta;
@@ -18620,6 +18949,24 @@
       });
       return out;
     }
+    /* v17.59 · F6 (lote 3): una palabra del sector NUNCA es una palabra de producto. Las raíces comparan singular y plural («profesional» es palabra del sector «Servicios profesionales»; «clase» lo es de «clases»): una palabra del sector colada como producto arma una consulta degenerada y la puerta de relevancia no la puede contar nunca. */
+    function wordStems59(w) {
+      var s = String(w || "").toLowerCase();
+      var out = [s];
+      if (s.length > 3 && /s$/.test(s)) out.push(s.slice(0, -1));
+      if (s.length > 4 && /es$/.test(s)) out.push(s.slice(0, -2));
+      return out;
+    }
+    function isSectorWord59(w) {
+      var sector = ((state && state.project && state.project.sector) || "").toLowerCase().trim();
+      if (!sector || !w) return false;
+      var myStems = wordStems59(w);
+      return sector.split(/\s+/).some(function (x) {
+        if (x.length < 3) return false;
+        var xs = wordStems59(x);
+        return myStems.some(function (a) { return xs.indexOf(a) >= 0; });
+      });
+    }
     function productKeywords(maxWords) {
       var phrase = productPhrase();
       var founder = founderTokens();
@@ -18627,6 +18974,7 @@
       function addWord(w) {
         if (!w || w.length < 3 || RESEARCH_STOP[w] || NARRATIVE_STOP[w] || seen[w]) return;
         if (founder.indexOf(w) >= 0) return; /* nunca el nombre del fundador */
+        if (isSectorWord59(w)) return; /* v17.59 · F6 (lote 3): una palabra del sector nunca es palabra de producto, venga de la frase o del respaldo */
         seen[w] = 1;
         if (out.length < (maxWords || 5)) out.push(w);
       }
@@ -18649,31 +18997,36 @@
          dueño dijo que vende — lavandería, ecológica, domicilio,
          bolsa), nunca del nombre del negocio: las palabras de marca
          («burbujas», «verdes») no nombran el producto y Serper no
-         devuelve nada para una marca ficticia. Si ni eso nombra un
-         producto, vale el sector declarado — nunca el nombre. La
-         puerta de relevancia (producto Y sector) no se toca. */
+         devuelve nada para una marca ficticia.
+         v17.59 · F6 (lote 3): si ni eso nombra un producto, NO se cae
+         al sector declarado: caer al sector armaba una consulta
+         degenerada cuya única «palabra de producto» era del sector, y
+         la puerta de relevancia no la podía pasar nunca. Se devuelve
+         vacío y buildResearchQuery dice que no hay consulta, con
+         honestidad, en vez de buscar con el sector duplicado. */
       var fb = productFallback();
       if (fb) {
         fb.split(/,\s*/).forEach(function (w) { addWord(w); });
         if (out.length) return out;
       }
-      var sector = (state && state.project && state.project.sector) || "";
-      addText(sector, 3);
       return out;
     }
     /* La consulta se arma con LO QUE SE VENDE (frase de producto o
        palabras de producto de C0 Q0, nunca la historia de origen) y el
        sector. «Precio Colombia» solo se agrega cuando el precio sigue
        pendiente (propio o alternativa sin declarar): si el precio ya
-       está, la búsqueda es de mercado, no de precio. Si no hay
-       producto ni sector, no se inventa: devuelve null. */
+       está, la búsqueda es de mercado, no de precio. Sin palabras
+       de producto no hay consulta que armar — tampoco de solo sector:
+       devuelve null. */
     function buildResearchQuery() {
       if (!state) return null;
       /* v17.58 · F10: reintento con la consulta reformulada (ver runExternalResearch): la consulta con el año se sirve aquí, una sola vez por consulta. */
       if (typeof ui !== "undefined" && ui && ui.researchRetryQuery58) return ui.researchRetryQuery58;
       var parts = [];
       var kw = productKeywords(5);
-      if (kw.length) parts.push(kw.join(" "));
+      /* v17.59 · F6 (lote 3): sin palabras de producto no hay consulta: una consulta de solo sector es degenerada — su única «palabra de producto» sería del sector y la puerta de relevancia no la puede pasar nunca. Se devuelve null y runExternalResearch lo dice con honestidad (puerta «no-product» / «no-keywords»), sin gastar cupo. */
+      if (!kw.length) return null;
+      parts.push(kw.join(" "));
       var sector = (state.project && state.project.sector) || "";
       if (sector.trim()) parts.push(sector.trim());
       if (!parts.length) return null;
@@ -18756,16 +19109,15 @@
         return false;
       }
       var sector = ((state.project && state.project.sector) || "").toLowerCase().trim();
-      var sectorSet = {};
-      if (sector) sector.split(/\s+/).forEach(function (w) { if (w.length >= 3) sectorSet[w] = 1; });
       /* v17.30 (WS3) · Una palabra de sector no cuenta dos veces: en el
          respaldo sin frase de producto, productKeywords trae también
          palabras del sector, y la misma palabra sumaba como producto
          Y como sector. El acierto de producto es solo de palabras que
-         no son del sector. */
+         no son del sector.
+         v17.59 · F6 (lote 3): la exclusión es por raíz (singular/plural), no solo por igualdad exacta — productKeywords ya no devuelve palabras del sector, y esta exclusión es la segunda guarda para que ninguna se cuele como acierto de producto. */
       productKeywords(5).forEach(function (w) {
         if (founder.indexOf(w) >= 0) return;
-        if (sectorSet[w]) return;
+        if (isSectorWord59(w)) return;
         if (wordHit(w)) { score += 3; hits.push(w); productHits++; }
       });
       if (sector) {
@@ -18778,8 +19130,12 @@
       if (/\b(colombia|colombian[oa])\b/.test(txt)) { colombiaHit = true; }
       return { score: score, hits: hits, productHits: productHits, sectorHits: sectorHits, colombiaHit: colombiaHit };
     }
-    function filterResearchResults(results) {
+    function filterResearchResults(results, sectorOnly59) {
       var seen = {}, scored = [];
+      /* v17.59 · F6 (lote 3): la puerta de relevancia nunca es insatisfacible por construcción. Con palabras de producto (que ya no son del sector) la puerta es producto Y sector, como antes. Sin palabras de producto —o si todas son del sector— la puerta cae a relevancia solo por sector: descartar todo en silencio no es un resultado. El reintento de runExternalResearch pasa sectorOnly59 cuando reformula sin palabras de producto. */
+      var prodWords59 = [];
+      try { prodWords59 = (productKeywords(5) || []).filter(function (w) { return !isSectorWord59(w); }); } catch (e) { prodWords59 = []; }
+      var sectorOnlyGate59 = !!sectorOnly59 || prodWords59.length === 0;
       (results || []).forEach(function (r) {
         if (!r || !r.title || !r.link) return;
         if (seen[r.link]) return;
@@ -18791,7 +19147,7 @@
            producto+Colombia se completaba con la palabra que la
            propia consulta inyecta. Sin acierto de producto no hay
            referencia de mercado, por muchos puntos que sume. */
-        var relevant = sc.productHits >= 1 && sc.sectorHits >= 1;
+        var relevant = sectorOnlyGate59 ? sc.sectorHits >= 1 : (sc.productHits >= 1 && sc.sectorHits >= 1);
         if (!relevant) return;
         scored.push({ r: { title: String(r.title), link: String(r.link), snippet: String(r.snippet || ""), date: r.date || "", hasPrice: researchHasPrice(r) }, score: sc.score, year: researchYear(r) });
       });
@@ -19387,7 +19743,8 @@
       if (unit === "por huésped") return " por huésped";
       if (unit === "por habitación") return " por habitación";
       if (unit === "total") return " en total";
-      if (unit === "por venta") return " por venta";
+      /* v17.59 · F1 (lote 1): cualquier unidad «por <sustantivo>» se escribe tal cual (por docena, por clase…); sin unidad no se inventa ninguna. */
+      if (/^por [a-záéíóúñ]+$/.test(unit)) return " " + unit;
       return "";
     }
     function correctedFigure(role) {
@@ -19939,11 +20296,18 @@
       if (!q) {
         /* v17.29 (WS3) - Puerta 1: sin palabras de producto no hay
            consulta que hacer - se dice QUE falto, en el hilo y no solo
-           en un aviso, para que no parezca un fallo de la busqueda. */
-        ui.researchGate = "no-keywords";
+           en un aviso, para que no parezca un fallo de la busqueda.
+           v17.59 · F6 (lote 3): Investigar antes de que la respuesta
+           de producto quede en el estado se niega con honestidad en
+           vez de buscar con una consulta degenerada de solo sector.
+           La puerta distingue los dos casos: con sector conocido
+           falta solo el producto («no-product»); sin sector, faltan
+           los dos («no-keywords»). */
+        var sectorKnown59 = !!((state.project && state.project.sector) || "").trim();
+        ui.researchGate = sectorKnown59 ? "no-product" : "no-keywords";
         ui.researchError = true;
         renderChat(); renderSidebar();
-        toastOwned("Todav\u00eda no me contaste qu\u00e9 vendes ni tu sector: resp\u00f3ndeme eso primero y yo busco despu\u00e9s.", "research");
+        toastOwned(sectorKnown59 ? "Todav\u00eda no me contaste qu\u00e9 vendes: resp\u00f3ndeme qu\u00e9 vendes y yo busco despu\u00e9s." : "Todav\u00eda no me contaste qu\u00e9 vendes ni tu sector: resp\u00f3ndeme eso primero y yo busco despu\u00e9s.", "research");
         return;
       }
       var last = done.length ? done[done.length - 1] : null;
@@ -19976,19 +20340,38 @@
         if (!res || !res.ok) throw new Error("http " + (res && res.status));
         return res.json();
       }).then(function (data) {
+        /* v17.59 · F6 (lote 3): este lote es el reintento de una búsqueda que el filtro vació (reformulada sin palabras de producto): su puerta es solo por sector. La marca se lee y se limpia aquí, antes de filtrar. */
+        var retrySectorOnly59 = !!(ui && ui.researchRetrySectorOnly59);
+        if (ui) ui.researchRetrySectorOnly59 = false;
         var raw = (data && Array.isArray(data.results)) ? data.results.filter(function (r) { return r && r.title && r.link; }) : [];
-        var results = filterResearchResults(raw);
+        var results = filterResearchResults(raw, retrySectorOnly59);
         /* v17.58 · F10: sin ninguna fecha visible, reintentar una vez con la consulta reformulada (con el año) antes de darla por buena: si el proveedor sigue sin dar fechas, se dice explícitamente y no se presentan como «mercado de hoy». */
         var allUndated58 = results.length > 0 && results.every(function (r) { return researchYear(r) == null; });
+        /* v17.59 · F6 (lote 3): el reintento F10 también cubre el vaciado total por filtro (llegaron resultados pero ninguno pasó la puerta): sin reintento, la búsqueda se daba por inútil sin gastar cupo aunque el proveedor sí trajera lote. La reformulación NO repite las palabras que vaciaron el lote: las quita y busca solo por sector, con puerta solo por sector. Sin sector no hay reformulación que ampliar: cae al camino honesto de «sin resultados» de abajo. */
+        var emptyByFilter59 = results.length === 0 && raw.length > 0;
         var baseQ58 = String(q || "").replace(/\s+2026$/, "");
-        if (allUndated58 && !(ui && ui.researchRetried58 && ui.researchRetried58[baseQ58])) {
+        if ((allUndated58 || emptyByFilter59) && !(ui && ui.researchRetried58 && ui.researchRetried58[baseQ58])) {
           if (!ui) ui = {};
           if (!ui.researchRetried58) ui.researchRetried58 = {};
           ui.researchRetried58[baseQ58] = true;
-          ui.researchRetryQuery58 = q + " 2026";
-          try { runExternalResearch(); } catch (e58r) {}
-          ui.researchRetryQuery58 = null;
-          return;
+          if (emptyByFilter59) {
+            var sector59 = ((state.project && state.project.sector) || "").trim();
+            if (sector59) {
+              var pricePending59 = (ownPrice() == null) || (alternativePrice() == null);
+              ui.researchRetryQuery58 = sector59 + " " + (pricePending59 ? "precio Colombia" : "mercado Colombia");
+              /* La reformulación también queda marcada como ya reintentada: si el segundo lote se vacía, su baseQ58 es esta misma consulta y no vuelve a reintentar (un solo reintento por búsqueda, como el de fecha). */
+              ui.researchRetried58[ui.researchRetryQuery58] = true;
+              ui.researchRetrySectorOnly59 = true;
+              try { runExternalResearch(); } catch (e58r) {}
+              ui.researchRetryQuery58 = null;
+              return;
+            }
+          } else {
+            ui.researchRetryQuery58 = q + " 2026";
+            try { runExternalResearch(); } catch (e58r) {}
+            ui.researchRetryQuery58 = null;
+            return;
+          }
         }
         if (!results.length) {
           /* Llegaron resultados, pero ninguno habla de lo que vendes ni
@@ -20034,6 +20417,7 @@
         var allUndated = results.length > 0 && results.every(function (r) { return researchYear(r) == null; });
         if (researchNoticeCurrent()) toastOwned(allUndated ? "Ya miré hacia afuera: traje " + results.length + " referencia(s) sin fecha visible: te las dejo como contexto, no como el mercado de hoy. Te las muestro aquí mismo, en esta conversación." : "Ya miré hacia afuera: traje " + results.length + " referencia(s) con su fuente. Te las muestro aquí mismo, en esta conversación.", "research");
       }).catch(function () {
+        if (ui) ui.researchRetrySectorOnly59 = false; /* v17.59 · F6 (lote 3): el reintento fallido no deja la puerta solo-por-sector armada para la siguiente búsqueda. */
         if (timer) clearTimeout(timer);
         /* v17.20 · El fallo no es silencioso: además del aviso, queda
            una burbuja honesta en el hilo. No gasta cupo.
@@ -20624,8 +21008,8 @@
             if (rec.corrected.ltv) bits.push("valor de vida $" + rec.corrected.ltv.v.toLocaleString("es-CO") + " en total");
             if (rec.corrected.ingresoTotal) bits.push("total mensual $" + rec.corrected.ingresoTotal.v.toLocaleString("es-CO") + " al mes");
             if (rec.corrected.margenCliente) bits.push("margen por cliente $" + rec.corrected.margenCliente.v.toLocaleString("es-CO") + correctedUnitSuffix(rec.corrected.margenCliente.unit));
-            if (rec.corrected.cac) bits.push("costo de adquirir un cliente $" + rec.corrected.cac.v.toLocaleString("es-CO"));
-            if (rec.corrected.cacChannels) Object.keys(rec.corrected.cacChannels).forEach(function (ch) { var cc = rec.corrected.cacChannels[ch]; bits.push("en " + ch.charAt(0).toUpperCase() + ch.slice(1) + " $" + cc.v.toLocaleString("es-CO") + " por cliente"); });
+            if (rec.corrected.cac) bits.push("costo de adquirir un cliente $" + rec.corrected.cac.v.toLocaleString("es-CO") + cacUnitSuffix59(rec.corrected.cac.unit));
+            if (rec.corrected.cacChannels) Object.keys(rec.corrected.cacChannels).forEach(function (ch) { var cc = rec.corrected.cacChannels[ch]; bits.push("en " + ch.charAt(0).toUpperCase() + ch.slice(1) + " $" + cc.v.toLocaleString("es-CO") + cacUnitSuffix59(cc.unit)); });
             if (bits.length) corrTxt = "<br>Con esto, las cifras quedan así: " + esc(bits.join(" · ")) + ".";
           }
           /* v17.29 (WS4) · La aclaración sin rol no cambió ninguna cifra:
@@ -20910,6 +21294,7 @@
         ui.researchNoticeFor = "";
         if (!noticeStale) {
         var gateTxt = gate === "no-keywords" ? "<strong>Todav\u00eda no s\u00e9 qu\u00e9 vendes.</strong> Sin tus palabras de producto ni tu sector no puedo armar la consulta de mercado: resp\u00f3ndeme qu\u00e9 vendes y yo busco despu\u00e9s. No gast\u00e9 tu cupo de b\u00fasquedas."
+          : gate === "no-product" ? "<strong>Todav\u00eda no me contaste qu\u00e9 vendes.</strong> Ya s\u00e9 tu sector, pero sin tus palabras de producto no puedo armar la consulta de mercado: resp\u00f3ndeme qu\u00e9 vendes y yo busco despu\u00e9s. No gast\u00e9 tu cupo de b\u00fasquedas."
           : gate === "no-results" ? "<strong>Busqu\u00e9 y no lleg\u00f3 ninguna referencia.</strong> El buscador no devolvi\u00f3 resultados para esta consulta: no es que no hubiera nada de tu tema, es que no lleg\u00f3 nada. Puedes volver a tocar \u00abInvestigar\u00bb cuando quieras: no gast\u00e9 tu cupo de b\u00fasquedas."
           : gate === "irrelevant" ? "<strong>Busqu\u00e9, pero nada de lo que trajo habla de lo que vendes.</strong> Las referencias que llegaron eran de otro tema, as\u00ed que no las guardo como contexto de tu mercado: guardarlas ser\u00eda disfrazarlas. Si me cuentas mejor qu\u00e9 vendes, yo vuelvo a buscar con eso."
           : "<strong>No pude traer datos del mercado esta vez.</strong> Intent\u00e9 buscar referencias con su fuente y no lleg\u00f3 nada: puede ser la conexi\u00f3n o el servicio. Sigo con lo que t\u00fa me contaste, sin inventar nada. Puedes volver a tocar \u00abInvestigar\u00bb cuando quieras: un fallo no gasta tu cupo de b\u00fasquedas.";
@@ -22681,8 +23066,8 @@
          costo o un neto mensual (o por cliente) no es «cada venta te
          cuesta…». Solo valen la unidad por venta y la desconocida de
          la extracción. */
-      if (cf.costo && (cf.costo.unit === "por venta" || cf.costo.unit === "desconocida")) f.cost = cf.costo.v;
-      if (cf.neto && (cf.neto.unit === "por venta" || cf.neto.unit === "desconocida")) f.neto = cf.neto.v;
+      if (cf.costo && (isPerUnit59(cf.costo.unit) || cf.costo.unit === "desconocida")) f.cost = cf.costo.v;
+      if (cf.neto && (isPerUnit59(cf.neto.unit) || cf.neto.unit === "desconocida")) f.neto = cf.neto.v;
       if (f.price != null) f.priceSrc = findFigureSource(f.price, "propio", [["M6", 1], ["M0", 5]]);
       /* v17.35 (WS1) · F4: un costo sumado de sus componentes se cita
          de C10 Q1, donde viven los componentes: aunque otra respuesta
@@ -23265,8 +23650,8 @@
         var margin = marginFrom(f.price, f.cost, f.neto);
         if (worstCac && margin != null && worstCac.v > margin) {
           leadKind = "cac";
-          lead = "cada venta te deja $" + margin.toLocaleString("es-CO") + " (cobras $" + f.price.toLocaleString("es-CO") + srcOf(f.priceSrc) + " y te cuesta $" + f.cost.toLocaleString("es-CO") + srcOf(f.costSrc) + "), pero adquirir un cliente te cuesta $" + worstCac.v.toLocaleString("es-CO") + " por cliente" + (worstCac.src ? " (según tu respuesta en " + codeOf(String(worstCac.src).split(":")[0]) + " Q" + (parseInt(String(worstCac.src).split(":")[1], 10) + 1) + ")" : "");
-          if (maxCac58 && maxCac58.v !== worstCac.v && maxCac58.v > margin) lead += "; el canal más caro es " + (maxCac58.channel || "otro canal") + ", con $" + maxCac58.v.toLocaleString("es-CO") + " por cliente";
+          lead = "cada venta te deja $" + margin.toLocaleString("es-CO") + " (cobras $" + f.price.toLocaleString("es-CO") + srcOf(f.priceSrc) + " y te cuesta $" + f.cost.toLocaleString("es-CO") + srcOf(f.costSrc) + "), pero adquirir un cliente te cuesta $" + worstCac.v.toLocaleString("es-CO") + cacUnitSuffix59(worstCac.unit) + (worstCac.src ? " (según tu respuesta en " + codeOf(String(worstCac.src).split(":")[0]) + " Q" + (parseInt(String(worstCac.src).split(":")[1], 10) + 1) + ")" : "");
+          if (maxCac58 && maxCac58.v !== worstCac.v && maxCac58.v > margin) lead += "; el canal más caro es " + (maxCac58.channel || "otro canal") + ", con $" + maxCac58.v.toLocaleString("es-CO") + cacUnitSuffix59(maxCac58.unit);
         }
       }
       /* 4. Sin un dato que grite, el reto es la facturación o el precio. */
@@ -23796,13 +24181,15 @@
         if (roles[i] === "cacChannels") {
           var chs = Object.keys(c || {});
           for (var j = 0; j < chs.length; j++) {
-            if (allowed === null || allowed.indexOf(c[chs[j]].unit) >= 0) return true;
+            if (allowed === null || allowed.indexOf(c[chs[j]].unit) >= 0 || (isPerUnit59(c[chs[j]].unit) && allowed && (allowed.indexOf("por venta") >= 0 || allowed.indexOf("por cliente") >= 0))) return true;
           }
           continue;
         }
         if (!c || typeof c.v !== "number") continue;
         if (allowed === null) return true;
         if (allowed.indexOf(c.unit) >= 0) return true;
+        /* v17.59 · F1 (lote 1): una corrección con unidad por pieza (por docena, por clase…) pertenece a la familia que espera «por venta» o «por cliente». */
+        if (isPerUnit59(c.unit) && (allowed.indexOf("por venta") >= 0 || allowed.indexOf("por cliente") >= 0)) return true;
         /* Sin unidad clara, solo vale repetir el valor actual de ese
            rol: cambiarlo exige decir la unidad. */
         if (c.unit === "desconocida") {
@@ -23870,6 +24257,19 @@
         if (!isDone(live.label, liveMiss) && liveMiss.length >= (fv.miss || []).length) return;
         var found58 = "";
         try { found58 = evidenceFoundText(combinedAnswerEvidence(parts[0], qi58), questionFor(mod(parts[0]), qi58)); } catch (e2) { found58 = ""; }
+        /* v17.59 · F3 (lote 3): la misma procedencia que en storeVerdict, para la re-derivación de obsoletos: si es este re-cálculo el que limpia la marca de fecha, el rastro queda aquí mismo — la auditoría de cierre dispara esta función antes de pintar, así que una limpieza en el cierre también deja su texto. */
+        var prevDateMiss59b = dateMiss59(fv.miss);
+        var newDateMiss59b = dateMiss59(liveMiss);
+        var needsDate59b = false;
+        try { var n59b = exigeNeeds(questionFor(mod(parts[0]), qi58)); needsDate59b = !!(n59b && n59b.date); } catch (e) { needsDate59b = false; }
+        if (needsDate59b && !newDateMiss59b && (prevDateMiss59b || meta.verdictProvenance59)) {
+          var covers59b = [];
+          try { covers59b = dateCoveringEvidence59(st55b, questionFor(mod(parts[0]), qi58), combinedAnswerEvidence(parts[0], qi58)) || []; } catch (e59b) { covers59b = []; }
+          if (covers59b.length) meta.verdictProvenance59 = { date: { at: new Date().toISOString(), covers: covers59b } };
+          else delete meta.verdictProvenance59;
+        } else if (newDateMiss59b) {
+          delete meta.verdictProvenance59;
+        }
         meta.verdict = { label: live.label, miss: liveMiss.slice(), found: found58 };
         state.answerMeta[key] = meta;
       });
@@ -24836,6 +25236,8 @@
           var prevMetaEdit = state.answerMeta[mid + ":" + qi] || {};
           var prevQ = prevMetaEdit.q;
           state.answerMeta[mid + ":" + qi] = { at: new Date().toISOString(), edited: true, q: prevQ || recordedQuestion(mid, qi), verdict: prevMetaEdit.verdict, verdictQ: prevMetaEdit.verdictQ };
+          /* v17.59 · F3 (lote 3): la edición no borra la procedencia de la marca de fecha ya limpiada: storeVerdict la refresca con el texto editado si la fecha sigue, o la borra si la edición la quitó. Sin esto, una segunda edición perdía el rastro. */
+          if (prevMetaEdit.verdictProvenance59) state.answerMeta[mid + ":" + qi].verdictProvenance59 = prevMetaEdit.verdictProvenance59;
         }
         /* v17.32 (WS4) · Editar re-deriva la pregunta puntuable de la
            pregunta ACTUAL: si la etapa o el tamaño cambió entre
@@ -25093,8 +25495,8 @@
           if (r.corrected.alternativa) bits57.push("Alternativa: $" + r.corrected.alternativa.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.alternativa.unit));
           if (r.corrected.costo) bits57.push("Costo: $" + r.corrected.costo.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.costo.unit));
           if (r.corrected.neto) bits57.push("Neto: $" + r.corrected.neto.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.neto.unit));
-          if (r.corrected.cac) bits57.push("Costo de adquirir un cliente: $" + r.corrected.cac.v.toLocaleString("es-CO") + " por cliente");
-          if (r.corrected.cacChannels) Object.keys(r.corrected.cacChannels).forEach(function (ch) { var cc = r.corrected.cacChannels[ch]; bits57.push("En " + ch.charAt(0).toUpperCase() + ch.slice(1) + ": $" + cc.v.toLocaleString("es-CO") + " por cliente"); });
+          if (r.corrected.cac) bits57.push("Costo de adquirir un cliente: $" + r.corrected.cac.v.toLocaleString("es-CO") + cacUnitSuffix59(r.corrected.cac.unit));
+          if (r.corrected.cacChannels) Object.keys(r.corrected.cacChannels).forEach(function (ch) { var cc = r.corrected.cacChannels[ch]; bits57.push("En " + ch.charAt(0).toUpperCase() + ch.slice(1) + ": $" + cc.v.toLocaleString("es-CO") + cacUnitSuffix59(cc.unit)); });
           if (r.corrected.ltv) bits57.push("Valor de vida (lo que te deja un cliente en total): $" + r.corrected.ltv.v.toLocaleString("es-CO") + " en total");
           if (r.corrected.ingresoTotal) bits57.push("Total mensual: $" + r.corrected.ingresoTotal.v.toLocaleString("es-CO") + " al mes");
           if (r.corrected.margenCliente) bits57.push("Margen por cliente: $" + r.corrected.margenCliente.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.margenCliente.unit));
@@ -25162,13 +25564,15 @@
          de esta lista aunque en todas las demás vistas siguiera
          abierto. */
       /* v17.57 · F8 (prueba 34, A8): la lista se filtra por el puntaje QUE SE MUESTRA (x.score, ya alineado), no por moduleScore: C3 se veía en 55/100 mientras el filtro lo medía en ≥75 y la lista caía en el respaldo «ninguno por debajo de 75» con un 55 a la vista. Y la lista se completa hasta 3 con los más débiles, para que nunca se vean solo 2. */
-      var weak = rankedAll.filter(function (x) { return (!moduleFullyComplete(x.id) || x.score < 75) && canExecuteModule(x.id); }).slice(0, 3);
+      /* v17.59 · F2 (lote 2): un módulo abierto por diseño no entra en «Dónde mirar primero»: su 0 no es una solidez y nunca es prioridad por eso. El filtro y el mensaje «Todos los componentes están sólidos» se calculan sobre los mismos números que se muestran (x.score canónico). */
+      var weak = rankedAll.filter(function (x) { return !x.open && (!moduleFullyComplete(x.id) || x.score < 75) && canExecuteModule(x.id); }).slice(0, 3);
       var weakAllSolid56 = false;
       if (completedModules() > 0) {
         if (weak.length < 3) {
           rankedAll.forEach(function (x) {
             if (weak.length >= 3) return;
             if (!canExecuteModule(x.id)) return;
+            if (x.open) return;
             var dup57 = false;
             weak.forEach(function (w) { if (w.id === x.id) dup57 = true; });
             if (!dup57) weak.push(x);
@@ -25213,7 +25617,8 @@
       if (state.okrs) html += '<h2 class="section-title">Tus objetivos y resultados clave (KR = resultado clave: el número que prueba si la tarea de campo funcionó)</h2>' + okrHtml("resumen");
       html += '<h2 class="section-title">Los 15 componentes</h2><p style="color:var(--muted);margin-top:-6px">El avance es secuencial: puedes <strong>ver</strong> cualquier componente cuando quieras, pero solo puedes <strong>responder</strong> en uno cuando el anterior está completado en su totalidad. Los que aún no se activan aparecen como «Bloqueado · solo para consultar».</p>';
       MODULES.forEach(function (m) {
-        var s = moduleScore(m.id), c = answeredCount(m.id);
+        /* v17.59 · F2 (lote 2): la lista muestra la solidez canónica (moduleSolidity59), la misma del ranking y de la auditoría de cierre; un módulo abierto por diseño no tiene número: se marca «Abierta». */
+        var s = moduleSolidity59(m.id), c = answeredCount(m.id);
         /* v17.35 (WS6) · N5: el estado de la fila es EL MISMO que el del
            lienzo para los 9 bloques (canvasBlockDisplay): un bloque
            Oportunidad/Borrador nunca lee «Sólido» aquí. Los demás
@@ -25227,8 +25632,8 @@
           sAligned = canvasScoreOf[m.id];
           sLabel = cd.draft ? "Borrador" : cd.key === "validado" ? "Sólido" : (cd.key === "oportunidad" || cd.key === "hipotesis") ? "En desarrollo" : cd.key === "problema" ? "Frágil — en construcción" : (c > 0 ? "En desarrollo" : "Sin iniciar");
         } else {
-          sAligned = moduleScoreAll(m.id);
-          sLabel = solidityLabel(sAligned, c > 0);
+          sAligned = moduleSolidity59(m.id);
+          sLabel = sAligned == null ? "Abierta" : solidityLabel(sAligned, c > 0);
         }
         var rowBlocker = executionBlocker(m.id);
         var rowLocked = !!rowBlocker && !moduleFullyComplete(m.id);
@@ -25241,8 +25646,8 @@
            (moduleFullyComplete). */
         if (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && !taskReported()) pill = '<span class="pill mid">Tarea asignada · falta el reporte del resultado</span>';
         if (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && taskReported() && !taskHasEvidence()) pill = '<span class="pill mid">Reporte recibido · falta la evidencia</span>';
-        var sTxt = "Solidez estimada: " + sLabel + (cd ? " · Estado del bloque en el lienzo: " + cd.label : "") + (rowLocked ? " · Se activa al completar " + codeOf(rowBlocker.id) + " en su totalidad" : "") + (rowLocked && c > 0 ? " · Ya lleva " + c + "/" + m.questions.length + " preguntas" : "") + (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && !taskReported() ? " · La tarea de cierre ya fue asignada: C13 se completa en su totalidad cuando reportes su resultado en la Conversación" : "") + (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && taskReported() && !taskHasEvidence() ? " · Tu reporte ya llegó: para cerrar C13 falta verificar la ejecución (mínimo 3 personas reales y los números inicial y final) en la Conversación" : "");
-        html += '<div class="mod-row"><span class="code">' + codeOf(m.id) + '</span><div><div class="t">' + esc(m.name) + '</div><div class="s">' + esc(sTxt) + '</div></div><div class="right"><div class="mini-track"><div class="mini-fill" style="width:' + sAligned + '%"></div></div>' + pill + '<button class="btn small" data-goto="' + m.id + '">' + (moduleFullyComplete(m.id) ? "Revisar" : rowLocked ? "Ver" : "Continuar") + "</button></div></div>";
+        var sTxt = (sAligned == null ? "Abierta — tarea en curso, vence el " + fmtTask13Due(state.task13 && state.task13.due) : "Solidez estimada: " + sLabel) + (cd ? " · Estado del bloque en el lienzo: " + cd.label : "") + (rowLocked ? " · Se activa al completar " + codeOf(rowBlocker.id) + " en su totalidad" : "") + (rowLocked && c > 0 ? " · Ya lleva " + c + "/" + m.questions.length + " preguntas" : "") + (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && !taskReported() ? " · La tarea de cierre ya fue asignada: C13 se completa en su totalidad cuando reportes su resultado en la Conversación" : "") + (m.id === "M13" && moduleAnsweredFor(state, "M13") && !moduleFullyComplete("M13") && taskReported() && !taskHasEvidence() ? " · Tu reporte ya llegó: para cerrar C13 falta verificar la ejecución (mínimo 3 personas reales y los números inicial y final) en la Conversación" : "");
+        html += '<div class="mod-row"><span class="code">' + codeOf(m.id) + '</span><div><div class="t">' + esc(m.name) + '</div><div class="s">' + esc(sTxt) + '</div></div><div class="right"><div class="mini-track"><div class="mini-fill" style="width:' + (sAligned == null ? 0 : sAligned) + '%"></div></div>' + pill + '<button class="btn small" data-goto="' + m.id + '">' + (moduleFullyComplete(m.id) ? "Revisar" : rowLocked ? "Ver" : "Continuar") + "</button></div></div>";
       });
       $("resumenBody").innerHTML = html;
       var bi = $("btnIndSave");
@@ -26354,7 +26759,12 @@
        momento. Lo usan el lienzo, el Resumen y la revision de
        cierre. */
     function rankCompare(a, b) {
-      if (a.score !== b.score) return a.score - b.score;
+      /* v17.59 · F2 (lote 2): un módulo abierto por diseño no tiene solidez medida (score null): nunca ordena como el más débil — va al final del ranking, sin número. Dos abiertos entre sí desempatan por cobertura, huecos e índice, como antes. */
+      var an59 = (a.score == null), bn59 = (b.score == null);
+      if (an59 && bn59) { /* sin solidez en ninguno: sigue al desempate de abajo */ }
+      else if (an59) return 1;
+      else if (bn59) return -1;
+      else if (a.score !== b.score) return a.score - b.score;
       if ((a.coverage || 0) !== (b.coverage || 0)) return (a.coverage || 0) - (b.coverage || 0);
       if (a.missAvg !== b.missAvg) return b.missAvg - a.missAvg;
       return a.idx - b.idx;
@@ -26395,12 +26805,16 @@
       ranking.entries.forEach(function (e) { byMod[e.b.mod] = e; });
       return MODULES.map(function (m, idx) {
         var e = byMod[m.id];
-        if (e) return { id: m.id, idx: idx, score: e.score, coverage: e.coverage, missAvg: e.missAvg, modScore: e.modScore, canvas: true, blockTitle: e.b.title, blockStateKey: e.state.key };
+        if (e) return { id: m.id, idx: idx, score: e.score, coverage: e.coverage, missAvg: e.missAvg, modScore: e.modScore, canvas: true, blockTitle: e.b.title, blockStateKey: e.state.key, open: moduleOpen59(m.id) };
         /* v17.55 · F16: el puntaje del ranking es moduleScoreAll
            (denominador = TODAS las preguntas), el mismo que la lista
            de componentes: con 1/10 respondidas, el ranking decía 100
-           (solo respondidas) mientras la lista decía 10. */
-        return { id: m.id, idx: idx, score: moduleScoreAll(m.id), coverage: moduleEvidenceCoverage(m.id), missAvg: moduleMissAvg(m.id), modScore: moduleScoreAll(m.id), canvas: false, blockTitle: null, blockStateKey: null };
+           (solo respondidas) mientras la lista decía 10.
+           v17.59 · F2 (lote 2): ese puntaje es ahora el canónico
+           (moduleSolidity59) para los 15 componentes, y un módulo
+           abierto por diseño lleva score null (open: true) en vez de
+           un 0 que no es una solidez. */
+        return { id: m.id, idx: idx, score: moduleSolidity59(m.id), coverage: moduleEvidenceCoverage(m.id), missAvg: moduleMissAvg(m.id), modScore: moduleSolidity59(m.id), canvas: false, blockTitle: null, blockStateKey: null, open: moduleOpen59(m.id) };
       }).sort(rankCompare);
     }
     function canvasRanking() {
@@ -26414,7 +26828,8 @@
         /* v17.33 (WS4) · H4: el borrador es el de la pastilla
            (blockIsDraft), no solo el de C1 (ev.draft): un bloque
            cuyo texto viene del Brief también es borrador. */
-        return { b: b, idx: idx, modScore: moduleScore(b.mod), grade: grade, score: ev.strength, coverage: ev.coverage, modCoverage: ev.modCoverage, draft: blockIsDraft(b), state: ev.state, txt: ev.txt, miss: ev.missAvg, missAvg: ev.missAvg, missCount: ev.missTexts.length, missTexts: ev.missTexts };
+        /* v17.59 · F2 (lote 2): el puntaje del bloque es la solidez canónica del componente (moduleSolidity59), no la fuerza de evidencia del bloque (blockEvidence.strength): esa fuerza mide calidad sobre un subconjunto de preguntas y colapsaba en 75/100. blockEvidence se sigue calculando para el estado, la cobertura y los huecos del bloque. */
+        return { b: b, idx: idx, modScore: moduleSolidity59(b.mod), grade: grade, score: moduleSolidity59(b.mod), coverage: ev.coverage, modCoverage: ev.modCoverage, draft: blockIsDraft(b), state: ev.state, txt: ev.txt, miss: ev.missAvg, missAvg: ev.missAvg, missCount: ev.missTexts.length, missTexts: ev.missTexts };
       });
       /* v17.35 (WS3) · F6: el más débil se ordena por ESTADO primero
          (Borrador/Problema/Hipótesis/Oportunidad antes que Validado),
@@ -26974,10 +27389,46 @@
       if (n == null || isNaN(n)) return "";
       return "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
+    /* v17.59 · F4 (lote 2): la línea del precio propio («Tu precio hoy»)
+       es ADITIVA y la comparten las tres ramas de la tesis (elegida, en
+       comparación y respaldo): el precio actual no deja de ser un hecho
+       del modelo porque se haya elegido una tesis. Usa el precio propio
+       y su unidad del canon (lote 1: la unidad ya se conserva); sin
+       precio propio no hay línea, y sin unidad declarada no se inventa
+       sufijo. Lo neto solo se afirma cuando no está pendiente de
+       aclaración (neto mayor que el precio, con la misma regla del
+       respaldo). */
+    function ownPriceTodayLine59() {
+      var price = null;
+      try { price = ownPrice(); } catch (e) { price = null; }
+      if (price == null) return "";
+      var pf = null;
+      try { pf = priceFigure(); } catch (e) { pf = null; }
+      var unit = (pf && pf.unit && pf.unit !== "desconocida") ? pf.unit : "";
+      var neto = null;
+      try { neto = thesisNetoFigure(); } catch (e) { neto = null; }
+      var netoOk = !!neto;
+      var netoUnit = "";
+      if (netoOk) {
+        var litNeto = null;
+        try { litNeto = literalUnitNear(mainAnswerText("M0", 7), neto.v); } catch (e2) { litNeto = null; }
+        netoUnit = litNeto || (neto.unit && neto.unit !== "desconocida" ? neto.unit : unit);
+      }
+      var priceUnitCanon = pf ? pf.unit : "desconocida";
+      var sameUnit = !neto || priceUnitCanon === neto.unit || priceUnitCanon === "desconocida" || neto.unit === "desconocida";
+      var inconsistent = netoOk && sameUnit && neto.v > price;
+      var line = "cobras " + fmtMoney(price) + (unit ? " " + unit : "");
+      if (netoOk && !inconsistent) {
+        line += " y te quedan " + fmtMoney(neto.v) + (neto.v === 1 ? " neto" : " netos");
+        if (netoUnit) line += " " + netoUnit;
+      }
+      return "<p><strong>Tu precio hoy:</strong> " + esc(line) + ".</p>";
+    }
     /* v17.57 · F7 (prueba 34, B7): el título «Tesis del modelo» va UNA sola vez: el lienzo lo pone en h3 y el Plan y el documento Maestro en h2 — cuando el llamador ya pone su h2, la función no repite el h3. */
     function canvasThesisHtml(noHeading) {
       var name = state.project.name || "Tu negocio";
       var h = noHeading ? "" : "<h3>Tesis del modelo</h3>";
+      var priceToday59 = ownPriceTodayLine59();
       var chosen = mainAnswerText("M12", 4);
       /* v17.33 (WS6) · H11: una respuesta con las tres tesis juntas
          NO es una tesis elegida: el lienzo nunca la muestra como
@@ -26986,6 +27437,7 @@
       if (chosen && chosen.trim() && ws6IsThreeTheses(chosen)) {
         h += "<p><strong>Tesis en comparación, sin elegir todavía:</strong></p><ul><li>" + esc(chosen.trim()) + "</li></ul>";
         h += "<p>Esta respuesta repite tus tres tesis juntas: todavía no elegiste una. Cuando elijas una sola en C12, esa será la tesis de tu modelo.</p>";
+        h += priceToday59;
         return h;
       }
       if (chosen && chosen.trim()) {
@@ -27007,6 +27459,7 @@
            la truncaba igual que las presentaciones. */
         if (signal) h += "<p><strong>Señal para corregirla (de tu seguimiento en C12):</strong> «" + esc(signal) + "»</p>";
         h += "<p>Esta tesis es la que elegiste en C12 con tu propio argumento: si cambian tus datos, cambia la tesis.</p>";
+        h += priceToday59;
         return h;
       }
       var threeMain = mainAnswerText("M12", 3);
@@ -27018,6 +27471,7 @@
         h += "<p><strong>Tesis en comparación, sin elegir todavía:</strong></p><ul>" +
           threeParts.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>";
         h += "<p>Todavía no elegiste una tesis en C12: cuando la elijas, esa será la tesis de tu modelo.</p>";
+        h += priceToday59;
         return h;
       }
       /* v17.26 (WS4) · La tesis sin C12 sale del PRODUCTO (lo que se
@@ -27109,6 +27563,7 @@
         if (missing.length) h += '<p class="missing">Falta para sostenerla del todo: ' + esc(missing.join(" · ")) + ".</p>";
         h += "<p>Esta tesis sale de tus respuestas, no de una plantilla: si cambian las cifras, cambia la tesis.</p>";
       }
+      h += priceToday59;
       return h;
     }
     /* v17.26 (WS4) · La presentación de C11 se ve en el Maestro:
@@ -27456,7 +27911,7 @@
         } catch (e58c) {
           var primCac57 = null;
           try { primCac57 = primaryCacFigure(); } catch (e57p) { primCac57 = null; }
-          if (primCac57) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(primCac57.v) + " por cliente" + (primCac57.channel ? " (vía " + primCac57.channel + ")" : "") + ".";
+          if (primCac57) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(primCac57.v) + cacUnitSuffix59(primCac57.unit) + (primCac57.channel ? " (vía " + primCac57.channel + ")" : "") + ".";
         }
       } else {
         /* Toda la Q4 habla del canal roto (o no hay Q4): no hay
@@ -28282,7 +28737,8 @@
       return h;
     }
     function docDiagnostico(m) {
-      var s = moduleScore(m.id);
+      /* v17.59 · F2 (lote 2): el informe del componente muestra la solidez canónica (moduleSolidity59), la misma del ranking, la lista y la auditoría — antes era moduleScore (solo respondidas). */
+      var s = moduleSolidity59(m.id);
       var built = "";
       if (m.id === "M0") {
         built = briefContextoHtml(m);
@@ -28318,7 +28774,7 @@
       var vc58 = verdictCounts58(m);
       var body = built + verdictLegendHtml58() + verdictCountsLine58(vc58, "este componente") +
         "<h2>Lectura de Analía</h2>" +
-        '<p><span class="score">Solidez estimada: ' + s + " / 100 — " + esc(solidityLabel(s, answeredCount(m.id) > 0)) + "</span></p>" +
+        '<p><span class="score">' + (s == null ? "Abierta — tarea en curso, vence el " + esc(fmtTask13Due(state.task13 && state.task13.due)) : "Solidez estimada: " + s + " / 100 — " + esc(solidityLabel(s, answeredCount(m.id) > 0))) + "</span></p>" +
         "<p>Esta estimación mide la validación con evidencia: cada respuesta suma solo si trae cifras, casos, fuentes o fechas. Lo pendiente o sin evidencia baja la solidez aunque el texto sea largo y completo. Es una brújula para decidir dónde mirar primero, no una auditoría contable ni de mercado.</p>" +
         '<div class="alert"><strong>Alerta principal del componente:</strong> ' + esc(m.alert) + "</div>" +
         "<h2>Objetivos del componente</h2><ul>" + m.objectives.map(function (o) { return "<li>" + esc(o) + "</li>"; }).join("") + "</ul>";
@@ -28458,7 +28914,8 @@
       if (unit === "por huésped") return " por huésped";
       if (unit === "por habitación") return " por habitación";
       if (unit === "total") return " en total";
-      if (unit === "por venta") return " por venta";
+      /* v17.59 · F1 (lote 1): cualquier unidad «por <sustantivo>» se escribe tal cual (por docena, por clase…); sin unidad no se inventa ninguna. */
+      if (/^por [a-záéíóúñ]+$/.test(unit)) return " " + unit;
       return "";
     }
     /* v17.58 · Lote D (punto 21) · RESUMEN EJECUTIVO. Se arma solo
@@ -28593,8 +29050,8 @@
             }
             if (r.corrected.ingresoTotal) bits.push("Total mensual: $" + r.corrected.ingresoTotal.v.toLocaleString("es-CO") + " al mes");
             if (r.corrected.margenCliente) bits.push("Margen por cliente: $" + r.corrected.margenCliente.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.margenCliente.unit));
-            if (r.corrected.cac) bits.push("Costo de adquirir un cliente: $" + r.corrected.cac.v.toLocaleString("es-CO") + " por cliente");
-            if (r.corrected.cacChannels) Object.keys(r.corrected.cacChannels).forEach(function (ch) { var cc = r.corrected.cacChannels[ch]; bits.push("En " + ch.charAt(0).toUpperCase() + ch.slice(1) + ": $" + cc.v.toLocaleString("es-CO") + " por cliente"); });
+            if (r.corrected.cac) bits.push("Costo de adquirir un cliente: $" + r.corrected.cac.v.toLocaleString("es-CO") + correctedUnitSuffix(r.corrected.cac.unit));
+            if (r.corrected.cacChannels) Object.keys(r.corrected.cacChannels).forEach(function (ch) { var cc = r.corrected.cacChannels[ch]; bits.push("En " + ch.charAt(0).toUpperCase() + ch.slice(1) + ": $" + cc.v.toLocaleString("es-CO") + correctedUnitSuffix(cc.unit)); });
           }
           /* v17.36 (WS1) · F1: el Plan cita la aclaración por
              referencia (dónde se dio y qué cifras quedaron), no repite
