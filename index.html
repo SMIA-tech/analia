@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.59 -->
+    <!-- Analía v17.60 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -25526,16 +25526,10 @@
           html += '<div class="na-note"><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaid55) + '»; todavía no lo has respondido.</div>';
         }
       } catch (e55q) {}
-      /* v17.57 · F10 (prueba 34, A3/B4): el Retar computado también queda por escrito cuando no hay sonda respondida ni pendiente: el Retar existe desde que hay volumen y margen. */
+      /* v17.60 · B4 (prueba 37): el Retar computado queda por escrito SIEMPRE que haya volumen y margen, igual que en el lienzo: la nota (volumen × margen actual) y un uso pasado del Retar son dos hechos distintos y conviven, cada uno en su propia caja. La puerta anterior («solo si no hay uso resuelto ni sonda pendiente») suprimía la nota actual en cuanto el Retar se había usado una vez (en C0, sobre otras cifras) o había una sonda pendiente. Con la puerta eliminada, el uso cubierto por una corrección —que contaba en la puerta aunque no se mostrara— también queda resuelto de raíz. */
       try {
-        var hasRetarRec57 = false;
-        (state.contradictions || []).forEach(function (r) { if (r && r.key === RETO_USE_KEY && r.status === "resolved" && r.retarSaid) hasRetarRec57 = true; });
-        var pendRetar57b = null;
-        try { pendRetar57b = pendingRetarProbe55(); } catch (e57q) { pendRetar57b = null; }
-        if (!hasRetarRec57 && !pendRetar57b) {
-          var compRetar57 = computedRetarNote57();
-          if (compRetar57) html += '<div class="na-note"><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetar57) + ".</div>";
-        }
+        var compRetar57 = computedRetarNote57();
+        if (compRetar57) html += '<div class="na-note"><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetar57) + ".</div>";
       } catch (e57r) {}
       /* v17.58 · F1 (familia 3): los CAC por canal, todos, también en el Resumen — misma fuente que el Plan y el Modelo. */
       try {
@@ -29096,16 +29090,10 @@
           h += '<p><strong>Retar:</strong> te reté diciendo: «' + esc(pendSaidP55) + '»; todavía no lo has respondido.</p>';
         }
       } catch (e55s) {}
-      /* v17.57 · F10 (prueba 34, A3/B4): el Retar computado también queda por escrito en el Plan cuando no hay sonda respondida ni pendiente. */
+      /* v17.60 · B4 (prueba 37): el Retar computado queda por escrito en el Plan SIEMPRE que haya volumen y margen, igual que en el lienzo y en el Resumen (ver P1): la nota y un uso pasado del Retar conviven; ni un uso resuelto ni una sonda pendiente la suprimen. */
       try {
-        var hasRetarRecP57 = false;
-        (state.contradictions || []).forEach(function (r) { if (r && r.key === RETO_USE_KEY && r.status === "resolved" && r.retarSaid) hasRetarRecP57 = true; });
-        var pendRetarPP57 = null;
-        try { pendRetarPP57 = pendingRetarProbe55(); } catch (e57qp) { pendRetarPP57 = null; }
-        if (!hasRetarRecP57 && !pendRetarPP57) {
-          var compRetarP57 = computedRetarNote57();
-          if (compRetarP57) h += '<p><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetarP57) + ".</p>";
-        }
+        var compRetarP57 = computedRetarNote57();
+        if (compRetarP57) h += '<p><strong>Retar:</strong> te reté con tus propias cifras: ' + esc(compRetarP57) + ".</p>";
       } catch (e57rp) {}
       h += "<h2>8. Decálogo maestro</h2>";
       var decItems = decalogoItems();
