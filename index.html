@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.62 -->
+    <!-- Analía v17.63 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -184,6 +184,9 @@
       .sidebar .save-status { color: #9fc48f; }
       .sidebar .save-status.st-busy { color: #e3b34e; }
       .sidebar .save-status.st-error { color: #f0937a; }
+      /* v17.63 · Lote H (menor 8): línea de cortesía de la barra lateral. */
+      .courtesy-line { font-size: 12px; line-height: 1.5; margin-top: 6px; color: var(--muted); }
+      .sidebar .courtesy-line { color: #b9bfa4; }
       /* v17.11: aviso cuando otra pestaña guardó una copia más reciente. */
       .tab-notice { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--warn); background: rgba(201,154,46,.14); border-radius: 11px; font-size: 13px; color: var(--ink); }
       .tab-notice .btn { margin-top: 8px; margin-right: 6px; }
@@ -1122,6 +1125,7 @@
           <div class="progress-track"><div class="progress-fill" id="pFill" style="width:0%"></div></div>
           <div class="progress-note" id="pNote">0 de 15 componentes completados</div>
           <div class="save-status" id="saveStatus" role="status"></div>
+          <div class="courtesy-line" id="courtesyLine" hidden></div>
           <div class="tab-notice" id="tabNotice" style="display:none" role="alert"><span class="tab-notice-text">Otra ventana guardó cambios más recientes — recarga para verlos.</span> <button class="btn small primary" id="btnTabReload" type="button">Recargar</button> <button class="btn small" id="btnTabMerge" type="button">Unir los cambios y seguir aquí</button></div>
         </div>
 
@@ -8644,7 +8648,8 @@
               if (/\b(margen|neto|netos|utilidad|ganancia|me\s+(deja|dejan|queda|quedan))\b/i.test(oseaClause58)) v = null;
               else {
                 var oseaRole58 = canonRoleOfValue58(v);
-                if (oseaRole58 === "margenMensual" || oseaRole58 === "neto" || oseaRole58 === "costo" || oseaRole58 === "cobrado" || oseaRole58 === "alternativa" || oseaRole58 === "cac") v = null;
+                /* v17.63 · Lote D (ítem 4): el fijo mensual tampoco es una fuente (como el margen, el costo o el precio): el nuevo rol del registro entra en la misma lista de exclusión. */
+                if (oseaRole58 === "margenMensual" || oseaRole58 === "neto" || oseaRole58 === "costo" || oseaRole58 === "cobrado" || oseaRole58 === "alternativa" || oseaRole58 === "cac" || oseaRole58 === "fijosMensuales") v = null;
                 else { var mm58o = null; try { mm58o = canonicalVolumeMarginMonthly(); } catch (e58mo) { mm58o = null; } if (mm58o != null && v === mm58o) v = null; }
               }
             } catch (e58o) {}
@@ -8717,7 +8722,8 @@
             try { if (figureIsNegated58(ch, mf)) continue; } catch (e58n2) {}
             var regRole58m = null;
             try { regRole58m = canonRoleOfValue58(mf.v); } catch (e58m) { regRole58m = null; }
-            if (regRole58m === "margenMensual" || regRole58m === "neto" || regRole58m === "costo" || regRole58m === "cobrado" || regRole58m === "alternativa" || regRole58m === "cac") continue;
+            /* v17.63 · Lote D (ítem 4): el fijo mensual tampoco es una fuente (misma lista que la rama «o sea», arriba). */
+            if (regRole58m === "margenMensual" || regRole58m === "neto" || regRole58m === "costo" || regRole58m === "cobrado" || regRole58m === "alternativa" || regRole58m === "cac" || regRole58m === "fijosMensuales") continue;
             /* v17.36 (WS5) · El total declarado nunca es una fuente:
                «Facturo $6.000.000 al mes» al final de la lista se sumaba
                como tercera fuente ($11.500.000) y la brecha salía
@@ -9410,6 +9416,14 @@
           var cost58 = totalUnitCostFromText(combinedAnswer("M10", 0)) || totalUnitCostFromText(combinedAnswer("M6", 2));
           if (cost58) put58(cost58.v, "costo", cost58.unit);
         } catch (e5) {}
+        /* v17.63 · Lote D (ítem 4): el costo fijo mensual es canon:
+           primer-gana como los demás roles (el precio propio y el
+           costo por venta, registrados antes, mandan si la cifra
+           coincide con ellos). */
+        try {
+          var fx58 = fixedMonthlyCostFigure58();
+          if (fx58 != null && fx58 > 0) put58(fx58, "fijosMensuales", "mensual");
+        } catch (eFx58) {}
         try {
           var m07t58 = combinedAnswer("M0", 7) || "";
           var neto58 = pickNetFigure(moneyFigures(m07t58), "por venta", m07t58);
@@ -9615,7 +9629,8 @@
         var rr2 = canonRoleOfValue58(val58, reg);
         var rr2src = (reg && reg[val58] && reg[val58].src) || null;
         if (rr2 && CORE58[rr2] && rr2 !== role && rr2src !== "role" && !textLabelsRole62(val58, role)) return;
-        if ((rr2 === "margenMensual" || rr2 === "fuente") && !textLabelsRole62(val58, role)) return;
+        /* v17.63 · Lote D (ítem 4): el fijo mensual veta una corrección como los demás valores no unitarios (margenMensual, fuente): un fijo mensual no es precio, costo por venta, neto ni CAC, salvo etiqueta explícita en el propio texto de la corrección. */
+        if ((rr2 === "margenMensual" || rr2 === "fuente" || rr2 === "fijosMensuales") && !textLabelsRole62(val58, role)) return;
         out[role] = c;
       });
       return out;
@@ -9646,6 +9661,40 @@
           if (list[pi58] && list[pi58].v === prim.v && list[pi58].channel) { prim = { v: prim.v, channel: list[pi58].channel, unit: prim.unit }; break; }
         }
       }
+      /* v17.63 · Lote C (Punto 2 / S7-62 ítem 10): un fondo compartido
+         por un conjunto de canales NO se atribuye además a ninguno de
+         sus miembros con ese mismo valor. Si la lista trae el conjunto
+         («volantes y radio», $25.000) y también un miembro solo
+         («volantes», $25.000), la línea individual no se emite: el
+         fondo es del conjunto, nunca de un canal solo. La exclusión es
+         POR VALOR: un miembro con un valor DISTINTO al del conjunto sí
+         se emite, y un canal que no pertenece a ningún conjunto con ese
+         valor también. Vale para cualquier conjunto y cualquier cifra:
+         no se nombra ningún canal ni ningún negocio. */
+      function normCh63(s) { return String(s || "").toLowerCase().replace(/[áä]/g, "a").replace(/[éë]/g, "e").replace(/[íï]/g, "i").replace(/[óö]/g, "o").replace(/[úü]/g, "u").replace(/[^a-z]/g, ""); }
+      function membersOf63(ch) {
+        var parts = String(ch || "").split(/\s+y\s+/i);
+        if (parts.length < 2) return null;
+        var ms = [];
+        for (var mi63 = 0; mi63 < parts.length; mi63++) { var p63 = parts[mi63].trim(); if (p63) ms.push(p63); }
+        return ms.length >= 2 ? ms : null;
+      }
+      var setByMemberValue63 = {};
+      list.forEach(function (e63) {
+        if (!e63 || e63.v == null || !e63.channel) return;
+        var ms63 = membersOf63(e63.channel);
+        if (!ms63) return;
+        ms63.forEach(function (m63) { setByMemberValue63[normCh63(m63) + "|" + e63.v] = e63.channel; });
+      });
+      /* Si el primario ES un miembro del conjunto con ese mismo valor,
+         el primario pasa a citar el conjunto (el fondo es compartido):
+         su cifra no cambia, solo deja de atribuirse a un canal solo. La
+         línea del conjunto la absorbe la primaria, como ya hace el
+         diseño con el canal del primario. */
+      if (prim && prim.v != null && prim.channel) {
+        var setCh63 = setByMemberValue63[normCh63(prim.channel) + "|" + prim.v];
+        if (setCh63 && normCh63(setCh63) !== normCh63(prim.channel)) prim = { v: prim.v, channel: setCh63, unit: prim.unit };
+      }
       function lineFor58(c, isPrim) {
         var ch = c.channel ? String(c.channel) : "";
         /* v17.59 · F1 (lote 4): la unidad es la que trae LA ENTRADA (la cifra del CAC, leída de su propio texto); el canon solo es respaldo cuando la entrada no declaró unidad, y solo si el canon registra ese valor COMO CAC: la unidad es por rol — lo neto «por taza» de un mismo importe ($6.000 neto por taza y CAC por cliente) no puede filtrarse al render del CAC. Sin unidad en la entrada ni en el canon como CAC, no se inventa ninguna: se omite el sufijo. La guarda de reentrada del canon devuelve vacío mientras se construye, y ahí manda la unidad de la entrada. */
@@ -9662,6 +9711,12 @@
            «En otro canal». La entrada se descarta (la línea primaria,
            sin canal, sigue sin nombrar ninguno). */
         if (!c.channel) return;
+        /* v17.63 · Lote C (Punto 2): la línea individual de un miembro
+           de un conjunto con ese mismo valor no se emite (el fondo es
+           del conjunto). Solo se suprimen canales solos; una entrada
+           de conjunto nunca se suprime aquí, y un miembro con valor
+           distinto pasa. */
+        if (!membersOf63(c.channel) && setByMemberValue63[normCh63(c.channel) + "|" + c.v]) return;
         var k = (c.channel || "") + "|" + c.v;
         if (seen[k]) return;
         seen[k] = 1;
@@ -9694,6 +9749,17 @@
       /* v17.52 · F3: el costo por venta también vive en C6 Q3 (el desglose
          «en total $16.000 por pizza»): en C10 Q1 vive la meta, no el costo. */
       if (!figs.costo) figs.costo = totalUnitCostFromText(combinedAnswer("M6", 2));
+      /* v17.63 · Lote D (ítem 4): el costo fijo mensual es canon aquí
+         también (misma fuente única que el registro): sin él, una
+         burbuja que dice «Yo cobro $X» etiqueta los fijos como precio
+         propio mientras otra que dice «Mis costos fijos son $X» los
+         etiqueta como costo. El fijo mensual nunca es precio propio,
+         alternativa, costo por venta ni neto: lleva su propio
+         casillero y se lee como costo. */
+      try {
+        var fx63 = fixedMonthlyCostFigure58();
+        if (fx63 != null && fx63 > 0) figs.fijos = { v: fx63, i: -1, len: 0, unit: "mensual", kind: "desconocida", label: "costo", src: "fijos" };
+      } catch (eFx63) {}
       var m0q7 = combinedAnswer("M0", 7);
       figs.neto = pickNetFigure(moneyFigures(m0q7), "por venta", m0q7);
       /* v17.52 · F3: lo neto / el margen también vive en C6 Q4 («Mi margen
@@ -10408,7 +10474,8 @@
         try { explicitRole62 = explicitCorrectionRole62(text, f, figs, k); } catch (e62x) { explicitRole62 = null; }
         var role = explicitRole62;
         if (!role) {
-        if (canonRole58 === "margenMensual" || canonRole58 === "fuente") return;
+        /* v17.63 · Lote D (ítem 4): el fijo mensual se suelta en una corrección como el margen mensual y la fuente (la etiqueta explícita del propio texto, arriba, sigue mandando). */
+        if (canonRole58 === "margenMensual" || canonRole58 === "fuente" || canonRole58 === "fijosMensuales") return;
         if (canonRole58 === "ingresoTotal" && openKey !== "ingresos-fuentes-vs-total") return;
         /* v17.62 · Lote B (P11/P15): la etiqueta que el propio texto
            da a la cifra (moneyFigures) manda sobre el registro: el
@@ -11887,15 +11954,20 @@
         changed = true;
         if (attMerged.some(function (s) { return attB.some(function (x) { return x.q === s.q && x.at === s.at; }); })) adoptedFromB = true;
       }
-      /* v17.36 (WS6) · (h): la investigación nace de C0: al rehacer C0,
-         las búsquedas anteriores a su lápida no resucitan. */
-      (function () {
-        var rtM0 = rtMerged["M0"];
-        if (rtM0 && rtM0.at && out.research) {
-          out.research.searches = (out.research.searches || []).filter(function (ss) { return ss && ss.at && ss.at > rtM0.at; });
-          out.research.attempts = (out.research.attempts || []).filter(function (ss) { return ss && ss.at && ss.at > rtM0.at; });
-        }
-      })();
+      /* v17.63 · Lote A (P17): la lápida de rehacer NO se aplica a la
+         investigación. Una búsqueda es evidencia sobre el negocio (qué
+         cobra la competencia, qué encontró Investigar), no una respuesta
+         del componente rehecho: el filtro WS6(h) la borraba en la fusión
+         y la nota del Retar perdía su cita (researchPriceContrast61),
+         aunque el redo en memoria ya la conservaba (Lote F). La cita se
+         re-deriva en cada render desde el precio propio vigente, así que
+         ninguna búsqueda vieja inventa una cita: solo sobrevive el
+         registro real de lo buscado. Las respuestas del componente
+         rehecho siguen sin resucitar: su filtro por lápida vive en la
+         fusión de respuestas (arriba), en los pasos de seguimiento, en
+         las aclaraciones y en las notas del Coach. El tope de 4
+         búsquedas y la supervivencia de seenAt/seenPrice (WS3) no
+         cambian. */
       var ta = a.task13 || null, tb = b.task13 || null;
       if (tb && tb.report && (!ta || !ta.report || (tb.reportedAt || "") > (ta.reportedAt || ""))) { out.task13 = JSON.parse(JSON.stringify(tb)); changed = true; adoptedFromB = true; }
       else if (tb && tb.text && (!ta || !ta.text)) { out.task13 = JSON.parse(JSON.stringify(tb)); changed = true; adoptedFromB = true; }
@@ -11944,6 +12016,14 @@
       out.indicatorLog = il;
       var pa = a.payment || {}, pb = b.payment || {};
       var pay = null;
+      /* v17.63 · Lote F (S7-59b(a)(b)): sello de la decision de pago
+         de cada lado: lo mas reciente entre lo que el usuario
+         reporto (reportedAt) y lo que el administrador decidio
+         (updatedAt, que solo escriben la activacion, el marcado y
+         la desactivacion). El reporte no estampa updatedAt. */
+      var payStampA = (pa.updatedAt || "") > (pa.reportedAt || "") ? (pa.updatedAt || "") : (pa.reportedAt || "");
+      var payStampB = (pb.updatedAt || "") > (pb.reportedAt || "") ? (pb.updatedAt || "") : (pb.reportedAt || "");
+      var payMarked = pa.status === "rejected" || pa.status === "unmatched" || pb.status === "rejected" || pb.status === "unmatched";
       /* v17.28 (WS2) · El estado en uso es "active", no "activo": las dos
          primeras ramas nunca se cumplían y una activación del administrador
          se revertía sola en la próxima fusión (el reporte local, con la
@@ -11954,6 +12034,19 @@
       if (pa.status === "active" && pb.status === "active") pay = (pb.paidUntil || "") > (pa.paidUntil || "") ? pb : pa;
       else if (pa.status === "active" && pb.status !== "active") pay = (pb.status === "none" && pb.updatedAt && (!pa.updatedAt || pb.updatedAt > pa.updatedAt)) ? pb : pa;
       else if (pb.status === "active" && pa.status !== "active") pay = (pa.status === "none" && pa.updatedAt && (!pb.updatedAt || pa.updatedAt > pb.updatedAt)) ? pa : pb;
+      /* v17.63 · Lote F (S7-59b(a)(b)): el marcado del administrador
+         se perdia en la fusion. setProjectPayment estampa updatedAt
+         al marcar pero no mueve reportedAt, asi que la nube marcada
+         empataba con el «reported» local y perdia por ser el lado B.
+         Cuando un lado trae un marcado, manda la decision mas
+         reciente (payStamp): el marcado gana sobre el reporte que
+         lo origino, y un reporte nuevo despues de un marcado tambien
+         gana, porque su reportedAt es posterior al updatedAt del
+         marcado. En empate sigue ganando el local, como antes. Sin
+         marcado en ningun lado, sigue mandando la regla vieja de
+         reportedAt. */
+      else if (payMarked && payStampB > payStampA) pay = pb;
+      else if (payMarked && payStampA > payStampB) pay = pa;
       else if ((pb.reportedAt || "") > (pa.reportedAt || "")) pay = pb;
       else pay = pa;
       if (pay !== pa) { changed = true; adoptedFromB = true; }
@@ -11973,6 +12066,18 @@
           else if (it && it.status === "verificado — activo" && ex.status !== "verificado — activo") {
             var ix = ph.indexOf(ex);
             if (ix >= 0) ph[ix] = it;
+          }
+          /* v17.63 · Lote F (S7-59b(a)(b)): el marcado del
+             administrador gana sobre el «registrado — esperando
+             activación» del mismo pago, como ya ganaba la
+             verificación: sin esto la fusión resucitaba la entrada
+             pendiente aunque el pago ya estuviera marcado. Solo si
+             la entrada marcada no es más vieja que la que
+             reemplaza: un reporte nuevo del mismo pago (con
+             reportedAt posterior) no se pisa. */
+          else if (it && (it.status === "rechazado en Wompi" || it.status === "no identificado") && ex.status === "registrado — esperando activación" && (it.reportedAt || "") >= (ex.reportedAt || "")) {
+            var ix2 = ph.indexOf(ex);
+            if (ix2 >= 0) ph[ix2] = it;
           }
         });
       });
@@ -12273,6 +12378,7 @@
       var e = window.__cloudError;
       if (!e) return "";
       if (e.code === "permission-denied") return " · No tengo permiso para guardar en tu cuenta en este momento.";
+      if (e.code === "cloud-timeout") return " · La conexión con tu cuenta tardó demasiado."; /* v17.63 · Lote G */
       if (e.code === "resource-exhausted") return " · Tu cuenta está saturada en este momento.";
       if (e.code === "payload-too-large") return " · El proyecto es demasiado grande para tu cuenta.";
       return " · Hubo un problema al guardar en tu cuenta.";
@@ -12304,6 +12410,7 @@
        promesa de nube); la nube solo se promete cuando se confirma. */
     var WELCOME_SAVE_NO_STORAGE = "Este navegador no permite el guardado automático: exporta tu proyecto para no perderlo.";
     var WELCOME_SAVE_FULL = "El almacenamiento de este navegador está lleno: tu proyecto se guarda en la nube, pero no cabe en este equipo. Exporta tu proyecto como respaldo.";
+    var WELCOME_SAVE_FULL_UNCONFIRMED = "El almacenamiento de este navegador está lleno: tu proyecto no cabe en este equipo y todavía no confirmé si ya está en tu cuenta. Exporta tu proyecto como respaldo."; /* v17.63 · Lote G: sin confirmación no se promete la nube */
     var WELCOME_SAVE_FULL_DEMO = "El almacenamiento de este navegador está lleno: tu proyecto no cabe en este equipo. Exporta tu proyecto como respaldo para no perderlo.";
     var WELCOME_SAVE_LOCAL = "Tu proyecto se guarda en este navegador. Además puedes exportar tu proyecto en un archivo como respaldo o para compartirlo.";
     var WELCOME_SAVE_CLOUD = "Tu cuenta es personal: tu proyecto se guarda en este navegador y en tu cuenta, para que lo retomes desde cualquier computador. Además puedes exportar tu proyecto en un archivo como respaldo o para compartirlo.";
@@ -12317,7 +12424,13 @@
       if (!el) return;
       var isDemo = !currentUid || currentUid === "demo";
       if (!storageOK) { el.textContent = WELCOME_SAVE_NO_STORAGE; return; }
-      if (storageFull) { el.textContent = isDemo ? WELCOME_SAVE_FULL_DEMO : WELCOME_SAVE_FULL; return; }
+      if (storageFull) {
+        if (isDemo) { el.textContent = WELCOME_SAVE_FULL_DEMO; return; }
+        /* v17.63 · Lote G: la nube solo se promete con cloudStatus «ok» confirmado; si no, la frase honesta. */
+        var csW = (typeof window.__cloudStatus === "function") ? window.__cloudStatus() : "unknown";
+        el.textContent = (csW === "ok") ? WELCOME_SAVE_FULL : WELCOME_SAVE_FULL_UNCONFIRMED;
+        return;
+      }
       var enNube = currentUid && currentUid !== "demo";
       var cs = (typeof window.__cloudStatus === "function") ? window.__cloudStatus() : "unknown";
       if (enNube && cs === "ok") el.textContent = WELCOME_SAVE_CLOUD;
@@ -12351,7 +12464,15 @@
         return;
       }
       if (storageFull) {
-        el.textContent = "El almacenamiento de este navegador está lleno: tu proyecto no cabe en este equipo, pero se sigue guardando en la nube. Exporta tu proyecto como respaldo.";
+        /* v17.63 · Lote G (FUGA): «se sigue guardando en la nube» solo
+           con la nube CONFIRMADA (cloudStatus «ok»). Con «pending»,
+           «failed» o «unknown» la frase mentía y tapaba la fuga: el
+           usuario creía su trabajo a salvo mientras nunca había
+           llegado. Sin confirmación, frase honesta + exportar. */
+        var csFull = (typeof window.__cloudStatus === "function") ? window.__cloudStatus() : "unknown";
+        el.textContent = (csFull === "ok")
+          ? "El almacenamiento de este navegador está lleno: tu proyecto no cabe en este equipo, pero se sigue guardando en la nube. Exporta tu proyecto como respaldo."
+          : "El almacenamiento de este navegador está lleno: tu proyecto no cabe en este equipo y todavía no confirmé si ya está en tu cuenta. Exporta tu proyecto como respaldo para no perderlo.";
         el.className = "save-status st-error";
         setSaveNote("hidden");
         return;
@@ -13161,6 +13282,15 @@
       if (!state) return "";
       if (window.__isAdmin) return ""; /* v17.36 (WS6) · (i): el administrador nunca ve el aviso de pago, como tampoco le aplica el gate (paymentGateApplies). */
       if (demoMode) return '<div class="na-note"><strong>Modo demo:</strong> estás probando sin cuenta y sin pago; tu trabajo queda solo en este navegador. Para guardar tu diagnóstico en la nube, crea tu cuenta. Activarlo por un año es otro paso: se hace con el pago de tu plan.</div>';
+      /* v17.63 · Lote J (adenda b): mientras la entrada provisional
+         (camino LAG) todavía espera el documento del usuario, no se
+         pinta ningún veredicto de pago: la primera lectura corre por
+         detrás y la cortesía puede estar concedida aunque la caché
+         local no la traiga. Solo la entrada provisional activa esta
+         espera; sin sesión, en demo, como administrador o en los
+         renders directos, el veredicto sigue siendo el de siempre. */
+      if (window.__userDocPending)
+        return '<div class="na-note"><strong>Estoy confirmando tu acceso…</strong> En un momento verás aquí si tu acceso ya está activo o si hace falta activarlo.</div>';
       var p = ensurePayment();
       var dl = paymentDaysLeft();
       if (p.status === "active" && dl != null && dl > 30)
@@ -13665,8 +13795,24 @@
         toast("Proyecto eliminado: " + p.project.name + ".");
       }); });
     }
+    /* v17.63 · Lote H (menor 8): la línea de cortesía de la barra lateral.
+       Se lee de la misma fuente que el Resumen (window.__courtesy /
+       window.__courtesyUntil, vía courtesyIsActive(), courtesyDaysLeft()
+       y fmtDateISO): nunca se inventan días ni fechas. Solo se pinta
+       mientras la cortesía está activa; vencida o ausente, la línea
+       queda oculta. El administrador no la ve, como tampoco ve el aviso
+       de pago del Resumen (paymentStatusHtml). Se llama al inicio de
+       renderSidebar(), así que cubre las cuentas con y sin proyectos. */
+    function renderSidebarCourtesy() {
+      var el = $("courtesyLine");
+      if (!el) return;
+      if (window.__isAdmin || demoMode || !courtesyIsActive()) { el.hidden = true; el.textContent = ""; return; }
+      el.hidden = false;
+      el.textContent = "Acceso de cortesía: te quedan " + courtesyDaysLeft() + " días, hasta el " + fmtDateISO(window.__courtesyUntil) + ".";
+    }
     function renderSidebar() {
       renderProjectsPanel();
+      renderSidebarCourtesy();
       var db = $("demoBanner"); if (db) db.hidden = !demoMode;
       if (!state) {
         /* v17.24 · Mientras no se sepa si hay proyecto, no se afirma que
@@ -16875,6 +17021,37 @@
       Object.keys(counts).forEach(function (k) { if (counts[k] > bestN) { bestN = counts[k]; best = parseInt(k, 10); } });
       return best;
     }
+    /* v17.63 · Lote D (ítem 4): la FUENTE ÚNICA del costo fijo mensual:
+       el total declarado («Mis costos fijos son $X», o la suma de sus
+       componentes) leído de las respuestas donde el dueño declara los
+       fijos — C10 (todas sus preguntas, en orden), C1 Q11, y C6 como
+       respaldo («Mis costos fijos son $X» en una respuesta de
+       Ingresos). Es la misma lectura que breakEvenInputs, sin su mitad
+       de margen: NO se llama a breakEvenInputs aquí, porque su margen
+       pasa por thesisNetoFigure y thesisNetoFigure relee
+       contradictionFigures — llamarlo desde el canon sería recursión.
+       Vale para cualquier cifra de fijos mensuales en cualquier
+       negocio: no se nombra ninguna cifra ni ningún negocio. */
+    function fixedMonthlyCostFigure58() {
+      var fixed = null;
+      try {
+        var m10texts = [];
+        var m10 = mod("M10");
+        if (m10) for (var qi58 = 0; qi58 < m10.questions.length; qi58++) m10texts.push(mainAnswerText("M10", qi58) || "");
+        for (var fi58 = 0; fi58 < m10texts.length && fixed == null; fi58++) fixed = fixedCostsTotalFromText(m10texts[fi58]);
+        if (fixed == null) fixed = fixedCostsTotalFromText(mainAnswerText("M1", 10) || "");
+        if (fixed == null) fixed = fixedCostsFromFijosWord(m10texts);
+      } catch (e58f) {}
+      if (fixed != null && fixed > 0) return fixed;
+      try {
+        var m6 = mod("M6");
+        if (m6) for (var q658 = 0; q658 < m6.questions.length; q658++) {
+          var f658 = fixedCostsTotalFromText(combinedAnswer("M6", q658) || "");
+          if (f658 != null && f658 > 0) return f658;
+        }
+      } catch (e58g) {}
+      return null;
+    }
     function breakEvenInputs() {
       var fixed = null, margin = null, salesNow = null, stated = null;
       var q0 = mainAnswerText("M10", 0) || "";
@@ -18832,7 +19009,7 @@
     function fixCitedLabel(value, label, text, figureIdx, figureLen) {
       /* v17.53 · F1–F5: la cláusula manda sobre la etiqueta contextual. Antes, una etiqueta contextual («propio») se devolvía tal cual sin mirar la cláusula, así que un precio de la alternativa, un total mensual o una mención de producto sin ancla se leían como precio propio. Ahora el análisis de la cláusula corre SIEMPRE y su resultado manda: un rol claro («alternativa», «propio», «neto») se devuelve; un «» definitivo (total mensual, cláusula rival con valor que no es la alternativa, cláusula propia con valor que no es el propio, mención de producto sin ancla) se devuelve como «»; y solo cuando el análisis no decide (anclaje por valor ambiguo) se confía en la etiqueta contextual. */
       var canon = null;
-      try { var f = contradictionFigures(); canon = { propio: f.cobrado ? f.cobrado.v : null, alternativa: f.alternativa ? f.alternativa.v : null, costo: f.costo ? f.costo.v : null, neto: f.neto ? f.neto.v : null, cac: (f.cac && f.cac.length) ? f.cac[0].v : null, ltv: f.ltv ? f.ltv.v : null }; } catch (e) { canon = {}; }
+      try { var f = contradictionFigures(); canon = { propio: f.cobrado ? f.cobrado.v : null, alternativa: f.alternativa ? f.alternativa.v : null, costo: f.costo ? f.costo.v : null, neto: f.neto ? f.neto.v : null, cac: (f.cac && f.cac.length) ? f.cac[0].v : null, ltv: f.ltv ? f.ltv.v : null, fijos: f.fijos ? f.fijos.v : null }; } catch (e) { canon = {}; }
       var analyzed = null;
       try { analyzed = fixCitedLabelAnalyze(value, text, figureIdx, figureLen, canon); } catch (e) { analyzed = null; }
       if (analyzed && analyzed.label) {
@@ -18892,9 +19069,15 @@
     function fixCitedLabelAnalyze(value, text, figureIdx, figureLen, canon) {
       /* Sin frase (llamada vieja), vale el anclaje por valor de siempre. */
       if (text == null || figureIdx == null) {
-        var roles0 = ["propio", "alternativa", "costo", "neto", "cac", "ltv"];
-        var match0 = null, n0 = 0;
-        for (var i0 = 0; i0 < roles0.length; i0++) { if (canon[roles0[i0]] != null && canon[roles0[i0]] === value) { match0 = roles0[i0]; n0++; } }
+        /* v17.63 · Lote D (ítem 4): el fijo mensual también ancla por
+           valor, y se lee como costo («fijos» no es una etiqueta
+           visible: citedKindNoun no lo conoce). Si el valor coincide
+           a la vez con el costo por venta y con los fijos, es un solo
+           rol visible («costo»), no una ambigüedad: se cuentan
+           etiquetas visibles, no casilleros del canon. */
+        var roles0 = ["propio", "alternativa", "costo", "neto", "cac", "ltv", "fijos"];
+        var match0 = null, n0 = 0, seen0 = {};
+        for (var i0 = 0; i0 < roles0.length; i0++) { if (canon[roles0[i0]] != null && canon[roles0[i0]] === value) { var lab0 = roles0[i0] === "fijos" ? "costo" : roles0[i0]; if (!seen0[lab0]) { seen0[lab0] = true; match0 = lab0; n0++; } } }
         return { label: n0 === 1 ? match0 : "", definitive: n0 === 1 };
       }
       try {
@@ -19073,6 +19256,14 @@
               var destM56 = /(a|en|por)\s+(el\s+|la\s+)?(empresa\s+del\s+centro|negocio\s+del\s+centro|tienda\s+del\s+centro|florister[ií]a\s+del\s+centro|[a-záéíóúñ]+\s+del\s+centro|alternativa|competencia|otra\s+empresa|otro\s+negocio|la\s+otra\s+(tienda|empresa)|otro\s+proveedor)\b/i.exec(sent48);
               /* v17.56 · F4a-bis: el destino rival anula el precio propio solo cuando es el destino DE ESTA cifra: si después del destino hay otra cifra en la misma cláusula («me pagó $80.000 por una reparación que en el taller del centro le cobraban $100.000»), el destino es de esa cifra posterior, no de esta. */
               if (destM56 && !moneyFigures(sent48.slice(destM56.index + destM56[0].length)).length) return { label: "", definitive: true };
+              /* v17.63 · Lote D (ítem 4): el verbo propio no convierte
+                 el costo fijo mensual en precio propio: si el canon
+                 registra esta cifra como fijos mensuales y no es el
+                 precio propio declarado, la cifra es costo — la misma
+                 comprobación de canon que ya hace la rama OWN48
+                 (canon.propio === value). Sin canon de fijos, el
+                 verbo sigue mandando como antes. */
+              if (canon.fijos != null && canon.fijos === value && canon.propio !== value) return { label: "costo", definitive: true };
               return { label: "propio", definitive: true };
             }
             if (OWN48.test(sent48)) return { label: canon.propio === value ? "propio" : "", definitive: true };
@@ -19102,9 +19293,13 @@
             /* v17.57 · F2 (prueba 34, B2 C13 Q1): una cifra que es el precio de MI sesión/producto en un tramo de reservas o pedidos («6 reservas de $120.000» de mi sesión premium) es precio propio, aunque su valor coincida con el de la alternativa: el anclaje por valor no reclama una cifra gobernada por mi producto. */
             if (/\b(reservas?|pedidos?|encargos?|citas?)\b/i.test(seg48) && /\b(sesi[oó]n\s+premium|mi\s+(sesi[oó]n|producto|servicio|arreglo)|mis\s+(sesiones|productos|servicios|arreglos))\b/i.test(sent50) && !RIVAL_SENT50.test(sent50)) return { label: "propio", definitive: true };
           }
-          var roles = ["propio", "alternativa", "costo", "neto", "cac", "ltv"];
-          var match = null, n = 0;
-          for (var i = 0; i < roles.length; i++) { if (canon[roles[i]] != null && canon[roles[i]] === value) { match = roles[i]; n++; } }
+          /* v17.63 · Lote D (ítem 4): el fijo mensual también ancla por
+             valor y se lee como costo (ver la rama sin frase, arriba):
+             costo por venta y fijos con el mismo valor son un solo rol
+             visible, no una ambigüedad. */
+          var roles = ["propio", "alternativa", "costo", "neto", "cac", "ltv", "fijos"];
+          var match = null, n = 0, seenA = {};
+          for (var i = 0; i < roles.length; i++) { if (canon[roles[i]] != null && canon[roles[i]] === value) { var labA = roles[i] === "fijos" ? "costo" : roles[i]; if (!seenA[labA]) { seenA[labA] = true; match = labA; n++; } } }
           /* v17.45: un solo rol coincide -> ese rol; dos o ninguno ->
              sin rol (la cifra se cita sin etiqueta).
              v17.53 · F4–F5: una mención de producto sin ancla («El vestido de fiesta a $58.000», «la limpieza profunda de $75.000») no es el precio de nadie aunque su valor coincida con un rol: el anclaje por valor solo etiqueta una cifra cuya cláusula no trae ninguna mención de producto. */
@@ -22186,7 +22381,7 @@
       /* v17.35 (WS6) · N3: el turno actual es la primera repregunta
          pendiente: se calcula antes del bucle para marcarla en el hilo
          (etiqueta + botón de salto) en su propio sitio. */
-      var pendTurn = pendingStep(m.id);
+      var pendTurn = pendingStepRoutable63(m.id); /* v17.63 · Lote K: el turno es la repregunta enrutable */
       /* v17.32 (WS6) · Confirmaciones ya pintadas en este renderizado
          (por clave módulo:objetivo): cada entrada del registro se
          pinta una sola vez, en su sitio; las que no encuentran su
@@ -22395,7 +22590,7 @@
           t += analiaBubbleCls('<span class="qtag">Tu precio, para no adivinarlo</span>En tu respuesta de precios hay varias cifras y no me quedó claro cuál es tu precio: ¿cuál de estas es el tuyo?' + pcBtns + ' <button class="btn small" type="button" data-price-confirm="none">Ninguna de esas es mi precio</button>', "micro");
         }
       }
-      var pend = pendingStep(m.id);
+      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: la siguiente principal se muestra si no hay repregunta enrutable */
       if (isLocked) {
         /* Solo lectura: se muestran TODAS las preguntas que faltan, como
            consulta, y un aviso con el camino para activar el componente.
@@ -23124,6 +23319,50 @@
       return rec.probe ? [{ probe: rec.probe, answer: rec.answer || "", kind: "probe" }] : [];
     }
     function pendingStep(mid) { return pendingStepFor(state, mid); }
+    /* v17.63 · Lote K (re-enrutamiento, adenda (a) de la prueba 40):
+       una repregunta pendiente consume UNA sola respuesta. El
+       enrutador no persigue los pasos que se encolan después de
+       contestar una repregunta de esa misma pregunta: una vez
+       contestada la repregunta, el siguiente texto pertenece a la
+       siguiente pregunta principal. Por eso este predicado salta
+       los pasos pendientes de una pregunta cuyo hilo ya tiene una
+       respuesta, mientras quede una pregunta principal esperando.
+       Cuando ya no queda principal esperando (las preguntas del
+       componente ya están respondidas), los pasos que quedaron en
+       cola vuelven a ser el turno: ninguna repregunta legítima
+       queda sin contestar, solo se aplaza hasta cerrar las
+       principales. Excepción: las sondas de grado y evidencia, que
+       se ponen en cola con la respuesta principal como cierre del
+       bloque y se contestan seguidas. Es decisión por ESTADO (¿qué
+       hilo ya consumió una respuesta y qué principal espera?),
+       nunca por el contenido del texto. pendingStep() sin filtrar
+       se conserva
+       para todo lo demás (cierres, bloqueos, informes), que lee
+       «¿queda algo pendiente?» y no «¿a dónde va el siguiente
+       texto?». */
+    function pendingStepRoutable63(mid) {
+      var p = state;
+      if (!p || !mod(mid)) return null;
+      var total = mod(mid).questions.length;
+      var freshMain = answeredCountFor(p, mid) < total;
+      var n = answeredCountFor(p, mid);
+      for (var i = 0; i < n; i++) {
+        var steps = fuStepsFor(p, mid, i);
+        for (var j = 0; j < steps.length; j++) {
+          if (steps[j].answer || steps[j].skipped) continue;
+          var consumed = steps.some(function (st) { return st && st.answer; });
+          /* v17.63 · Lote K (3ª forma): las sondas de grado y de
+             evidencia son la excepción: se ponen en cola con la
+             respuesta principal, como cierre del bloque, y se
+             contestan seguidas aunque el hilo ya tenga una respuesta
+             (si no, la sonda de evidencia de M1 quedaba sin ruta a
+             mitad del componente y el drenaje entraba en bucle). */
+          if (consumed && freshMain && !degreeClassOf(steps[j].probe)) break;
+          return { qi: i, idx: j };
+        }
+      }
+      return null;
+    }
     /* v17.25 · Retar con cifras reales del negocio: el reto cita el precio,
        el costo, el volumen, la facturación mensual, el equipo y la
        conversión que el dueño ya contó, en cualquier componente — nunca
@@ -26149,7 +26388,7 @@
         toast("Gracias por aclararlo: lo dejé registrado y ya no te lo vuelvo a preguntar igual.");
         clarDoubleDuty = true; /* v17.38 WS2 · G2: el texto resuelve la aclaración Y responde a la pregunta del aviso (ver el guarda abajo). */
       }
-      var pend = pendingStep(m.id);
+      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: una repregunta ya contestada no vuelve a robar el texto siguiente */
       /* v17.34 (WS3) · F3: una sonda de grado nunca se borra en
          silencio ni se traga la siguiente respuesta principal. El
          texto que llega con la sonda del grado pendiente tiene tres
@@ -26205,7 +26444,17 @@
            repregunta pendiente, la sonda queda anotada en este registro
            y el modo se limpia — no queda pegado ni se dispara de nuevo. */
         if (ui.activeMode === "investigar" || ui.activeMode === "retar") consumeModeInto(rec, m.id, pend.qi);
-        pushNextStep(m, pend.qi);
+        /* v17.63 · Lote K (2ª forma — aplazamiento en la cola): al
+           contestar una repregunta NO se encola enseguida el paso
+           siguiente de esa misma pregunta: si quedara en cola, el
+           texto siguiente —que es la respuesta de la principal
+           siguiente— aterrizaría en él (adenda (a) de la prueba 40).
+           La continuación queda debida y la pone el cierre de
+           las principales (ver el vaciado de abajo); solo cuando ya
+           no queda principal esperando se sigue la cadena aquí
+           mismo, para que ninguna repregunta legítima quede sin
+           pedir. */
+        if (answeredCount(m.id) >= m.questions.length) pushNextStep(m, pend.qi);
         ensureGradeSteps(m.id, pend.qi);
         if (m.id === "M13" && pend.qi === 3) refreshMilestones();
         canvasAfterAnswer([m.id + ":" + pend.qi]); /* v17.9: la repregunta también puede cambiar el lienzo */
@@ -26415,6 +26664,36 @@
          faltaDato: una respuesta completa también tiene que cerrar su
          bloque con su grado de certeza, o el lienzo nunca lo valida. */
       ensureGradeSteps(m.id, step);
+      /* v17.63 · Lote K (3ª forma — aplazamiento hasta el cierre):
+         al contestar la ÚLTIMA principal se encola la continuación
+         que quedó debida de las preguntas anteriores: solo de hilos
+         que ya consumieron una respuesta y no tienen paso pendiente.
+         Un hilo fresco no se adelanta (su primer paso ya está en
+         cola o se pone por su propia puerta) y un paso pendiente no
+         se duplica. A mitad del componente el vaciado NO corre: la
+         continuación debida todavía no está en cola, así que el
+         texto siguiente no tiene paso que lo robe y va a la
+         principal siguiente. Sin esto, la continuación que la rama
+         de repregunta ya no encola al contestarla quedaría sin
+         pedir para siempre. */
+      (function () {
+        var done63 = 0;
+        try { done63 = answeredCount(m.id); } catch (e63a) { done63 = 0; }
+        if (done63 < m.questions.length) return;
+        for (var j63 = 0; j63 < done63; j63++) {
+          if (j63 === step) continue;
+          var rec63 = null;
+          try { rec63 = state && state.followups && state.followups[m.id] ? state.followups[m.id][j63] : null; } catch (e63b) { rec63 = null; }
+          if (!rec63 || !rec63.steps || !rec63.steps.length) continue;
+          var consumed63 = false, pend63 = false;
+          for (var k63 = 0; k63 < rec63.steps.length; k63++) {
+            var s63 = rec63.steps[k63];
+            if (s63 && s63.answer) consumed63 = true;
+            if (s63 && !s63.answer && !s63.skipped) pend63 = true;
+          }
+          if (consumed63 && !pend63) { try { pushNextStep(m, j63); } catch (e63c) {} }
+        }
+      })();
       if (ui.activeMode) clearActiveMode();
       if (m.id === "M13" && step === 3) refreshMilestones();
       canvasAfterAnswer([m.id + ":" + step]); /* v17.9: cada cambio real crea una versión nueva del lienzo */
@@ -26659,7 +26938,7 @@
     }
     function currentPrompt() {
       var m = mod(ui.module);
-      var pend = pendingStep(m.id);
+      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: compositor y enrutador muestran el mismo turno */
       if (pend) { var st = fuSteps(m.id, pend.qi)[pend.idx]; return { qi: pend.qi, text: st ? st.probe : "", q: questionFor(m, pend.qi) }; }
       var step = answeredCount(m.id);
       if (step < m.questions.length) { var dp = displayPrompt(m, step); return { qi: step, text: dp.text, q: dp.q }; }
@@ -28676,37 +28955,54 @@
       if (!key) return null;
       return { key: key, word: word.charAt(0).toUpperCase() + word.slice(1) };
     }
-    /* v17.62 · Lote E (P18/OBS-G): UNA sola fuente de «bloque más
-       débil» para lienzo, resumen y riesgo. Si el dueño declaró un
-       bloque en C1 Q12 y el cómputo dice otro, los tres sitios dicen
-       la misma frase que antes solo decía el riesgo: «Tú señalaste
-       X como el más débil; por solidez y estado, el más débil es
-       Y». Sin discrepancia (o sin bloque débil distinguible) no hay
-       nada que reconciliar y devuelve null. `weakItems` son los
-       empatados en lo más débil, con {key,title,state}; `displayItems`
-       es la misma lista con los estados que se muestran (lienzo). */
-    function weakestReconciledText61(weakItems, displayItems) {
-      var declared61 = null;
-      try { declared61 = declaredWeakestBlock58(); } catch (e) { declared61 = null; }
-      if (!declared61) return null;
-      var items = weakItems || [];
-      if (!items.length) return null;
-      for (var i = 0; i < items.length; i++) {
-        if (items[i] && items[i].key === declared61.key) return null;
-      }
-      var shown61 = displayItems || items;
-      if (!shown61.length) return null;
-      var weakWord61 = shown61.length > 1 ? "los más débiles son " : "el más débil es ";
-      return "Tú señalaste " + declared61.word + " como el más débil; por solidez y estado, " + weakWord61 + joinTitled(shown61);
+    /* v17.63 · Lote B (P18): la reconciliación del Lote E queda
+       retirada: coronaba el bloque computado y dejaba lo declarado
+       como frase subordinada. La fuente única vive ahora en
+       rankingVerdict: cuando el dueño declara un bloque en C1 Q12,
+       ESA declaración se corona como «el bloque más débil» en las
+       cuatro superficies, y el computado solo queda como nota en el
+       riesgo. Sin declaración, el computado sigue coronándose como
+       antes. */
+    /* v17.63 · Lote E (ítem 11): UNA sola plantilla de empate plano,
+       con la cualificación «los 9 bloques del lienzo»: el resumen
+       ejecutivo decía el empate sin calificar, mientras lienzo,
+       riesgo y cierre sí calificaban. Las cuatro superficies usan
+       esta frase; la versión sin calificar no se dice en ninguna.
+       Solo califica el texto cuando el veredicto YA es plano: no
+       cambia el cálculo del veredicto. */
+    function flatTieText63(v) {
+      var sc = (v && v.tieScore != null) ? v.tieScore : null;
+      return "los 9 bloques del lienzo van parejos" + (sc != null ? " a " + sc + "/100" : "") + ": no hay un bloque más débil ni más fuerte distinguible";
     }
     function rankingVerdict(r) {
       var weakest = r.weakest, tied = r.tiedWeakest;
+      /* v17.63 · Lote B (P18): UNA sola fuente para «el bloque más
+         débil»: cuando el dueño declaró un bloque en C1 Q12, ESA
+         declaración manda y se corona — es la declaración del dueño
+         del negocio. El bloque que el lienzo computa por solidez y
+         estado pasa a nota explicativa cuando difiere, sin coronarse.
+         La solidez, el estado y el ranking NO cambian (canvasRanking
+         intacto): solo qué se corona y cómo se presenta. Si el
+         declarado ya está entre los más débiles por cálculo, no
+         cambia nada. */
+      var declared63 = null, declaredEntry63 = null, declaredDiffers63 = false;
+      try { declared63 = declaredWeakestBlock58(); } catch (e) { declared63 = null; }
+      if (declared63) {
+        for (var de63 = 0; de63 < (r.entries || []).length; de63++) {
+          if (r.entries[de63].b.key === declared63.key) { declaredEntry63 = r.entries[de63]; break; }
+        }
+        if (declaredEntry63) {
+          declaredDiffers63 = !tied.some(function (e) { return e.b.key === declared63.key; });
+        }
+      }
+      var crownWeakest63 = declaredDiffers63 ? declaredEntry63 : weakest;
+      var crownTied63 = declaredDiffers63 ? [declaredEntry63] : tied;
       var hyp = mainAnswerText("M1", mod("M1").hypQ);
       var risk;
-      var emptyWeak = !weakest.txt || weakest.state.key === "vacio";
+      var emptyWeak = !crownWeakest63.txt || crownWeakest63.state.key === "vacio";
       var noEvidence = !!r.noEvidence;
       if (emptyWeak) {
-        var emptyTitles = tied.map(function (s) { return s.b.title; }).join(", ");
+        var emptyTitles = crownTied63.map(function (s) { return s.b.title; }).join(", ");
         risk = "Sin datos en " + emptyTitles + ": no se puede evaluar el riesgo todavía — el bloque está vacío.";
       } else {
         /* v17.25 · El riesgo se SINTETIZA, nunca se cita: qué se rompe,
@@ -28723,11 +29019,11 @@
           socios: "depender de un socio que no está asegurado ni comprometido",
           costos: "vender sin saber cuánto te cuesta cada venta"
         };
-        var gap = weakest.missTexts.length ? cleanMissJoin(weakest.missTexts) : "evidencia que lo sostenga";
-        var who = tied.length > 1
-          ? "Bloques empatados en lo más débil (" + tied.map(function (s) { return s.b.title; }).join(", ") + ")"
-          : weakest.b.title;
-        var fail = FAIL_MODE[weakest.b.key] || "sostener el modelo sobre un supuesto sin probar";
+        var gap = crownWeakest63.missTexts.length ? cleanMissJoin(crownWeakest63.missTexts) : "evidencia que lo sostenga";
+        var who = crownTied63.length > 1
+          ? "Bloques empatados en lo más débil (" + crownTied63.map(function (s) { return s.b.title; }).join(", ") + ")"
+          : crownWeakest63.b.title;
+        var fail = FAIL_MODE[crownWeakest63.b.key] || "sostener el modelo sobre un supuesto sin probar";
         /* v17.32 (WS4) · El hueco no se cita dos veces: si el primer
            hueco es el supuesto sin probar, la prueba que lo pone a
            prueba es «una evidencia concreta», no el mismo texto del
@@ -28735,32 +29031,32 @@
            y repetía «falta la prueba…»). Y el riesgo no dice dos veces
            lo mismo: se quitó «cada venta nueva se apoya en algo que
            todavía no probaste». */
-        var showMiss = (weakest.missTexts.length && /supuesto sin probar/.test(weakest.missTexts[0])) ? "una evidencia concreta de este bloque" : (weakest.missTexts.length ? cleanMissText(weakest.missTexts[0]) : "una evidencia concreta de este bloque");
+        var showMiss = (crownWeakest63.missTexts.length && /supuesto sin probar/.test(crownWeakest63.missTexts[0])) ? "una evidencia concreta de este bloque" : (crownWeakest63.missTexts.length ? cleanMissText(crownWeakest63.missTexts[0]) : "una evidencia concreta de este bloque");
         /* v17.56 · F7: la etiqueta «Riesgo principal:» ya la pone el que pinta el diagnóstico (canvasDiagnosisHtml): el texto la traía también y salía duplicada («Riesgo principal: Riesgo principal (…)») en Resumen y lienzo. */
         risk = "(" + who + "): si este bloque sigue como está, el modo en que se rompe el modelo es " + fail + ". Lo que cuesta es seguir operando sobre un supuesto: un mes malo basta para que se note. Todavía falta " + gap + ". Se pone a prueba cuando puedas mostrar " + showMiss + ": si esa evidencia no aparece, la tesis completa hay que revisarla.";
         /* v17.29 (WS3) - La alineacion con la hipotesis solo se afirma
            cuando la hipotesis de C1 habla DE VERDAD de este bloque:
            antes se decia con cualquier hipotesis escrita, aunque
            apuntara a otro frente. */
-        if (hyp && hyp.trim() && hypothesisMentionsBlock(hyp, weakest.b.key)) risk += " Tu propia hipótesis más riesgosa (C1) apunta al mismo punto débil: si resulta falsa, el modelo completo se tambalea, así que es la primera que hay que poner a prueba.";
-        /* v17.61 · Lote 1a (J): UNA sola fuente sin contradicción —
-           el riesgo nombra AMBOS bloques cuando difieren: el que el
-           dueño señaló en C1 Q12 y el que el lienzo computa por
-           solidez y estado. Si coinciden (o el declarado está entre
-           los empatados en lo más débil), no hay nada que
-           reconciliar y no se añade nada. */
-        /* v17.62 · Lote E (P18/OBS-G): la reconciliación es UNA sola
-           fuente (weakestReconciledText61): lienzo, resumen y riesgo
-           dicen la misma frase. */
-        var reconciled61 = null;
-        try { reconciled61 = weakestReconciledText61(tied.map(function (e) { return { key: e.b.key, title: e.b.title, state: e.state.key }; })); } catch (e) { reconciled61 = null; }
-        if (reconciled61) risk = reconciled61 + ". " + risk;
+        if (hyp && hyp.trim() && hypothesisMentionsBlock(hyp, crownWeakest63.b.key)) risk += " Tu propia hipótesis más riesgosa (C1) apunta al mismo punto débil: si resulta falsa, el modelo completo se tambalea, así que es la primera que hay que poner a prueba.";
+        /* v17.63 · Lote B (P18): la declaración manda y el computado
+           solo queda como nota: el riesgo se construye sobre el
+           bloque declarado, y la nota dice que el computado trae
+           menos evidencia por solidez y estado — sin coronarlo
+           (la frase vieja de veredicto ya no se dice en ninguna
+           superficie). Si el declarado ya está entre los
+           más débiles por cálculo, no hay nota que añadir. */
+        if (declaredDiffers63) {
+          var computedNote63 = "Tú señalaste " + declared63.word + " como el más débil, así que es el bloque que miramos primero. Por solidez y estado, " + joinTitled(tied.map(function (e) { return { key: e.b.key, title: e.b.title, state: e.state.key }; })) + (tied.length > 1 ? " traen" : " trae") + " menos evidencia";
+          risk = computedNote63 + ". " + risk;
+        }
       }
       /* v17.34 (WS5) · F6: en empate plano no hay punto débil
          distinguible: el riesgo no nombra los 9 bloques como «los más
          débiles» (eso era nombrarlos débiles y fuertes a la vez). */
       if (r.flat && !emptyWeak && !noEvidence) {
-        risk = "Los 9 bloques del lienzo van parejos" + (r.tieScore != null ? " a " + r.tieScore + "/100" : "") + ": no hay un bloque más débil ni más fuerte distinguible. El riesgo es general: con la evidencia pareja en todos los frentes, el primer dato real que consigas es el que va a romper el empate y mostrar dónde mirar primero.";
+        var tie63 = flatTieText63(r);
+        risk = tie63.charAt(0).toUpperCase() + tie63.slice(1) + ". El riesgo es general: con la evidencia pareja en todos los frentes, el primer dato real que consigas es el que va a romper el empate y mostrar dónde mirar primero.";
       }
       /* v17.35 (WS3) · F6: sin evidencia no hay riesgo que sintetizar
          sobre un bloque: el veredicto lo dice así y no nombra débil
@@ -28791,8 +29087,16 @@
          llevan su clave de bloque para que canvasDiagnosisHtml pueda
          cruzarlos con los estados del lienzo que se ve encima. */
       var strong = !r.strongest ? null : (r.tiedStrongest && r.tiedStrongest.length ? r.tiedStrongest : [r.strongest]).map(function (e) { return { key: e.b.key, title: e.b.title, state: e.state.key }; });
+      /* v17.63 · Lote B (P18): el bloque que el dueño declaró más
+         débil no puede coronarse también como el más fuerte: si el
+         cálculo lo trae como fuerte, se retira de la lista (y si no
+         queda ninguno, no hay bloque fuerte distinguible). */
+      if (declaredDiffers63 && strong) {
+        strong = strong.filter(function (s) { return s.key !== declared63.key; });
+        if (!strong.length) strong = null;
+      }
       return {
-        weak: noEvidence ? [] : tied.map(function (e) { return { key: e.b.key, title: e.b.title, state: e.state.key }; }),
+        weak: noEvidence ? [] : crownTied63.map(function (e) { return { key: e.b.key, title: e.b.title, state: e.state.key }; }),
         strong: strong,
         flat: r.flat,
         tieScore: r.tieScore != null ? r.tieScore : null,
@@ -28895,14 +29199,12 @@
       if (v.flat) {
         /* v17.61 · Lote 1a (ítem 11): el empate es de los 9 bloques
            del lienzo, no del negocio entero. */
-        var tie = "los 9 bloques del lienzo van parejos" + (v.tieScore != null ? " a " + v.tieScore + "/100" : "") + ": no hay un bloque más débil ni más fuerte distinguible";
+        var tie = flatTieText63(v);
         return "En tu lienzo, " + tie + ".";
       }
-      /* v17.62 · Lote E (OBS-G): la misma reconciliación que el
-         riesgo, el lienzo y el resumen. */
-      var recAudit61 = null;
-      try { recAudit61 = weakestReconciledText61(v.weak); } catch (e) { recAudit61 = null; }
-      if (recAudit61) return "En tu lienzo, " + recAudit61 + ".";
+      /* v17.63 · Lote B (P18): v.weak YA trae coronado lo declarado
+         (rankingVerdict, fuente única): la línea del cierre corona
+         el mismo bloque que el lienzo, el riesgo y el resumen. */
       var weakTxt = joinTitled(v.weak);
       var weakWord = v.weak.length > 1 ? "los bloques más débiles ahora son " : "el bloque más débil ahora es ";
       if (!v.strong) return "En tu lienzo, " + weakWord + weakTxt + (v.noStrongDistinguishable ? " y ningún bloque se distingue como el más fuerte." : " y todavía no hay un bloque fuerte.");
@@ -28961,14 +29263,14 @@
         weakLabel = "Bloques";
         /* v17.61 · Lote 1a (ítem 11): el empate es de los 9 bloques
            del lienzo, no del negocio entero. */
-        weakLine = "Los 9 bloques del lienzo van parejos" + (v.tieScore != null ? " a " + v.tieScore + "/100" : "") + ": no hay un bloque más débil ni más fuerte distinguible";
+        var tie63c = flatTieText63(v);
+        weakLine = tie63c.charAt(0).toUpperCase() + tie63c.slice(1);
       } else {
         weakLabel = v.weak.length > 1 ? "Bloques más débiles (empate)" : "Bloque más débil";
-        /* v17.62 · Lote E (OBS-G): la misma reconciliación del
-           riesgo, no solo el bloque computado. */
-        var reconciled61 = null;
-        try { reconciled61 = weakestReconciledText61(v.weak, weakShown); } catch (e) { reconciled61 = null; }
-        weakLine = reconciled61 || joinTitled(weakShown);
+        /* v17.63 · Lote B (P18): v.weak YA trae coronado lo declarado
+           (rankingVerdict, fuente única): el lienzo corona el mismo
+           bloque que el riesgo, el resumen y el cierre. */
+        weakLine = joinTitled(weakShown);
       }
       var strongLabel = (strongShown && strongShown.length > 1) ? "Bloques más fuertes (empate)" : "Bloque más fuerte";
       var strongLine = strongShown ? joinTitled(strongShown) : (v.noStrongDistinguishable ? "ningún bloque se distingue como el más fuerte" : "sin bloque fuerte todavía — empate");
@@ -30757,16 +31059,17 @@
       h += "<p><strong>Tesis elegida:</strong> " + esc(thesisTxt) + "</p>";
       try {
         var v58 = diagnosisVerdict();
-        var weakTxt = v58.noEvidence ? "todavía sin evidencia suficiente para distinguir bloques" : (v58.flat ? "todos los bloques van parejos" + (v58.tieScore != null ? " a " + v58.tieScore + "/100" : "") + ": no hay un bloque más débil ni más fuerte distinguible" : joinTitled(v58.weak));
-        /* v17.62 · Lote E (OBS-G y §14): el empate plano se califica
-           como el lienzo («no hay un bloque más débil ni más fuerte
-           distinguible»); y cuando declarado ≠ computado, el resumen
-           dice la misma reconciliación que el riesgo y el lienzo. */
-        if (!v58.noEvidence && !v58.flat) {
-          var rec58 = null;
-          try { rec58 = weakestReconciledText61(v58.weak); } catch (e) { rec58 = null; }
-          if (rec58) weakTxt = rec58;
-        }
+        var weakTxt = v58.noEvidence ? "todavía sin evidencia suficiente para distinguir bloques" : (v58.flat ? flatTieText63(v58) : joinTitled(v58.weak));
+        /* v17.63 · Lote E (ítem 11): el empate plano se dice con la
+           misma plantilla del lienzo, el riesgo y el cierre
+           («los 9 bloques del lienzo van parejos»), no con la
+           versión sin calificar. */
+        /* v17.62 · Lote E (§14): el empate plano se califica como el
+           lienzo («no hay un bloque más débil ni más fuerte
+           distinguible»). */
+        /* v17.63 · Lote B (P18): weakTxt YA trae coronado lo declarado
+           (rankingVerdict, fuente única): el resumen corona el mismo
+           bloque que el lienzo, el riesgo y el cierre. */
         var strongTxt = v58.strong ? joinTitled(v58.strong) : "sin bloque fuerte todavía";
         h += "<p><strong>Bloque más débil:</strong> " + esc(weakTxt) + " · <strong>Bloque más fuerte:</strong> " + esc(strongTxt) + ".</p>";
         h += "<p><strong>Riesgo principal:</strong> " + esc(v58.risk || "todavía sin definir") + "</p>";
@@ -32274,6 +32577,39 @@
       window.__cloudConflict = false; /* v17.27 (WS1) · la última escritura se negó por conflicto: no se subió nada para no perder respuestas */
       function markCloudMergeDone() { window.__cloudMergeDone = true; window.__cloudLoginPending = false; /* v17.27 (WS4) · la fusión de entrada terminó: la puerta de la restauración se abre */ if ((cloudDirty || Object.keys(cloudDirtyProjects).length || cloudMetaDirty) && window.__cloudSave) { try { window.__cloudSave(); } catch (e) {} } }
       var CLOUD_RETRY_DELAYS = [2000, 5000, 15000];
+      /* v17.63 · Lote G (FUGA S7-55/S7-59): TIEMPO LÍMITE REAL en cada
+         lectura/escritura de la nube de la cadena de subida. Antes no
+         había ninguno: una escritura colgada dejaba cloudWriteInFlight
+         en true y cloudStatus en «pending» para siempre —el reintento
+         nunca disparaba (no hay error que lo dispare), el segundo
+         proyecto nunca se intentaba y nada avisaba. Valor: 30.000 ms.
+         Una lectura/escritura sana resuelve en mucho menos de 2 o 3
+         segundos con conexión normal; 30 s es unas diez veces ese
+         margen, así que una escritura lenta pero sana no se marca como
+         fallida. Solo una operación de verdad colgada cumple el
+         límite, y al cumplirlo el estado pasa a «failed» con reintento
+         visible. El límite NO cancela la operación de fondo (la nube
+         no ofrece cancelación): si llega tarde, su resultado se ignora
+         por la guarda de generación, y el reintento vuelve a escribir
+         el MISMO documento por proyecto con .set(), así que nunca
+         duplica el proyecto ni sus respuestas. */
+      var CLOUD_OP_TIMEOUT_MS = 30000;
+      function cloudOpWithTimeout(promise, label) {
+        return new Promise(function (resolve, reject) {
+          var done = false;
+          var timer = setTimeout(function () {
+            if (done) return; done = true;
+            var err = new Error("La operación en la nube tardó demasiado: " + label);
+            err.code = "cloud-timeout";
+            reject(err);
+          }, CLOUD_OP_TIMEOUT_MS);
+          Promise.resolve(promise).then(function (v) {
+            if (done) return; done = true; clearTimeout(timer); resolve(v);
+          }, function (e) {
+            if (done) return; done = true; clearTimeout(timer); reject(e);
+          });
+        });
+      }
       var CLOUD_MAX_BYTES = 950000; /* v17.26 (WS5) · cerca del límite de 1 MiB por documento de Firestore (1.048.576 bytes): por encima, la escritura no puede tener éxito y no se reintenta */
       window.__cloudStatus = function () { return cloudStatus; };
       /* v17.61 · Lote 2 (cerebro): el token de sesión para el juicio
@@ -32750,6 +33086,8 @@
         var refusals = [];
         var refusalCodes = {}; /* v17.28 (WS3) · código por proyecto negado: el aviso final solo habla de «conflicto» cuando de verdad hubo uno; un «payload-too-large» no es un conflicto */
         var networkFailed = false;
+        var cloudTimedOut = false; /* v17.63 · Lote G: esta pasada cumplió el tiempo límite en al menos una operación */
+        var runDone = false; /* v17.63 · Lote G: la pasada ya terminó (éxito, fallo o tiempo cumplido): las respuestas tardías de operaciones colgadas no reanudan la cadena */
         var idx = 0;
         function scheduleRetry() {
           if (cloudRetries < CLOUD_RETRY_DELAYS.length) {
@@ -32766,11 +33104,21 @@
         }
         function onProjectError(id, err) {
           if (myGen !== cloudWriteGen) return;
+          if (runDone) return;
           /* Fallo de RED en este proyecto: no se subió nada de él;
              sigue con los demás y el reintento cubre los que
              faltaron (siguen sucios). */
           networkFailed = true;
           window.__cloudError = { code: (err && err.code) || "cloud-read-failed", message: String((err && err.message) || err || "") };
+          if (err && err.code === "cloud-timeout") {
+            /* v17.63 · Lote G: la operación colgó —casi seguro la
+               conexión entera, no ese proyecto—: seguir con el
+               siguiente proyecto solo apilaría otra espera de 30 s.
+               Se aborta la cadena (los que faltaron siguen sucios)
+               y el reintento programado los cubre a todos. */
+            cloudTimedOut = true;
+            return finishRun();
+          }
           return nextProject();
         }
         function writeOneProject(id) {
@@ -32780,7 +33128,7 @@
             /* Proyecto borrado en local: solo se borra su documento
                por proyecto si la lápida lo borra de verdad. */
             if (!tomb) { delete cloudDirtyProjects[id]; return nextProject(); }
-            return cloudItemsRef().doc(id).get().then(function (snap) {
+            return cloudOpWithTimeout(cloudItemsRef().doc(id).get(), "leer tu proyecto").then(function (snap) {
               if (myGen !== cloudWriteGen) return;
               if (!snap || !snap.exists || !snap.data || !snap.data() || snap.data().data == null) { delete cloudDirtyProjects[id]; return nextProject(); }
               var cloudProj = null;
@@ -32792,14 +33140,14 @@
                 return nextProject();
               }
               if (!tombstoneDrops(tomb, cloudProj)) { delete cloudDirtyProjects[id]; return nextProject(); }
-              return cloudItemsRef().doc(id).delete().then(function () {
+              return cloudOpWithTimeout(cloudItemsRef().doc(id).delete(), "borrar tu proyecto").then(function () {
                 if (myGen !== cloudWriteGen) return;
                 delete cloudDirtyProjects[id];
                 return nextProject();
               });
             }).catch(function (err) { return onProjectError(id, err); });
           }
-          return cloudItemsRef().doc(id).get().then(function (snap) {
+          return cloudOpWithTimeout(cloudItemsRef().doc(id).get(), "leer tu proyecto").then(function (snap) {
             if (myGen !== cloudWriteGen) return;
             var cloudProj = null, hasCloud = false;
             if (snap && snap.exists && snap.data && snap.data() && snap.data().data != null) {
@@ -32821,7 +33169,7 @@
                 return nextProject();
               }
               if (tomb && tombstoneDrops(tomb, merged.proj)) {
-                return cloudItemsRef().doc(id).delete().then(function () {
+                return cloudOpWithTimeout(cloudItemsRef().doc(id).delete(), "borrar tu proyecto").then(function () {
                   if (myGen !== cloudWriteGen) return;
                   delete cloudDirtyProjects[id];
                   return nextProject();
@@ -32861,11 +33209,11 @@
               window.__cloudConflict = true;
               return nextProject();
             }
-            return cloudItemsRef().doc(id).set({
+            return cloudOpWithTimeout(cloudItemsRef().doc(id).set({
               email: me.email,
               data: payload.json,
               actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
-            }).then(function () {
+            }), "guardar tu proyecto").then(function () {
               if (myGen !== cloudWriteGen) return;
               /* La fusión adoptó respuestas de la nube: esta pestaña
                  las adopta en local también, para no volver a subir
@@ -32885,6 +33233,7 @@
           }).catch(function (err) { return onProjectError(id, err); });
         }
         function nextProject() {
+          if (runDone) return; /* v17.63 · Lote G: la pasada ya terminó; una respuesta tardía no la reanuda */
           if (myGen !== cloudWriteGen) return; /* una escritura más reciente ya arrancó: esta pasada es vieja y no manda */
           if (idx >= dirtyIds.length) return finishRun();
           var id = dirtyIds[idx++];
@@ -32892,10 +33241,19 @@
         }
         function finishRun() {
           if (myGen !== cloudWriteGen) return;
+          if (runDone) return;
+          runDone = true;
           if (networkFailed) {
             cloudWriteInFlight = false;
             cloudSaveWaitersFinish(false);
             scheduleRetry();
+            /* v17.63 · Lote G: cumplido el tiempo límite, el estado es
+               «failed» AHORA (visible, con su reintento programado),
+               no «pending» hasta agotar los reintentos: «pending» sin
+               fin era justo la falsa calma de la fuga. El temporizador
+               de reintento sigue vivo y al disparar vuelve a «pending»
+               con «lo intento de nuevo…». */
+            if (cloudTimedOut) setCloudStatus("failed");
             return;
           }
           var afterMeta = function () {
@@ -32930,7 +33288,7 @@
             }
           };
           if (metaNeeded) {
-            writeCloudMeta(localShape).then(function () {
+            cloudOpWithTimeout(writeCloudMeta(localShape), "guardar los datos de tu cuenta").then(function () {
               if (myGen !== cloudWriteGen) return;
               cloudMetaDirty = false;
               afterMeta();
@@ -32942,6 +33300,7 @@
               cloudWriteInFlight = false;
               cloudSaveWaitersFinish(false);
               scheduleRetry();
+              if (err && err.code === "cloud-timeout") setCloudStatus("failed"); /* v17.63 · Lote G: mismo «failed» visible que en los proyectos */
             });
           } else afterMeta();
         }
@@ -33548,7 +33907,7 @@
       /* ---------- Sesión ---------- */
       function lockScreen(msg) {
         if (window.__bootAuthTimer) { clearTimeout(window.__bootAuthTimer); window.__bootAuthTimer = null; }
-        me = null; isAdmin = false; window.__isAdmin = false; window.__authResolved = true; /* v17.34 (WS8) · F12d: sin sesión también se sabe: la autenticación resolvió */ window.__courtesy = false; window.__courtesyUntil = null; /* v17.23: al cerrar sesión se borra la cortesía */
+        me = null; isAdmin = false; window.__isAdmin = false; window.__authResolved = true; /* v17.34 (WS8) · F12d: sin sesión también se sabe: la autenticación resolvió */ window.__courtesy = false; window.__courtesyUntil = null; /* v17.23: al cerrar sesión se borra la cortesía */ window.__userDocPending = false; /* v17.63 · Lote J: sin sesión no hay documento por conocer */
         window.__cloudLoggedIn = false; /* v17.27 (WS4) · sin sesión no hay confirmación en la nube */
         window.__cloudLoginPending = false; /* v17.27 (WS4) · sin sesión no hay fusión de entrada en curso */
         window.__cloudMergeDone = false; window.__cloudConflict = false; /* v17.27 (WS1) · al cerrar sesión la puerta de la nube se vuelve a cerrar hasta la próxima fusión de entrada */
@@ -33594,6 +33953,7 @@
               email: user.email, rol: "admin", activo: true,
               creadoEn: firebase.firestore.FieldValue.serverTimestamp()
             }).then(function () {
+              window.__userDocPending = false; /* v17.63 · Lote J: el documento del admin ya existe */
               if (!isAdmin) { isAdmin = true; window.__isAdmin = true; $("accountRole").textContent = "Administrador"; $("navAdmin").style.display = ""; try { renderResumen(); renderProgressPanel(); } catch (e) {} }
             });
             return;
@@ -33602,12 +33962,23 @@
             ref.get().then(function (snap2) {
               if (snap2.exists) { applyUserDoc55(user, snap2, ref); }
               else { auth.signOut(); lockScreen("Esta cuenta no está autorizada en Analía."); }
-            }).catch(function () { /* sin nube: se queda la entrada provisional */ });
+            }).catch(function () { /* v17.63 · Lote J: sin nube no se puede verificar la cortesía: la espera termina con el veredicto final */ window.__userDocPending = false; try { renderResumen(); renderProgressPanel(); } catch (e55f) {} });
           }, 1200);
           return;
         }
         var d = snap.data() || {};
         maybePromptMustChange(d); /* v17.58 · Lote E (punto 43): cambio forzado en primer inicio de sesión. */
+        /* v17.63 · Lote J (adenda b): el documento llegó: se acaba la
+           espera de la entrada provisional y se repinta el Resumen
+           (y el panel de progreso) cuando cambia la cortesía, no
+           solo cuando cambia el rol de admin. Si la entrada era
+           provisional, la primera pintura fue la nota neutra y el
+           repintado pone el veredicto final aunque la cortesía no
+           haya cambiado. */
+        var wasPending55 = window.__userDocPending === true;
+        var prevCourtesy55 = window.__courtesy;
+        var prevUntil55 = window.__courtesyUntil;
+        window.__userDocPending = false;
         window.__courtesy = d.cortesia === true;
         window.__courtesyUntil = (d.cortesia === true && d.cortesiaHasta) ? d.cortesiaHasta : null;
         try { window.localStorage.setItem(LS_KEY + "." + user.uid + ".courtesy", JSON.stringify({ cortesia: d.cortesia === true, cortesiaHasta: window.__courtesyUntil })); } catch (e) {}
@@ -33622,6 +33993,13 @@
           $("accountRole").textContent = adminNow ? "Administrador" : "Usuario";
           $("navAdmin").style.display = adminNow ? "" : "none";
           try { renderResumen(); renderProgressPanel(); } catch (e) {}
+        }
+        /* v17.63 · Lote J (adenda b): la cortesía cambió (o la entrada
+           era provisional): se repinta el Resumen y el panel de
+           progreso, y la línea de cortesía de la barra (Lote H). */
+        if (wasPending55 || prevCourtesy55 !== window.__courtesy || prevUntil55 !== window.__courtesyUntil) {
+          try { renderResumen(); renderProgressPanel(); } catch (e) {}
+          try { if (typeof renderSidebarCourtesy === "function") renderSidebarCourtesy(); } catch (e55s) {}
         }
       }
       auth.onAuthStateChanged(function (user) {
@@ -33642,15 +34020,25 @@
         var hasLocalCopy55 = false;
         try { hasLocalCopy55 = !!window.localStorage.getItem(LS_KEY + "." + user.uid); } catch (e55) { hasLocalCopy55 = false; }
         if (hasLocalCopy55 || isAdm55) {
+          /* v17.63 · Lote J (adenda b): la entrada es provisional:
+             el documento del usuario todavía no se conoce y el
+             Resumen no pinta ningún veredicto de pago hasta que
+             llegue. La caché solo adelanta la espera si trae una
+             cortesía vigente: entonces ya hay un veredicto que
+             pintar y el documento, al llegar, lo confirma o lo
+             corrige (applyUserDoc55 repinta si cambió). */
+          window.__userDocPending = true;
           try {
             var cc55 = window.localStorage.getItem(LS_KEY + "." + user.uid + ".courtesy");
             if (cc55) { var ccObj55 = JSON.parse(cc55); window.__courtesy = ccObj55.cortesia === true; window.__courtesyUntil = ccObj55.cortesiaHasta || null; }
           } catch (e55c) {}
+          if (courtesyIsActive()) window.__userDocPending = false;
           enterAs(user, isAdm55);
           var ref55 = db.collection("usuarios").doc(user.uid);
-          ref55.get().then(function (snap55) { applyUserDoc55(user, snap55, ref55); }).catch(function () { /* sin nube: se queda la entrada provisional */ });
+          ref55.get().then(function (snap55) { applyUserDoc55(user, snap55, ref55); }).catch(function () { /* v17.63 · Lote J: sin nube no se puede verificar la cortesía: la espera termina con el veredicto final */ window.__userDocPending = false; try { renderResumen(); renderProgressPanel(); } catch (e55f) {} });
           return;
         }
+        window.__userDocPending = false; /* v17.63 · Lote J: sin copia local la entrada espera la lectura del documento, no es provisional */
         var ref = db.collection("usuarios").doc(user.uid);
         ref.get().then(function (snap) {
           var isAdm = (user.email || "").toLowerCase() === ADMIN_EMAIL;
@@ -34258,6 +34646,13 @@
 
       function renderAdminUsers() {
         if (!isAdmin) return;
+        /* v17.63 · Lote I (menor 9): una lectura nueva de la lista
+           empieza sin el error de la lectura anterior: este mensaje
+           es el estado de ESTA lectura, no un resto de la anterior.
+           Vale para cualquier error transitorio, no solo para uno
+           concreto. */
+        var mClear = $("adminListMsg");
+        if (mClear) { mClear.textContent = ""; mClear.className = "admin-msg"; }
         /* v17.62 · Lote G: la nueva generación invalida el conteo
            anterior ANTES de pintar nada: mientras la nueva lectura va
            en vuelo la etiqueta dice «Contando…», nunca el conteo de
@@ -34271,6 +34666,13 @@
         var failedStores61 = 0;
         var list = $("adminUserList");
         db.collection("usuarios").get().then(function (qs) {
+          /* v17.63 · Lote I (menor 9): guarda de generación — una
+             lectura vieja no repinta la lista ni limpia el mensaje de
+             la lectura nueva; y la lectura buena deja el mensaje vacío,
+             para cualquier error transitorio anterior. */
+          if (gen61 !== founderRenderGen61) return;
+          var mOk = $("adminListMsg");
+          if (mOk) { mOk.textContent = ""; mOk.className = "admin-msg"; }
           if (qs.empty) { list.innerHTML = '<p style="color:var(--muted);font-size:13.5px">Todavía no hay usuarios registrados.</p>'; if (gen61 === founderRenderGen61) { founderUsedCount = 0; founderCountReady61 = true; } renderFounderState(); return; }
           list.innerHTML = "";
           var pending = 0;
@@ -34430,6 +34832,10 @@
             });
           });
         }).catch(function (err) {
+          /* v17.63 · Lote I (menor 9): el error de una lectura vieja
+             no tapa la lista de la lectura nueva; el error real de la
+             lectura vigente se sigue mostrando igual. */
+          if (gen61 !== founderRenderGen61) return;
           list.innerHTML = "";
           var m = $("adminListMsg");
           m.textContent = "No se pudo cargar la lista: " + friendlyError(err);
