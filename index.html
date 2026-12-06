@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.63 -->
+    <!-- Analía v17.64 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -9635,6 +9635,312 @@
       });
       return out;
     }
+    /* v17.64 · Lote B (fallos 5+6+7): puerta de emisión de líneas por
+       canal. cacChannelLines58() es el ÚNICO punto de salida: ninguna
+       superficie vuelve a derivar líneas por canal por su cuenta. Cada
+       entrada pasa CUATRO comprobaciones, en este orden, antes de
+       emitirse: (a) declaración — la cifra fue declarada COMO CAC para
+       ese canal en SU PROPIA oración (marca de adquisición ligada a la
+       cifra dentro de su oración, o en la oración adyacente del MISMO
+       paso cuando la propia oración trae el verbo de costo o «por
+       cliente»; la comisión vale como declaración cuando su propia
+       oración trae canal + «comisión» + «por <unidad>»); cada paso de
+       seguimiento se escanea por separado, con su propia oración — un
+       «por cliente» o una marca de otro paso no valida esta cifra;
+       (b) rol canónico — el valor no está registrado en el canon con
+       otro rol (precio, neto/margen, total de periodo: venta de
+       producto × cantidad, o resultado de una resta de margen), PERO
+       solo cuando la declaración es inferida (comisión u oración
+       adyacente): una declaración EXPLÍCITA en la propia oración manda
+       sobre la coincidencia de valor, porque el canon es por valor y
+       no distingue dos cifras distintas con el mismo número (prueba
+       35, FAM3: CAC $6.000 y neto $6.000); la frase que gobierna ESTA
+       cifra se comprueba siempre (precio/neto en su oración, total de
+       periodo, resta); (c)
+       corrección vigente — manda la cifra corregida por canal y queda
+       vetada por valor cualquier cifra explícitamente negada como CAC
+       en una resolución; (d) canal propio — el canal es el de la
+       mención más cercana DENTRO de la oración de la cifra; sin canal
+       en su oración no hay línea. Las entradas calculadas (computed)
+       y las corregidas (src «corregido») pasan por derivación: su
+       valor se comprueba contra el canon y las correcciones, pero no
+       necesitan marca en una oración (el cálculo y la corrección SON
+       la declaración). */
+    function cacGateNormChannel64(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, "").trim(); }
+    /* Las partes de combinedAnswer(mid, qi) con sus offsets, para
+       localizar en qué paso vive una cifra (misma composición que
+       combinedAnswer: principal + pasos contestados sin la sonda del
+       grado, unidos con un espacio). */
+    function cacGateParts64(mid, qi) {
+      if (!state || !state.answers || !state.answers[mid]) return { text: "", parts: [] };
+      var raw = [state.answers[mid][qi] || ""];
+      var steps = [];
+      try { steps = fuSteps(mid, qi); } catch (e) { steps = []; }
+      for (var j = 0; j < steps.length; j++) {
+        if (!steps[j] || !steps[j].answer) continue;
+        try { if (isGradeWordStep(steps[j])) continue; } catch (e2) {}
+        raw.push(steps[j].answer);
+      }
+      var text = raw.join(" ");
+      var parts = [], off = 0;
+      for (var k = 0; k < raw.length; k++) {
+        parts.push({ text: raw[k], start: off, end: off + raw[k].length });
+        off += raw[k].length + 1;
+      }
+      return { text: text, parts: parts };
+    }
+    /* Oraciones de un paso, con sus spans. Terminan en . ! ? ; o salto;
+       un punto entre dos dígitos es separador de miles, no fin de frase
+       (misma regla que sentenceBounds62). */
+    function cacGateSentences64(t) {
+      var s = String(t || ""), out = [], start = 0;
+      function isTerm(ch, i) {
+        if (ch === "!" || ch === "?" || ch === ";" || ch === "\n") return true;
+        if (ch === ".") {
+          var pv = i > 0 ? s[i - 1] : "", nx = i + 1 < s.length ? s[i + 1] : "";
+          return !( /\d/.test(pv) && /\d/.test(nx) );
+        }
+        return false;
+      }
+      for (var i = 0; i < s.length; i++) {
+        if (isTerm(s[i], i)) {
+          var txt = s.slice(start, i + 1);
+          if (txt.trim()) out.push({ text: txt, start: start, end: i + 1 });
+          start = i + 1;
+        }
+      }
+      if (start < s.length) {
+        var tail = s.slice(start);
+        if (tail.trim()) out.push({ text: tail, start: start, end: s.length });
+      }
+      return out;
+    }
+    /* El canal de la mención más cercana DENTRO de la oración de la
+       cifra (regla F3b: el que la precede gobierna; uno de después
+       cuenta con +30, como channelNearFigure). Sin tildes, en singular
+       o plural. */
+    function cacGateChannelInSentence64(stepText, sentSpan, figI, figLen) {
+      function esc64(x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+      var norm = String(stepText || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      var s0 = sentSpan.start, s1 = sentSpan.end;
+      var fe = figI + (figLen || 0);
+      var best = null, bestD = 1e9;
+      for (var ci = 0; ci < CAC_CHANNELS.length; ci++) {
+        var ch = CAC_CHANNELS[ci];
+        var base = ch.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        var re = new RegExp("\\b" + esc64(base) + "s?\\b", "g");
+        var m;
+        while ((m = re.exec(norm)) !== null) {
+          var idx = m.index;
+          if (idx < s0) { if (m.index === re.lastIndex) re.lastIndex++; continue; }
+          if (idx >= s1) break;
+          var d;
+          if (idx + m[0].length <= figI) d = figI - (idx + m[0].length);
+          else if (idx >= fe) d = idx - fe + 30;
+          else d = 0;
+          if (d < bestD) { bestD = d; best = ch; }
+          if (m.index === re.lastIndex) re.lastIndex++;
+        }
+      }
+      return best;
+    }
+    /* Total de periodo: en la oración de la cifra, un conteo N por un
+       precio P da justo la cifra (venta de producto × cantidad, como
+       40 paquetes a $25.000 = $1.000.000 en 3 meses). Solo con marca
+       de venta, inversión o periodo en la oración; un porcentaje nunca
+       es un conteo. */
+    function cacGateIsPeriodTotal64(sentText, figValue) {
+      var s = String(sentText || "");
+      if (!(/vend[ií]|vendimos|vendió|ventas|vendido|invert[ií]|invertimos|gast[eé]|gastamos|gasto|inversi[oó]n|presupuesto|meses|trimestre/i.test(s))) return false;
+      var figs = [];
+      try { figs = moneyFigures(s) || []; } catch (e) { figs = []; }
+      var nums = [], re = /(\d[\d.,]*)/g, m;
+      while ((m = re.exec(s)) !== null) {
+        var ms = m.index, me = ms + m[0].length;
+        var insideMoney = false;
+        for (var fi = 0; fi < figs.length; fi++) {
+          var fs = figs[fi].i, fe2 = fs + (figs[fi].len || 0);
+          if (ms >= fs && me <= fe2) { insideMoney = true; break; }
+        }
+        if (insideMoney) continue;
+        if (/^\s*%/.test(s.slice(me, me + 2))) continue;
+        var n = parseInt(m[1].replace(/[.,]/g, ""), 10);
+        if (isNaN(n) || n < 2) continue;
+        nums.push(n);
+      }
+      for (var ni = 0; ni < nums.length; ni++) {
+        for (var pi = 0; pi < figs.length; pi++) {
+          var p = figs[pi];
+          if (p.v == null || p.v >= figValue) continue;
+          if (nums[ni] * p.v === figValue) return true;
+        }
+      }
+      return false;
+    }
+    /* Resultado de una resta de margen: «$A menos $B, o sea $T» con
+       A − B = T en la oración de la cifra. */
+    function cacGateIsSubtractionResult64(sentText, figValue) {
+      var s = String(sentText || "");
+      var re = /\$\s*([\d.,]+)\s*menos\s*\$?\s*([\d.,]+)\s*,?\s*o\s+sea\s*\$?\s*([\d.,]+)/gi, m;
+      while ((m = re.exec(s)) !== null) {
+        var a = parseInt(m[1].replace(/[.,]/g, ""), 10);
+        var b = parseInt(m[2].replace(/[.,]/g, ""), 10);
+        var t = parseInt(m[3].replace(/[.,]/g, ""), 10);
+        if (!isNaN(a) && !isNaN(b) && !isNaN(t) && a - b === t && t === figValue) return true;
+      }
+      return false;
+    }
+    /* Correcciones vigentes, leídas en vivo de state.contradictions en
+       cada render: mandato por canal (corrected.cacChannels o
+       corrected.cac con canal; manda la última resolución) y valores
+       vetados (cifras explícitamente negadas como CAC en el texto de
+       la resolución: «Los $600.000 no son un costo por cliente»). La
+       ventana de la negación termina en la cifra siguiente, para que
+       la refutación de otra cifra no contamine a esta. */
+    function cacGateCorrections64() {
+      var out = { mandate: {}, vetoed: {} };
+      var list = [];
+      try { list = (state && state.contradictions) || []; } catch (e) { list = []; }
+      list.forEach(function (rec) {
+        if (!rec || rec.status !== "resolved" || !rec.corrected) return;
+        var corr = rec.corrected;
+        if (corr.cacChannels && typeof corr.cacChannels === "object") {
+          Object.keys(corr.cacChannels).forEach(function (ch) {
+            var cc = corr.cacChannels[ch];
+            var v = (cc && typeof cc.v === "number") ? cc.v : (typeof cc === "number" ? cc : null);
+            if (v != null) out.mandate[cacGateNormChannel64(ch)] = v;
+          });
+        }
+        if (corr.cac && typeof corr.cac.v === "number" && corr.cac.channel) out.mandate[cacGateNormChannel64(corr.cac.channel)] = corr.cac.v;
+        var res = String(rec.resolution || "");
+        if (res) {
+          var figs = [];
+          try { figs = moneyFigures(res) || []; } catch (e2) { figs = []; }
+          figs.forEach(function (f, k) {
+            var fEnd = f.i + (f.len || 0);
+            var nextStart = k + 1 < figs.length ? figs[k + 1].i : res.length;
+            var prevEnd = k > 0 ? figs[k - 1].i + (figs[k - 1].len || 0) : 0;
+            var after = res.slice(fEnd, Math.min(nextStart, fEnd + 140));
+            var before = res.slice(Math.max(prevEnd, f.i - 60), f.i);
+            if (/\bno\s+(es|son|ser[aá]|era|eran|fue|fueron)?\s*(el\s+|un\s+|una\s+)?(costo\s+por\s+cliente|costo\s+de\s+adquirir|CAC)\b/i.test(after)) out.vetoed[f.v] = true;
+            else if (/,\s*no\s+(el\s+|un\s+)?(costo\s+por\s+cliente|costo\s+de\s+adquirir|CAC)\b/i.test(after)) out.vetoed[f.v] = true;
+            else if (/\bno\s+(es|son|ser[aá]|era|eran|fue|fueron)?\s*(el\s+|un\s+|una\s+)?(costo\s+por\s+cliente|costo\s+de\s+adquirir|CAC)\b[^$]{0,40}$/i.test(before)) out.vetoed[f.v] = true;
+          });
+        }
+      });
+      return out;
+    }
+    /* La puerta: true cuando la entrada puede emitirse como línea por
+       canal. (a) declaración, (b) rol canónico, (c) corrección vigente,
+       (d) canal propio — en ese orden. */
+    function cacGatePass64(c, reg, corr) {
+      if (!c || c.v == null) return false;
+      var vetoed = (corr && corr.vetoed) || {};
+      var mandate = (corr && corr.mandate) || {};
+      /* Entradas corregidas: la corrección misma declara canal y valor
+         (ya validada contra el canon por correctedValidated58). */
+      if (c.src === "corregido") return true;
+      /* Entradas calculadas (inversión ÷ clientes): la derivación es la
+         declaración; solo se comprueban el canon y las correcciones. */
+      if (c.computed) {
+        if (vetoed[c.v]) return false;
+        var roleC = null;
+        try { roleC = canonRoleOfValue58(c.v, reg); } catch (e) { roleC = null; }
+        if (roleC && roleC !== "cac") return false;
+        return true;
+      }
+      var m = /^M(\d+):(\d+)$/.exec(String(c.src || ""));
+      if (!m || c.i == null || c.i < 0) return false;
+      var mid = "M" + m[1], qi = parseInt(m[2], 10);
+      var gp = cacGateParts64(mid, qi);
+      var step = null;
+      for (var s = 0; s < gp.parts.length; s++) {
+        if (c.i >= gp.parts[s].start && c.i < gp.parts[s].end) { step = gp.parts[s]; break; }
+      }
+      if (!step) return false;
+      var li = c.i - step.start;
+      var sents = cacGateSentences64(step.text);
+      var si = -1;
+      for (var k = 0; k < sents.length; k++) {
+        if (li >= sents[k].start && li < sents[k].end) { si = k; break; }
+      }
+      if (si < 0) return false;
+      var sent = sents[si].text;
+      var sentStart = sents[si].start;
+      var ACQ = /(adquirir|adquisici[oó]n|\bCAC\b|costo de adquirir)/i;
+      var COSTV = /(me\s+cuesta|cuesta|me\s+cost[oó]|cost[oó]|invert[ií]|gast[eé]|pagu[eé]|pago)\b/i;
+      var PER = /(por (cada )?(cliente|clienta|alumna|alumno|vecina|vecino|persona)|cada (cliente|clienta|alumna|alumno|vecina|vecino|persona))/i;
+      /* (a) Declaración en su propia oración. Se anota CÓMO se declaró:
+         a1 = marca fuerte de adquisición en su propia oración;
+         a4 = marca de persona («conseguí/traer un cliente») antes de
+         la cifra en su propia oración; a3 = comisión declarada en su
+         propia oración; a2 = marca fuerte en la oración adyacente DEL
+         MISMO PASO, con verbo de costo o «por cliente» en la propia.
+         La distinción importa en (b): una declaración EXPLÍCITA en la
+         propia oración (a1/a4) manda sobre una coincidencia de valor —
+         el mismo número puede ser a la vez el CAC declarado y lo neto
+         (prueba 35, FAM3: CAC $6.000 por recomendación y neto $6.000
+         por taza; la primera venta apenas cubre lo que cuesta
+         conseguirlo). El veto por valor del canon solo vale donde la
+         declaración es INFERIDA (a3/a2): ahí el número no fue
+         declarado como CAC por el dueño en esa oración. */
+      var declKind = null;
+      if (ACQ.test(sent)) declKind = "a1";
+      if (!declKind) {
+        var beforeFig = sent.slice(0, li - sentStart);
+        if (/(consegu[ií]|traer (un )?(cliente|clienta|alumna|alumno|vecina|vecino|persona))/i.test(beforeFig) && /(cliente|clienta|alumna|alumno|vecina|vecino|persona)/i.test(sent)) declKind = "a4";
+      }
+      if (!declKind) {
+        /* Comisión declarada en su propia oración: canal + «comisión» + «por <unidad>» (no temporal). */
+        var ownChForComm = null;
+        try { ownChForComm = channelSetNearFigure58(step.text, { i: li, len: c.len || 0 }) || cacGateChannelInSentence64(step.text, sents[si], li, c.len || 0); } catch (e) { ownChForComm = null; }
+        if (ownChForComm && /\bcomisi[oó]n\b/i.test(sent) && /\bpor\s+(?!mes(?:es)?\b|d[ií]a(?:s)?\b|semana(?:s)?\b|a[ñn]o(?:s)?\b|hora(?:s)?\b)([a-záéíóúñ]+)\b/i.test(sent)) declKind = "a3";
+      }
+      if (!declKind) {
+        /* Marca en la oración adyacente DEL MISMO PASO, con verbo de
+           costo o «por cliente» en la propia oración: un CAC legítimo
+           cuya marca vive en la frase anterior sigue emitiéndose; una
+           marca de otro paso no valida nada. */
+        var adjHas = false;
+        if (si > 0 && ACQ.test(sents[si - 1].text)) adjHas = true;
+        if (si + 1 < sents.length && ACQ.test(sents[si + 1].text)) adjHas = true;
+        if (adjHas && (COSTV.test(sent) || PER.test(sent) || (c.unit && /por (cliente|clienta|alumna|alumno|vecina|vecino|persona)/i.test(String(c.unit))))) declKind = "a2";
+      }
+      if (!declKind) return false;
+      /* (b) Rol canónico y otros roles. El veto por VALOR del canon
+         (un mismo número con otro rol) solo se aplica a declaraciones
+         inferidas (a3/a2): en una declaración explícita (a1/a4) el
+         canon no puede distinguir esta cifra de la otra con el mismo
+         número, y la frase que gobierna ESTA cifra ya se comprueba
+         abajo (cacFigureIsPriceOrNet61, total de periodo, resta). */
+      var roleB = null;
+      try { roleB = canonRoleOfValue58(c.v, reg); } catch (e2) { roleB = null; }
+      if (roleB && roleB !== "cac" && (declKind === "a2" || declKind === "a3")) return false;
+      try {
+        var beforePartB = step.text.slice(0, li);
+        var afterPartB = step.text.slice(li + (c.len || 0)).split(/[.!?;]/)[0];
+        if (cacFigureIsPriceOrNet61(sent, beforePartB, afterPartB, step.text, { i: li, len: c.len || 0 })) return false;
+      } catch (e3) {}
+      if (cacGateIsPeriodTotal64(sent, c.v)) return false;
+      if (cacGateIsSubtractionResult64(sent, c.v)) return false;
+      /* (d) Canal propio, derivado ahora para aplicar (c) sobre el canal
+         real; (d) lo exige abajo. */
+      var ownCh = null;
+      try { ownCh = channelSetNearFigure58(step.text, { i: li, len: c.len || 0 }) || cacGateChannelInSentence64(step.text, sents[si], li, c.len || 0); } catch (e4) { ownCh = null; }
+      /* (c) Corrección vigente. */
+      if (vetoed[c.v]) return false;
+      if (ownCh) {
+        var members = String(ownCh).split(/\s+y\s+/i);
+        for (var mi = 0; mi < members.length; mi++) {
+          var mk = cacGateNormChannel64(members[mi]);
+          if (mandate[mk] != null && mandate[mk] !== c.v) return false;
+        }
+      }
+      /* (d) Sin canal en su oración no hay línea. */
+      if (!ownCh) return false;
+      c.channel = ownCh;
+      return true;
+    }
     /* v17.58 · F1/F9 (familia 3): la lista completa de CAC por canal,
        con el principal destacado, leída de UNA sola fuente: la usan tal
        cual el Plan (canalesBlockText), el Resumen y el Modelo. */
@@ -9652,6 +9958,16 @@
           });
         }
       } catch (e2) {}
+      /* v17.64 · Lote B: la puerta de emisión (ver cacGatePass64) se
+         aplica aquí, el único punto de salida. El registro y las
+         correcciones se leen una vez por render; si la puerta fallara
+         de forma catastrófica, no se emite ninguna línea (cerrado). */
+      var reg64b = null, corr64b = { mandate: {}, vetoed: {} };
+      try { reg64b = figureRoleRegistry58(); } catch (e64r) { reg64b = null; }
+      try { corr64b = cacGateCorrections64(); } catch (e64c) { corr64b = { mandate: {}, vetoed: {} }; }
+      try {
+        list = list.filter(function (c64) { try { return cacGatePass64(c64, reg64b, corr64b); } catch (e64g) { return false; } });
+      } catch (e64f) { list = []; }
       var seen = {}, out = [];
       var prim = null;
       try { prim = primaryCacFigure(); } catch (e3) { prim = null; }
@@ -9694,6 +10010,36 @@
       if (prim && prim.v != null && prim.channel) {
         var setCh63 = setByMemberValue63[normCh63(prim.channel) + "|" + prim.v];
         if (setCh63 && normCh63(setCh63) !== normCh63(prim.channel)) prim = { v: prim.v, channel: setCh63, unit: prim.unit };
+      }
+      /* v17.64 · Lote B: la línea primaria también es una salida de
+         CAC, así que la puerta la cubre por valor: un primario vetado
+         por una corrección, o registrado en el canon con otro rol, no
+         se emite; si la corrección por canal manda otro valor para su
+         canal, la primaria toma el valor corregido (con su unidad).
+         El veto del canon no se aplica cuando el valor del primario
+         ya sobrevivió a la puerta como entrada de la lista: la puerta
+         ya decidió sobre esa cifra con su frase (una declaración
+         explícita manda sobre la coincidencia de valor, como en FAM3
+         de la prueba 35). */
+      if (prim && prim.v != null) {
+        if (corr64b.vetoed[prim.v]) prim = null;
+        else {
+          var primInList64 = false;
+          for (var pil64 = 0; pil64 < list.length; pil64++) { if (list[pil64] && list[pil64].v === prim.v) { primInList64 = true; break; } }
+          var primRole64 = null;
+          if (!primInList64) { try { primRole64 = canonRoleOfValue58(prim.v, reg64b); } catch (e64pr) { primRole64 = null; } }
+          if (primRole64 && primRole64 !== "cac") prim = null;
+          else if (prim && prim.channel && String(prim.channel).split(/\s+y\s+/i).length === 1) {
+            var primMk64 = cacGateNormChannel64(prim.channel);
+            if (corr64b.mandate[primMk64] != null && corr64b.mandate[primMk64] !== prim.v) {
+              var primUnit64 = prim.unit;
+              for (var pui = 0; pui < list.length; pui++) {
+                if (list[pui] && list[pui].src === "corregido" && list[pui].v === corr64b.mandate[primMk64] && cacGateNormChannel64(list[pui].channel) === primMk64 && list[pui].unit) { primUnit64 = list[pui].unit; break; }
+              }
+              prim = { v: corr64b.mandate[primMk64], channel: prim.channel, unit: primUnit64 };
+            }
+          }
+        }
       }
       function lineFor58(c, isPrim) {
         var ch = c.channel ? String(c.channel) : "";
@@ -17694,6 +18040,25 @@
       if ((fresh.objective.title || "") !== ((state.okrs.objective && state.okrs.objective.title) || "")) return true;
       return false;
     }
+    /* v17.64 · Lote D (fallo 2) · Re-derivación de la medición del KR1 al
+       resolverse la aclaración de la brecha. La medición NO se guarda: se
+       deriva en cada render desde el registro de la brecha resuelta
+       (okrMeasureFromText, rama gap, sub-rama C13), así que no hay línea
+       cacheada que limpiar. Este enganche re-deriva la medición del KR1
+       en el acto en que se registra la resolución, para que el render
+       siguiente (Resumen, Plan y Modelo: okrHtml con scopes resumen/doc/
+       canvas, un solo render) ya la muestre corregida sin pulsar
+       re-armar. Regla de guarda: NO toca state.okrs — ni builtAt, ni
+       KR2/KR3, ni el título ni el texto del KR1 —, así que re-derivar la
+       medición nunca reabre un KR cerrado. Solo la línea «Medición» se
+       re-deriva; el resto del objeto queda intacto. */
+    function okrInvalidateGapMeasure64() {
+      if (!state || !state.okrs) return;
+      var krs = state.okrs.krs || [];
+      for (var i = 0; i < krs.length; i++) {
+        if (krs[i] && krs[i].kind === "gap") { try { okrMeasureOne(krs[i], "C14"); } catch (e64i) {} }
+      }
+    }
     /* ---------- Medición: solo con números reales ---------- */
     /* Cifras mensuales de un texto, cerca de una palabra clave: un total
        de periodo (3 meses, trimestre) nunca se lee como mensual. */
@@ -17892,10 +18257,27 @@
            ritmo cubra lo declarado — la diferencia de fuentes sigue
            abierta. Solo con evidencia de C13 (la puerta la pone la
            llamada, como en las demás ramas). */
+        /* v17.64 · Lote D (fallo 2) · La brecha resuelta se consulta ANTES
+           de la sub-rama del reporte de 7 días, con el mismo registro que
+           okrBuildKrs() (resolvedIncomeGapRecord + incomeGapExplanationShort,
+           mismas cifras por sourceHash o por figuras). Un reporte de ritmo
+           (ventas de 7 días) no dice nada sobre las fuentes, así que con la
+           brecha explicada la medición NO puede decir «sigue sin aclararse»:
+           cita la aclaración y mide solo el ritmo. Sin resolución, el
+           literal de antes se mantiene, carácter por carácter. */
+        var gapRec64 = null, gapExpl64 = "";
+        try { gapRec64 = resolvedIncomeGapRecord(); } catch (e64) { gapRec64 = null; }
+        if (gapRec64) { try { gapExpl64 = incomeGapExplanationShort(gapRec64); } catch (e64b) { gapExpl64 = ""; } }
         if (/C13/.test(String(provenance || ""))) {
           var wkGap = okrWeeklyResult(t, kr);
           if (wkGap && wkGap.money != null && kr.target && kr.target.declaredTotal != null) {
             var monthlyGap = Math.round(wkGap.money * 30 / 7);
+            if (gapRec64) {
+              var gapW64 = Math.abs((kr.target.declaredTotal || 0) - (kr.target.sourcesTotal || 0));
+              var paceOk64 = monthlyGap >= kr.target.declaredTotal;
+              var gapDetail64 = "en 7 días vendiste " + okrFmt(wkGap.money) + ", o sea unos " + okrFmt(monthlyGap) + " al mes, " + (paceOk64 ? "en el ritmo de tus " + okrFmt(kr.target.declaredTotal) + " declarados" : "por debajo del ritmo de tus " + okrFmt(kr.target.declaredTotal) + " declarados") + "; la diferencia de " + okrFmt(gapW64) + " quedó explicada" + (gapExpl64 ? ": «" + gapExpl64 + "»" : "");
+              return { measured: true, label: paceOk64 ? "Cumplido" : "Por debajo", detail: gapDetail64, provenance: provenance };
+            }
             var gapDetail = "en 7 días vendiste " + okrFmt(wkGap.money) + ", o sea unos " + okrFmt(monthlyGap) + " al mes, " + (monthlyGap >= kr.target.declaredTotal ? "en el ritmo de tus " + okrFmt(kr.target.declaredTotal) + " declarados al mes, pero tus fuentes siguen sumando " + okrFmt(kr.target.sourcesTotal || 0) : "por debajo de tus " + okrFmt(kr.target.declaredTotal) + " declarados al mes") + ": la diferencia sigue sin aclararse";
             return { measured: true, label: "Por debajo", detail: gapDetail, provenance: provenance };
           }
@@ -22352,6 +22734,10 @@
       if (paymentGateApplies(m.id)) { renderPaywall(m); return; }
       /* v17.33 (WS1c) · H1: la invalidación del cero va ANTES de pintar nada: el aviso del modo armado se pinta antes que el hilo, así que invalidar dentro del bucle llegaba tarde para ese renderizado. */
       invalidateStaleZeroSnapshots();
+      /* v17.64 · Lote E (fallo 3): la invalidación del costo va en el
+         mismo punto: una foto de Retar que cita un costo distinto del
+         canon se reconstruye antes de pintar, como la del cero. */
+      invalidateStaleCostSnapshots64();
       var t = "";
       if (m.id === "M0" && answeredCount("M0") === 0 && !pendingStep("M0")) {
         t += analiaBubble("Yo te acompaño en este diagnóstico, pregunta por pregunta, y yo me encargo de ordenar lo que tú me cuentes. Tú solo tienes que contarme tu negocio con tus palabras y con tus cifras: yo te pregunto, yo te escucho y yo te devuelvo lo que voy viendo.");
@@ -22378,10 +22764,15 @@
       }
       if (m.id === "M14" && taskReported()) t += okrMeasurementBubble("C14");
       var step = answeredCount(m.id);
-      /* v17.35 (WS6) · N3: el turno actual es la primera repregunta
-         pendiente: se calcula antes del bucle para marcarla en el hilo
-         (etiqueta + botón de salto) en su propio sitio. */
-      var pendTurn = pendingStepRoutable63(m.id); /* v17.63 · Lote K: el turno es la repregunta enrutable */
+      /* v17.35 (WS6) · N3: el turno actual se calcula antes del bucle
+         para marcarlo en el hilo en su propio sitio.
+         v17.64 · Lote A: el turno ya no es «la primera repregunta
+         pendiente» (FIFO): es turnoVisible(mid) — la cadena de la
+         principal recién contestada, o la cadena enrutable más antigua
+         tras la última principal; si no, la siguiente principal. */
+      var turn64 = turnoVisible(m.id); /* v17.64 · Lote A: el turno visible, única fuente para el hilo, el compositor y el destino */
+      var turnProbeText64 = null, turnKind64 = null; /* texto resuelto de la repregunta que es el turno, para pintarla al final del hilo */
+      var pendTurn = (turn64 && turn64.kind === "step") ? { qi: turn64.qi, idx: turn64.idx } : null;
       /* v17.32 (WS6) · Confirmaciones ya pintadas en este renderizado
          (por clave módulo:objetivo): cada entrada del registro se
          pinta una sola vez, en su sitio; las que no encuentran su
@@ -22448,17 +22839,18 @@
           if (st.skipped && !st.answer) {
             return;
           }
-          /* v17.35 (WS6) · N3: el turno actual es ESTA repregunta: se
-             marca en el hilo (etiqueta) para que la caja de abajo
-             responda a ella y no a la siguiente pregunta principal.
-             Sin la marca, la respuesta principal siguiente se tragaba
-             en silencio como respuesta a la repregunta. v17.49: el
-             botón de salto ya no existe. */
+          /* v17.35 (WS6) · N3: el turno actual es ESTA repregunta.
+             v17.64 · Lote A: la etiqueta de turno ya no vive aquí arriba:
+             el turno se pinta al final del hilo, junto al compositor (ver
+             la rama final). En su sitio, la repregunta que es el turno se
+             pinta sin etiqueta y se guarda su texto resuelto; un paso
+             pendiente que NO es el turno se marca como debido mientras
+             queden principales, para que nadie lo conteste creyendo que
+             es el turno. v17.49: el botón de salto ya no existe. */
           var isTurn = pendTurn && pendTurn.qi === i && pendTurn.idx === sj;
-          var turnTag = isTurn ? '<span class="qtag">Pregunta de seguimiento · responde aquí abajo</span>' : "";
-          /* v17.49 · La opción de saltar ya no existe (orden del dueño 26 Nov 2026): el usuario responde todas las repreguntas; «No lo sé» en la caja es la respuesta cuando no tiene el dato. Solo queda la orientación de a dónde va la respuesta. */
-          var turnNote = isTurn ? '<br><span class="why">Tu respuesta en la caja de abajo va a esta repregunta, no a la siguiente pregunta.</span>' : "";
-          t += analiaBubble(turnTag + "<strong>" + (st.kind === "probe" ? "Profundicemos antes de seguir." : "Sigamos, un dato a la vez.") + "</strong> " + esc(probeText) + turnNote);
+          if (isTurn && !st.answer) { turnProbeText64 = probeText; turnKind64 = st.kind; }
+          var pendTag64 = (!st.answer && !isTurn && answeredCount(m.id) < m.questions.length) ? '<span class="qtag">Pendiente — te la hago después de la última pregunta de este componente</span>' : "";
+          t += analiaBubble(pendTag64 + "<strong>" + (st.kind === "probe" ? "Profundicemos antes de seguir." : "Sigamos, un dato a la vez.") + "</strong> " + esc(probeText));
           if (st.answer) {
             /* v17.35 (WS6) · N4: la respuesta a la repregunta también se
                puede editar, igual que la principal (mismo botón, mismo
@@ -22590,7 +22982,7 @@
           t += analiaBubbleCls('<span class="qtag">Tu precio, para no adivinarlo</span>En tu respuesta de precios hay varias cifras y no me quedó claro cuál es tu precio: ¿cuál de estas es el tuyo?' + pcBtns + ' <button class="btn small" type="button" data-price-confirm="none">Ninguna de esas es mi precio</button>', "micro");
         }
       }
-      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: la siguiente principal se muestra si no hay repregunta enrutable */
+      var pend = turnoVisibleStep(m.id); /* v17.64 · Lote A: el turno visible — la cadena que es el turno, o nada; la siguiente principal solo se muestra si el turno es principal */
       if (isLocked) {
         /* Solo lectura: se muestran TODAS las preguntas que faltan, como
            consulta, y un aviso con el camino para activar el componente.
@@ -22605,15 +22997,18 @@
         t += analiaBubbleCls("<strong>Yo te muestro este bloque solo para consultar por ahora.</strong> Puedes leer sus preguntas, pero yo todavía no te las puedo hacer aquí: primero cerramos juntos <strong>" + esc(blocker.name) + "</strong>" + blockerDetail + " En cuanto lo cerremos, yo misma te traigo a este bloque." +
           '<br><br><button class="btn small primary" id="btnGoBlocker">Ir a completar ' + esc(blocker.name) + "</button>", "locked");
       } else if (pend && !moduleComplete(m.id)) {
-        /* La pregunta de seguimiento pendiente ya aparece dentro del hilo:
-           Analía espera ese dato antes de abrir la siguiente pregunta.
-           v17.56 · F9/F14: con el componente completo (todas las
-           preguntas respondidas) pero una repregunta pendiente, la rama
-           de cierre SÍ se pinta: antes, el `pend` se tragaba la revisión
-           de cierre, el botón «Rehacer componente» y el texto completo
-           — C0 quedaba sin rehacer y la repregunta (p. ej. la fecha)
-           quedaba abierta sin cierre. La repregunta sigue visible en el
-           hilo y se responde con el compositor. */
+        /* v17.64 · Lote A: con turno de cadena NO se pinta además la
+           siguiente principal: el turno se pinta aquí, al final del
+           hilo, junto al compositor, con su etiqueta — no pantallas
+           arriba, donde estaba su sitio en el hilo. La rama de cierre
+           sigue intacta cuando el componente está completo (v17.56 ·
+           F9/F14, abajo). */
+        var turnStep64 = fuSteps(m.id, pend.qi)[pend.idx];
+        if (turnStep64 && !turnStep64.answer) {
+          var turnProbe64 = turnProbeText64 != null ? turnProbeText64 : (turnStep64.probeSnapshot || turnStep64.probe || "");
+          var turnLead64 = (turnKind64 || turnStep64.kind) === "probe" ? "Profundicemos antes de seguir." : "Sigamos, un dato a la vez.";
+          t += analiaBubble('<span class="qtag">Pregunta de seguimiento · responde aquí abajo</span><strong>' + turnLead64 + "</strong> " + esc(turnProbe64) + '<br><span class="why">Tu respuesta en la caja de abajo va a esta repregunta, no a la siguiente pregunta.</span>');
+        }
       } else if (!moduleComplete(m.id)) {
         var cqDisp = displayPrompt(m, step);
         var cq = cqDisp.q;
@@ -22807,6 +23202,18 @@
            «Lo que yo veo». Los IDs no cambian y los listeners de abajo
            siguen valiendo. */
         if (nextBtnHtml46) t += systemBubble(nextBtnHtml46);
+        /* v17.64 · Lote A: con el componente completo pero pasos
+           pendientes (drenaje), el turno también se pinta al final del
+           hilo, junto al compositor, con su etiqueta: si no, quedaría
+           solo pantallas arriba en el hilo. */
+        if (pend) {
+          var turnStep64b = fuSteps(m.id, pend.qi)[pend.idx];
+          if (turnStep64b && !turnStep64b.answer) {
+            var turnProbe64b = turnProbeText64 != null ? turnProbeText64 : (turnStep64b.probeSnapshot || turnStep64b.probe || "");
+            var turnLead64b = (turnKind64 || turnStep64b.kind) === "probe" ? "Profundicemos antes de seguir." : "Sigamos, un dato a la vez.";
+            t += analiaBubble('<span class="qtag">Pregunta de seguimiento · responde aquí abajo</span><strong>' + turnLead64b + "</strong> " + esc(turnProbe64b) + '<br><span class="why">Tu respuesta en la caja de abajo va a esta repregunta, no a la siguiente pregunta.</span>');
+          }
+        }
       }
       /* v17.20 · Investigar en el chat actual: la última búsqueda sin
          mostrar aparece aquí mismo, aunque ya hayas avanzado de
@@ -23362,6 +23769,34 @@
         }
       }
       return null;
+    }
+    /* v17.64 · Lote A (turno único visible, fallo 10): UNA sola fuente
+       para el turno — la pregunta que se muestra y la que recibe el
+       siguiente texto. El turno es la cadena enrutable más antigua
+       CUANDO ya no queda principal esperando (drenaje), o la cadena de
+       la principal que se acaba de contestar (el paso que el flujo
+       acaba de pedir: su repregunta es lo que se muestra arriba); si
+       no, la siguiente principal. Una cadena pendiente de una pregunta
+       vieja NO es el turno mientras queden principales: se muestra
+       como debida, no como turno. Nunca dos turnos a la vez.
+       pendingStepRoutable63() se conserva tal cual (Lote K): es el
+       predicado de enrutabilidad que usa el turno. */
+    function turnoVisible(mid) {
+      var p = state;
+      if (!p || !mod(mid)) return null;
+      var total = mod(mid).questions.length;
+      var n = answeredCountFor(p, mid);
+      var rout = pendingStepRoutable63(mid);
+      if (n < total) {
+        if (rout && rout.qi === n - 1) return { kind: "step", qi: rout.qi, idx: rout.idx };
+        return { kind: "main", qi: n };
+      }
+      if (rout) return { kind: "step", qi: rout.qi, idx: rout.idx };
+      return null;
+    }
+    function turnoVisibleStep(mid) {
+      var t = turnoVisible(mid);
+      return (t && t.kind === "step") ? { qi: t.qi, idx: t.idx } : null;
     }
     /* v17.25 · Retar con cifras reales del negocio: el reto cita el precio,
        el costo, el volumen, la facturación mensual, el equipo y la
@@ -24520,6 +24955,175 @@
       });
       return changed;
     }
+    /* v17.64 · Lote E (fallo 3): el costo que cita una foto de Retar,
+       leído por su rol. La foto puede decirlo de tres maneras: en la
+       cláusula de descuadre (la cifra restada), en «cada venta te
+       cuesta $C» o en «y te cuesta $C» (la apertura de margen/CAC).
+       La cifra de adquirir un cliente
+       («adquirir un cliente te cuesta $X») NO es el costo: ese patrón
+       no lleva la «y» y no se recoge aquí. */
+    function retarSnapshotCost64(snapshot) {
+      var s = String(snapshot || "");
+      var m, v;
+      function num64(str) { var n = parseInt(String(str || "").replace(/[.,]/g, ""), 10); return isNaN(n) ? null : n; }
+      m = s.match(/\$\s*([\d.,]+)\s*\u2212\s*\$\s*([\d.,]+)\s*=\s*\$\s*([\d.,]+),\s*no\s*\$\s*([\d.,]+)/);
+      if (m) { v = num64(m[2]); if (v != null) return v; }
+      m = s.match(/cada venta te cuesta\s*\$\s*([\d.,]+)/i);
+      if (m) { v = num64(m[1]); if (v != null) return v; }
+      m = s.match(/y te cuesta\s*\$\s*([\d.,]+)/i);
+      if (m) { v = num64(m[1]); if (v != null) return v; }
+      return null;
+    }
+    /* v17.64 · Lote E (fallo 3): una foto de Retar que cita un costo
+       distinto del canon ya no sobrevive a que el canon cambie: se
+       reconstruye con las respuestas de hoy, como ya hace
+       invalidateStaleZeroSnapshots con el cero. El canon es el mismo
+       que lee el reto recién construido (retarFigures().cost, desde
+       contradictionFigures().costo): si la foto dice otro costo, el
+       siguiente render la rehace. Solo se toca la foto del costo; el
+       resto de las fotos sigue congelado en el momento del toque. La
+       reconstrucción solo reemplaza cuando el reto nuevo ya cita el
+       costo del canon (o ya no cita ningún costo): si el reto nuevo
+       siguiera con otro costo, no se toca. Sin sonda viva con costo
+       no se lee el canon: el render no paga el cálculo en vano. */
+    function invalidateStaleCostSnapshots64() {
+      if (!state || !state.followups) return false;
+      var live = [];
+      Object.keys(state.followups).forEach(function (mid) {
+        var qs = state.followups[mid] || {};
+        Object.keys(qs).forEach(function (qi) {
+          var rec = qs[qi];
+          if (!rec || !Array.isArray(rec.steps)) return;
+          rec.steps.forEach(function (st) {
+            if (!st || st.kind !== "probe" || st.answer || !st.probeSnapshot) return;
+            var claimed = retarSnapshotCost64(st.probeSnapshot);
+            if (claimed == null) return;
+            live.push({ mid: mid, qi: qi, rec: rec, st: st, claimed: claimed });
+          });
+        });
+      });
+      if (!live.length) return false;
+      var canonCost = null;
+      try { var rf64 = retarFigures(); if (rf64) canonCost = rf64.cost; } catch (e64) { canonCost = null; }
+      if (canonCost == null) return false;
+      var changed = false;
+      live.forEach(function (item) {
+        if (item.claimed === canonCost) return;
+        var oldSnap = item.st.probeSnapshot;
+        var prefix = "";
+        var pm = oldSnap.match(/^Reto sobre tu respuesta a la [^.]+\\.\\s*/);
+        if (pm) prefix = pm[0];
+        var fresh = null;
+        try { fresh = prefix + buildRetarProbe(mod(item.mid), parseInt(item.qi, 10)); } catch (e64b) { return; }
+        var freshClaim = retarSnapshotCost64(fresh);
+        if (freshClaim != null && freshClaim !== canonCost) return;
+        if (freshClaim === item.claimed) return;
+        item.st.probeSnapshot = fresh; item.st.probe = fresh;
+        item.rec.probeSnapshot = fresh;
+        /* La foto también vive en el aviso del modo armado (renderChat
+           pinta ui.activeModeScope.probeText tal cual): si el modo sigue
+           armado sobre esta misma sonda, su texto se actualiza igual. */
+        if (typeof ui !== "undefined" && ui.activeMode === "retar" && ui.activeModeScope && ui.activeModeScope.probeText && (ui.activeModeScope.probeText === oldSnap || retarSnapshotCost64(ui.activeModeScope.probeText) === item.claimed)) ui.activeModeScope.probeText = fresh;
+        changed = true;
+      });
+      return changed;
+    }
+    /* v17.64 · Lote E (fallo 3): ¿este valor es un COMPONENTE del costo
+       total, no el total? El total canónico es el que declara el propio
+       texto del costo: «en total $S», o la cifra que es la suma de las
+       demás de su oración, o la suma de la lista del costo cuando no hay
+       total declarado. Solo vale el texto del costo (C10 Q1, con respaldo
+       en C6 Q3: las mismas fuentes del canon). Devuelve el total S cuando
+       el valor es un sumando propio de S; si el valor ES el total (o no
+       hay lista que lo contenga), devuelve null. */
+    function costComponentTotal64(costValue) {
+      if (costValue == null) return null;
+      var texts = [];
+      try { var t64a = combinedAnswer("M10", 0); if (t64a) texts.push(t64a); } catch (e64a) {}
+      try { var t64b = combinedAnswer("M6", 2); if (t64b) texts.push(t64b); } catch (e64b) {}
+      for (var ti = 0; ti < texts.length; ti++) {
+        var total = costListTotal64(texts[ti], costValue);
+        if (total != null) return total;
+      }
+      return null;
+    }
+    function costListTotal64(text, costValue) {
+      var t = String(text || "");
+      if (!t.trim()) return null;
+      var figs = [];
+      try { figs = moneyFigures(t); } catch (e64f) { return null; }
+      if (!figs || !figs.length) return null;
+      /* Las oraciones se cortan con la misma regla que
+         totalUnitCostFromText: un punto entre dos dígitos es decimal,
+         no fin de oración. */
+      var sentences = [];
+      var sentStart = 0;
+      var reB = /[.!?;]+/g, bm;
+      while ((bm = reB.exec(t)) !== null) {
+        var isDecimalDot = /^\.+$/.test(bm[0]) && /\d$/.test(t.slice(0, bm.index)) && /^\d/.test(t.slice(bm.index + bm[0].length));
+        if (isDecimalDot) continue;
+        sentences.push({ txt: t.slice(sentStart, bm.index + bm[0].length), start: sentStart, end: bm.index + bm[0].length });
+        sentStart = bm.index + bm[0].length;
+      }
+      if (sentStart < t.length) sentences.push({ txt: t.slice(sentStart), start: sentStart, end: t.length });
+      function parseNum64(s) { var n = parseInt(String(s || "").replace(/[.,]/g, ""), 10); return isNaN(n) ? null : n; }
+      function figsIn64(sent) { return figs.filter(function (f) { return f.i >= sent.start && f.i < sent.end && f.unit !== "mensual"; }); }
+      function sentenceOf64(idx) {
+        for (var s = 0; s < sentences.length; s++) { if (idx >= sentences[s].start && idx < sentences[s].end) return s; }
+        return -1;
+      }
+      var si, sj;
+      for (si = 0; si < sentences.length; si++) {
+        var st = sentences[si];
+        if (!/(cuesta|costo|cuestan|me\s+sale|sale\s+en)\b/i.test(st.txt)) continue;
+        var list = figsIn64(st);
+        if (list.length < 2) continue;
+        /* La lista empieza tras el verbo de costo (o tras «entre» o
+           «:»): las cifras anteriores al verbo no son componentes. */
+        var verbM = /(cuesta(n)?|costo|me\s+sale(n)?|sale(n)?\s+en)\b/i.exec(st.txt);
+        var listAt = verbM ? st.start + verbM.index + verbM[0].length : st.start;
+        var after = list.filter(function (f) { return f.i >= listAt; });
+        if (after.length < 2) continue;
+        /* Total declarado en esta oración: «en total $S» o la cifra que
+           es la suma de las demás. Si lo hay y este valor no es un
+           sumando suyo, la oración no dice nada más: se sigue con la
+           siguiente, sin sumar la lista entera (que incluiría el total). */
+        var declaredTotal = null, declaredParts = null;
+        var totalRes = [/en total\s+(?:son\s+)?\$?\s*([\d][\d.,]*\d)/gi, /\$?\s*([\d][\d.,]*\d)\s+en total/gi];
+        for (var ri = 0; ri < totalRes.length && declaredTotal == null; ri++) {
+          totalRes[ri].lastIndex = 0;
+          var rm;
+          while ((rm = totalRes[ri].exec(t)) !== null) {
+            var tv = parseNum64(rm[1]);
+            if (tv == null) continue;
+            for (var ci = 0; ci < figs.length; ci++) {
+              if (figs[ci].v === tv && figs[ci].i >= rm.index - 2 && figs[ci].i < rm.index + rm[0].length && sentenceOf64(figs[ci].i) === si) {
+                declaredTotal = tv;
+                declaredParts = after.filter(function (f) { return f.v !== tv; });
+                break;
+              }
+            }
+            if (declaredTotal != null) break;
+          }
+        }
+        if (declaredTotal == null) {
+          for (sj = 0; sj < after.length; sj++) {
+            var cand = after[sj];
+            var others = after.filter(function (f) { return f !== cand; });
+            var sumO = others.reduce(function (s, f) { return s + f.v; }, 0);
+            if (others.length >= 2 && sumO === cand.v) { declaredTotal = cand.v; declaredParts = others; break; }
+          }
+        }
+        if (declaredTotal != null) {
+          if (costValue !== declaredTotal && declaredParts.some(function (f) { return f.v === costValue; })) return declaredTotal;
+          continue;
+        }
+        /* Sin total declarado: la lista suma entera. */
+        var sumL = after.reduce(function (s, f) { return s + f.v; }, 0);
+        if (after.some(function (f) { return f.v === costValue; }) && costValue !== sumL) return sumL;
+      }
+      return null;
+    }
     function declaresZeroSales() {
       var raw = declaresZeroSalesRaw();
       if (!raw) return null;
@@ -25303,6 +25907,16 @@
       }
       return "";
     }
+    /* v17.64 · Lote C (fallo 1): contraste por niveles, sin inventar
+       nunca fecha ni precio. Nivel 1: referencia fechada con precio,
+       contraste actual. Nivel 2: precio sin fecha, mismo contraste
+       citando la fecha de LA BÚSQUEDA y marcando «sin fecha visible
+       en la referencia». Nivel 3: sin precio en ningún resultado, la
+       búsqueda se cita igual como contexto sin precio. La nota añade
+       el contraste siempre que haya al menos una búsqueda con
+       resultados, no solo cuando hay contraste de precio. La fecha
+       que se cita es la de la búsqueda (researchDisplayDate62 prefiere
+       search.at); la fecha del resultado solo es respaldo. */
     function researchPriceContrast61() {
       var own = null;
       try { own = ownPrice(); } catch (e) { own = null; }
@@ -25312,21 +25926,44 @@
       if (!done || !done.length) return null;
       var latest = done[done.length - 1];
       if (!latest || !latest.results || !latest.results.length) return null;
+      var datedPriced = null, undatedPriced = null;
       for (var i = 0; i < latest.results.length; i++) {
         var r = latest.results[i];
         var year = null;
         try { year = researchYear(r); } catch (e3) { year = null; }
-        if (year == null) continue;
         var figs = [];
         try { figs = moneyFigures(((r.title || "") + " " + (r.snippet || ""))); } catch (e4) { figs = []; }
         if (!figs || !figs.length) continue;
         var ref = figs[0].v;
-        var rel = Math.abs(ref - own) / own <= 0.10 ? "en línea" : (ref > own ? "por debajo" : "por encima");
-        var at = "";
-        try { at = researchDisplayDate62(latest, r); } catch (e5) { at = ""; }
-        return { q: latest.q, at: at, title: r.title || "", ref: ref, own: own, rel: rel };
+        if (year != null) { if (!datedPriced) datedPriced = { r: r, ref: ref }; }
+        else { if (!undatedPriced) undatedPriced = { r: r, ref: ref }; }
       }
-      return null;
+      var chosen = datedPriced || undatedPriced;
+      if (chosen) {
+        var rel = Math.abs(chosen.ref - own) / own <= 0.10 ? "en línea" : (chosen.ref > own ? "por debajo" : "por encima");
+        var at = "";
+        try { at = researchDisplayDate62(latest, chosen.r); } catch (e5) { at = ""; }
+        /* La otra referencia sin fecha visible, si la hay: se nombra
+           para que el contraste no calle que parte de lo encontrado
+           no trae fecha. */
+        var undatedOther = "";
+        for (var j = 0; j < latest.results.length; j++) {
+          var rj = latest.results[j];
+          if (rj === chosen.r) continue;
+          var yj = null;
+          try { yj = researchYear(rj); } catch (e6) { yj = null; }
+          if (yj == null) { undatedOther = rj.title || ""; break; }
+        }
+        return { kind: "price", q: latest.q, at: at, title: chosen.r.title || "", ref: chosen.ref, own: own, rel: rel, undated: !datedPriced, undatedOtherTitle: undatedOther };
+      }
+      /* Nivel 3: ningún resultado trae precio. Se cita la primera
+         referencia como contexto, sin inventar cifra alguna. */
+      var first = latest.results[0];
+      var firstYear = null;
+      try { firstYear = researchYear(first); } catch (e7) { firstYear = null; }
+      var at3 = "";
+      try { at3 = researchDisplayDate62(latest, first); } catch (e8) { at3 = ""; }
+      return { kind: "context", q: latest.q, at: at3, title: first.title || "", undated: firstYear == null };
     }
     /* v17.62 · Lote A (P3/P12): la nota se recalcula en cada render desde
        el picker (retarFigures), sin congelado: el congelado de lote 1b
@@ -25390,7 +26027,12 @@
       var note = "a " + head.v.toLocaleString("es-CO") + " " + head.noun + " al mes, te quedan $" + monthly.toLocaleString("es-CO") + " al mes (cada venta te deja $" + margin.toLocaleString("es-CO") + ")" + calc;
       var contrast = null;
       try { contrast = researchPriceContrast61(); } catch (e7) { contrast = null; }
-      if (contrast) note += ". Tu búsqueda de «" + contrast.q + "»" + (contrast.at ? " (" + contrast.at + ")" : "") + " encontró «" + contrast.title + "» a $" + contrast.ref.toLocaleString("es-CO") + ": tu precio de $" + contrast.own.toLocaleString("es-CO") + " está " + contrast.rel + ".";
+      if (contrast && contrast.kind === "price") {
+        note += ". Tu búsqueda de «" + contrast.q + "»" + (contrast.at ? " (" + contrast.at + ")" : "") + " encontró «" + contrast.title + "» a $" + contrast.ref.toLocaleString("es-CO") + (contrast.undated ? " (sin fecha visible en la referencia)" : "") + ": tu precio de $" + contrast.own.toLocaleString("es-CO") + " está " + contrast.rel + ".";
+        if (contrast.undatedOtherTitle) note += " Otra referencia, «" + contrast.undatedOtherTitle + "», no trae fecha visible.";
+      } else if (contrast && contrast.kind === "context") {
+        note += ". Tu búsqueda de «" + contrast.q + "»" + (contrast.at ? " (" + contrast.at + ")" : "") + " encontró «" + contrast.title + "»" + (contrast.undated ? " (sin fecha visible y sin precio en el texto)" : " (sin precio en el texto)") + ": tómalo como contexto, no como precio de referencia.";
+      }
       return note;
     }
     function buildRetarProbe(m, qi) {
@@ -25522,7 +26164,14 @@
          Retar no afirma un resto falso: dice lo declarado y señala el
          descuadre para que el dueño lo revise. */
       if (f.price != null && f.cost != null && f.neto != null && f.price - f.cost !== f.neto) {
-        parts.push("tus cifras no cuadran: $" + f.price.toLocaleString("es-CO") + " − $" + f.cost.toLocaleString("es-CO") + " = $" + (f.price - f.cost).toLocaleString("es-CO") + ", no $" + f.neto.toLocaleString("es-CO") + " — dime cuál revisamos");
+        /* v17.64 · Lote E (fallo 3): si el costo usado es un componente
+           del total canónico (su valor aparece como sumando del total),
+           el descuadre no se emite: solo se emite con el total. */
+        var compTotal64 = null;
+        try { compTotal64 = costComponentTotal64(f.cost); } catch (e64c) { compTotal64 = null; }
+        if (compTotal64 == null) {
+          parts.push("tus cifras no cuadran: $" + f.price.toLocaleString("es-CO") + " − $" + f.cost.toLocaleString("es-CO") + " = $" + (f.price - f.cost).toLocaleString("es-CO") + ", no $" + f.neto.toLocaleString("es-CO") + " — dime cuál revisamos");
+        }
       }
       var probe = "Te reto con tus propias cifras: " + parts.join("; ") + ". ";
       /* v17.58 · Lote C (punto 17): si Investigar ya trajo referencias,
@@ -26061,6 +26710,62 @@
         state.answerMeta[key] = meta;
       });
     }
+    /* v17.64 · Lote A (fallo 10, OBS-A): re-evaluación de origen. Un dato
+       puede aterrizar bajo otra pregunta que la que lo pedía (el turno
+       era una repregunta de otra pregunta): la auditoría de la pregunta
+       de origen no puede seguir marcándolo como faltante cuando el dato
+       ya está en el hilo. Al guardar cualquier respuesta, cada pregunta
+       del mismo componente con un veredicto congelado que todavía tenga
+       huecos se re-evalúa con su evidencia propia MÁS el texto que
+       acaba de aterrizar: si algún hueco se cubre y la valoración
+       mejora, el veredicto congelado se actualiza (mismas guardas que
+       reevaluateStaleVerdicts58: solo mejora, nunca degrada). El texto
+       que aterrizó se cita como evidencia solo si cubre el hueco; nada
+       se inventa. */
+    function reevaluateOriginVerdicts64(mid, landedQi, text) {
+      if (!state || !state.answerMeta || !text || !String(text).trim()) return;
+      var m = mod(mid); if (!m) return;
+      var landed = String(text);
+      Object.keys(state.answerMeta).forEach(function (key) {
+        var parts = key.split(":");
+        if (parts.length !== 2 || parts[0] !== mid) return;
+        var qi = parseInt(parts[1], 10);
+        if (qi === landedQi) return;
+        var meta = state.answerMeta[key] || {};
+        var fv = meta.verdict;
+        if (!fv || !(fv.miss || []).length) return;
+        var live = null, st55o = null;
+        try {
+          var qq = questionFor(m, qi);
+          try { st55o = structuredEvidenceFor55(mid, qi); } catch (e) { st55o = null; }
+          live = assessEvidence((combinedAnswerEvidence(mid, qi) || "") + " " + landed, qq, currentStage(), st55o, evidenceMetaFor(mid, qi));
+        } catch (e) { live = null; }
+        if (!live) return;
+        var liveMiss = live.miss || [];
+        var covered = (fv.miss || []).some(function (m0) { return liveMiss.indexOf(m0) < 0; });
+        if (!covered) return;
+        if (!isDone(live.label, liveMiss) && liveMiss.length >= (fv.miss || []).length) return;
+        var found = "";
+        try { found = evidenceFoundText((combinedAnswerEvidence(mid, qi) || "") + " " + landed, questionFor(m, qi)); } catch (e2) { found = ""; }
+        /* Procedencia de fecha, igual que en reevaluateStaleVerdicts58:
+           si es este re-cálculo el que limpia la marca de fecha, el
+           rastro cita el texto que la cubre, viva donde viva en el hilo. */
+        var prevDateMiss = dateMiss59(fv.miss);
+        var newDateMiss = dateMiss59(liveMiss);
+        var needsDate = false;
+        try { var n59o = exigeNeeds(questionFor(m, qi)); needsDate = !!(n59o && n59o.date); } catch (e) { needsDate = false; }
+        if (needsDate && !newDateMiss && (prevDateMiss || meta.verdictProvenance59)) {
+          var covers = [];
+          try { covers = dateCoveringEvidence59(st55o, questionFor(m, qi), (combinedAnswerEvidence(mid, qi) || "") + " " + landed) || []; } catch (e59o) { covers = []; }
+          if (covers.length) { meta.verdictProvenance59 = meta.verdictProvenance59 || {}; meta.verdictProvenance59.date = { at: new Date().toISOString(), covers: covers }; }
+          else if (meta.verdictProvenance59) { delete meta.verdictProvenance59.date; if (!Object.keys(meta.verdictProvenance59).length) delete meta.verdictProvenance59; }
+        } else if (newDateMiss) {
+          if (meta.verdictProvenance59) { delete meta.verdictProvenance59.date; if (!Object.keys(meta.verdictProvenance59).length) delete meta.verdictProvenance59; }
+        }
+        meta.verdict = { label: live.label, miss: liveMiss.slice(), found: found };
+        state.answerMeta[key] = meta;
+      });
+    }
     var reevalSupuesto57Running = false;
     function reevaluateSupuestoVerdicts57() {
       if (reevalSupuesto57Running) return;
@@ -26270,7 +26975,7 @@
          respuesta, por la misma razón: en la rama de sonda la respuesta
          ya está puesta cuando se registra la retractación. */
       var zeroLiveSnapBefore = liveZeroProbeSnapshot();
-      var pendFirst = pendingStep(m.id);
+      var pendFirst = turnoVisibleStep(m.id); /* v17.64 · Lote A: la misma fuente que el turno — una repregunta APLAZADA (debida, no turno) ya no bloquea la aclaración ni desvía el texto que era la respuesta al turno */
       /* v17.29 (WS4) · Con una pregunta nueva esperando, solo una
          corrección EXPLÍCITA desvía la respuesta: una respuesta
          normal con cifras y las palabras precio/costo se comía como
@@ -26345,6 +27050,11 @@
         existing.figures = contradictionFiguresSnapshot();
         clarResolvedRec = existing;
         stampClarificationRecord(existing, m.id);
+        /* v17.64 · Lote D (fallo 2): al resolverse la aclaración de la
+           brecha, la medición del KR1 se re-deriva en el acto (ver
+           okrInvalidateGapMeasure64): el render siguiente ya la muestra
+           corregida sin pulsar re-armar. */
+        if (existing && existing.key === "ingresos-fuentes-vs-total") { try { okrInvalidateGapMeasure64(); } catch (e64d) {} }
         /* v17.41 · F8(b): si se llegó aquí con la casilla habilitada para
            responder una aclaración, la respuesta la cierra: la marca se
            limpia y el componente vuelve a solo lectura. */
@@ -26388,7 +27098,7 @@
         toast("Gracias por aclararlo: lo dejé registrado y ya no te lo vuelvo a preguntar igual.");
         clarDoubleDuty = true; /* v17.38 WS2 · G2: el texto resuelve la aclaración Y responde a la pregunta del aviso (ver el guarda abajo). */
       }
-      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: una repregunta ya contestada no vuelve a robar el texto siguiente */
+      var pend = turnoVisibleStep(m.id); /* v17.64 · Lote A: el destino es el turno visible, sin excepción */
       /* v17.34 (WS3) · F3: una sonda de grado nunca se borra en
          silencio ni se traga la siguiente respuesta principal. El
          texto que llega con la sonda del grado pendiente tiene tres
@@ -26439,6 +27149,7 @@
         try { pedirJuicioCerebro61(m.id, pend.qi); } catch (e61b) {}
         try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
         try { reevaluateStaleVerdicts58(m.id); } catch (e58r) {}
+        try { reevaluateOriginVerdicts64(m.id, pend.qi, text); } catch (e64o) {} /* v17.64 · Lote A: la respuesta también re-evalúa la pregunta de origen del dato (OBS-A) */
         /* v17.20 · El modo se consume con ESTA respuesta, como prometía
            el aviso: si se activó Retar o Investigar mientras había una
            repregunta pendiente, la sonda queda anotada en este registro
@@ -26591,6 +27302,10 @@
               state.contradictions.push(gapRec41);
             }
             stampClarificationRecord(gapRec41, m.id);
+            /* v17.64 · Lote D (fallo 2): la brecha se resolvió en esta
+               misma respuesta de C6 Q1: la medición del KR1 se re-deriva
+               en el acto, sin tocar builtAt ni el resto de KR. */
+            try { okrInvalidateGapMeasure64(); } catch (e64d) {}
           }
         } catch (e) {}
       }
@@ -26621,6 +27336,7 @@
       try { pedirJuicioCerebro61(m.id, step); } catch (e61b) {}
       try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
       try { reevaluateStaleVerdicts58(m.id); } catch (e58r) {}
+      try { reevaluateOriginVerdicts64(m.id, step, text); } catch (e64o) {} /* v17.64 · Lote A: la respuesta también re-evalúa la pregunta de origen del dato (OBS-A) */
       var q = questionFor(m, step);
       /* Cadena condicional: la pregunta de seguimiento aparece cuando la
          respuesta no trae el dato que la pregunta pide (frecuencia, precio,
@@ -26938,10 +27654,10 @@
     }
     function currentPrompt() {
       var m = mod(ui.module);
-      var pend = pendingStepRoutable63(m.id); /* v17.63 · Lote K: compositor y enrutador muestran el mismo turno */
-      if (pend) { var st = fuSteps(m.id, pend.qi)[pend.idx]; return { qi: pend.qi, text: st ? st.probe : "", q: questionFor(m, pend.qi) }; }
+      var turn = turnoVisible(m.id); /* v17.64 · Lote A: compositor y enrutador muestran el mismo turno */
+      if (turn && turn.kind === "step") { var st = fuSteps(m.id, turn.qi)[turn.idx]; return { qi: turn.qi, text: st ? st.probe : "", q: questionFor(m, turn.qi) }; }
+      if (turn && turn.kind === "main") { var dp = displayPrompt(m, turn.qi); return { qi: turn.qi, text: dp.text, q: dp.q }; }
       var step = answeredCount(m.id);
-      if (step < m.questions.length) { var dp = displayPrompt(m, step); return { qi: step, text: dp.text, q: dp.q }; }
       return { qi: step, text: "", q: null };
     }
     function detectIntent(text) {
@@ -27396,6 +28112,8 @@
         '<div class="stat"><div class="big">' + avgScore() + '</div><div class="lbl">solidez promedio estimada (sobre componentes iniciados)</div></div>' +
         '<div class="stat"><div class="big">' + esc(state.project.name) + '</div><div class="lbl">' + esc(state.project.founder) + " · " + esc(state.project.sector) + " · " + esc(state.project.stage) + (state.project.size ? " · " + esc(state.project.size) : "") + "</div></div>" +
         "</div>";
+      /* v17.64 · Lote G (fallo 9, S7-58(c)(c2)): el resumen de la última restauración o importación queda en la vista hasta el siguiente cambio de proyecto: el aviso dura 3,2 s y la importación desde la barra lateral no trae msgEl, así que sin esto no quedaba ningún rastro visible del resumen de fusión. */
+      if (typeof restoreNotice64 !== "undefined" && restoreNotice64 && restoreNotice64.projectId === state.id) html += '<div class="na-note"><strong>Restauración:</strong> ' + esc(restoreNotice64.text) + "</div>";
       html += solidityBandHtml58();
       html += evidenceCriteriaHtml();
       html += paymentStatusHtml();
@@ -27523,24 +28241,38 @@
       /* v17.61 · Lote 1a (ítem 15): un módulo sin respuestas tampoco
          entra: su 0 no es una debilidad medida (un C0 rehecho sin
          iniciar no aparece listado a 0/100). */
-      var weak = rankedAll.filter(function (x) { return !x.open && answeredCount(x.id) > 0 && (!moduleFullyComplete(x.id) || x.score < 75) && canExecuteModule(x.id); }).slice(0, 3);
-      var weakAllSolid56 = false;
+      /* v17.64 · Lote F (fallo 8, prueba 41): mensaje y lista se derivan
+         del MISMO universo, definido UNA sola vez: los 15 componentes
+         no abiertos por diseño (score null), con al menos una respuesta,
+         con su x.score canónico (moduleSolidity59, el mismo de las
+         pastillas y de la barra de «Los 15 componentes»). La puerta
+         canExecuteModule NO entra en el universo: es una puerta de
+         flujo — quién puede responder ahora —, no de evidencia. En la
+         prueba 41, el rehacer de C0 dejó a C2 fuera de `weak` por esa
+         puerta y el mensaje afirmó «todos sólidos» mientras la lista
+         mostraba C2 a 67/100. El mensaje «todos sólidos» solo se afirma
+         si TODOS los del universo puntúan ≥75. La lista incluye, como
+         mínimo, todos los del universo por debajo de 75, ordenados por
+         puntaje (rankedAll ya viene ordenado); el relleno hasta 3 es
+         solo de presentación y nunca entra en la afirmación. */
+      var universe64 = rankedAll.filter(function (x) { return !x.open && x.score != null && answeredCount(x.id) > 0; });
+      var weakBelow64 = universe64.filter(function (x) { return x.score < 75; });
+      var weakAllSolid64 = false;
+      var weak = [];
       if (completedModules() > 0) {
+        weakAllSolid64 = universe64.length > 0 && universe64.every(function (x) { return x.score >= 75; });
+        weak = weakBelow64.slice();
         if (weak.length < 3) {
-          rankedAll.forEach(function (x) {
+          universe64.forEach(function (x) {
             if (weak.length >= 3) return;
-            if (!canExecuteModule(x.id)) return;
-            if (x.open) return;
-            if (answeredCount(x.id) <= 0) return;
-            var dup57 = false;
-            weak.forEach(function (w) { if (w.id === x.id) dup57 = true; });
-            if (!dup57) weak.push(x);
+            var dup64 = false;
+            weak.forEach(function (w) { if (w.id === x.id) dup64 = true; });
+            if (!dup64) weak.push(x);
           });
         }
-        weakAllSolid56 = weak.length > 0 && weak.every(function (x) { return x.score >= 75; });
       }
       if (weak.length && completedModules() > 0) {
-        html += '<h2 class="section-title">Dónde mirar primero</h2><p style="color:var(--muted);margin-top:-6px">' + (weakAllSolid56 ? "Todos los componentes están sólidos (ninguno por debajo de 75): estos son los tres con menor solidez estimada, por si quieres reforzarlos." : "Los componentes con menor solidez estimada, en el mismo orden que el diagnóstico del lienzo y de cada componente. El siguiente paso recomendado es trabajar el primero de esta lista.") + '</p>';
+        html += '<h2 class="section-title">Dónde mirar primero</h2><p style="color:var(--muted);margin-top:-6px">' + (weakAllSolid64 ? "Todos los componentes están sólidos (ninguno por debajo de 75): estos son los tres con menor solidez estimada, por si quieres reforzarlos." : "Los componentes con menor solidez estimada, en el mismo orden que el diagnóstico del lienzo y de cada componente. El siguiente paso recomendado es trabajar el primero de esta lista.") + '</p>';
         /* v17.34 (WS5) · F6: en empate plano no se nombra un más fuerte:
            todos van parejos y no hay un bloque más débil ni más fuerte
            distinguible. */
@@ -30013,27 +30745,28 @@
       var cacLine57 = null;
       if (lead) {
         parts.push("Canal principal: " + lead);
-        /* v17.57 · F5 (prueba 34, B5): la línea etiquetada del CAC del canal principal va SIEMPRE, aunque la prosa del canal ya mencione un CAC: la prosa no es la línea etiquetada, y el CAC que manda es el del canal principal. */
-        /* v17.58 · F1 (familia 3): TODOS los CAC por canal, con el principal destacado — misma fuente que el Plan y el Resumen. */
-        try {
-          var cacLines58 = cacChannelLines58();
-          if (cacLines58 && cacLines58.length) cacLine57 = cacLines58.join("\n");
-        } catch (e58c) {
-          var primCac57 = null;
-          try { primCac57 = primaryCacFigure(); } catch (e57p) { primCac57 = null; }
-          if (primCac57) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(primCac57.v) + cacUnitSuffix59(primCac57.unit) + (primCac57.channel ? " (vía " + primCac57.channel + ")" : "") + ".";
-        }
       } else {
         /* Toda la Q4 habla del canal roto (o no hay Q4): no hay
            canal principal que liderar; el Brief dice cómo llega
            hoy el cliente. */
         var brief = (mainAnswerText("M0", 2) || "").trim();
         if (brief) parts.push("Cómo llega hoy (Brief): " + brief);
-        /* v17.58 · F1 (familia 3): sin canal principal declarado, los CAC por canal igual se ven. */
-        try {
-          var cacLines58b = cacChannelLines58();
-          if (cacLines58b && cacLines58b.length) cacLine57 = cacLines58b.join("\n");
-        } catch (e58cb) {}
+      }
+      /* v17.64 · Lote B (fallos 5+6+7): consumo literal — la lista de
+         CAC por canal es UNA sola fuente (cacChannelLines58(), con su
+         puerta) y se calcula UNA vez, sin condicionarla a que haya
+         canal principal ni Brief: el Plan deja de depender de la prosa
+         del bloque para mostrar el CAC. La línea etiquetada del CAC va
+         SIEMPRE, aunque la prosa del canal ya mencione un CAC (v17.57
+         F5): la prosa no es la línea etiquetada. Se añade DESPUÉS del
+         dedup, como ya hace la línea de certeza (ver abajo). */
+      try {
+        var cacLines58 = cacChannelLines58();
+        if (cacLines58 && cacLines58.length) cacLine57 = cacLines58.join("\n");
+      } catch (e58c) {
+        var primCac57 = null;
+        try { primCac57 = primaryCacFigure(); } catch (e57p) { primCac57 = null; }
+        if (primCac57) cacLine57 = "CAC (lo que te cuesta conseguir un cliente): " + fmtMoney(primCac57.v) + cacUnitSuffix59(primCac57.unit) + (primCac57.channel ? " (vía " + primCac57.channel + ")" : "") + ".";
       }
       /* La historia del canal roto es UNA sola línea: lo roto de
          Q1 y lo roto de Q4 juntos. En dos líneas, el dedup de
@@ -31747,6 +32480,85 @@
          (6) Comprueba que el proyecto muestra 13/15 y la tesis
              «Nómadas primero» antes de cerrar la pestaña.
        ============================================================ */
+    /* ============================================================
+       v17.64 · Lote G (fallo 9, S7-58(c)(c2)): resumen INCONDICIONAL
+       de restauración + perfilado por fase.
+       El resumen de fusión de la IMPORTACIÓN solo se emitía en la rama
+       mergedSameId de showRestoreResult: una fusión por otra vía, un
+       registro o un intento consumido por una puerta quedaban en
+       silencio, y el aviso (toast) dura 3,2 s sin dejar rastro en la
+       vista cuando la importación viene de la barra lateral (msgEl
+       null). Ahora: una sola función compone el resumen con conteos
+       reales tras CUALQUIER restauración con éxito, siempre con el
+       texto canónico mergeSummaryText(); el resumen queda retenido en
+       la vista Resumen hasta el siguiente cambio de proyecto; las
+       puertas también informan con el motivo exacto y el siguiente
+       paso; y cada fase de la importación deja su marca de tiempo en
+       window.__lastRestore (phases64) y en vivo en
+       window.__restoreProfile64(). Si la restauración entera supera
+       su tope (30 s, el mismo valor del Lote G de la v17.63,
+       cloudOpWithTimeout), aparece el estado visible «Sigue
+       restaurando tu proyecto…» y la marca dice en qué fase se quedó.
+       cloudOpWithTimeout vive dentro del bloque de la nube y los
+       bloques <script> no comparten funciones, así que el tope se
+       aplica aquí con su propio temporizador, con el mismo valor.
+       ============================================================ */
+    var RESTORE_WATCHDOG_MS64 = 30000;
+    window.__restoreWatchdogMs64 = RESTORE_WATCHDOG_MS64;
+    /* El último aviso de restauración/importación: { projectId, text,
+       kind, at }. renderResumen lo pinta cuando el proyecto activo es
+       ese; al cambiar de proyecto deja de verse (la llave es el id). */
+    var restoreNotice64 = null;
+    function setRestoreNotice64(projectId, text, kind) {
+      if (!projectId || !text) return;
+      restoreNotice64 = { projectId: projectId, text: text, kind: kind || "restore", at: new Date().toISOString() };
+    }
+    window.__restoreNotice64 = function () { return restoreNotice64; };
+    /* Perfilado vivo de la restauración en curso: { startedAt, phases:
+       [{ phase, ms }], lastPhase, lastAt, watchdog }. Al terminar queda
+       copiado en res.phases64 / res.restoreTotalMs64. */
+    var restoreProfile64 = null;
+    function restorePhaseMark64(profile, phase, ms) {
+      if (!profile) return;
+      var now = Date.now();
+      var d = (typeof ms === "number") ? ms : (now - (profile.lastAt || profile.startedAt));
+      profile.phases.push({ phase: phase, ms: d });
+      profile.lastPhase = phase;
+      profile.lastAt = now;
+    }
+    window.__restoreProfile64 = function () { return restoreProfile64; };
+    /* Conteos antes/después por pregunta: cuántas respuestas del archivo
+       entraron y cuántas de las que ya tenías sobrevivieron. Es la vía
+       genérica (fusión por otra ruta); la fusión mismo id usa los
+       conteos de mergeProjects() y el registro usa (restoredAnswers, 0). */
+    function restoreCountsFromSnapshots64(beforeProj, fileProj, mergedProj) {
+      var fromFile = 0, kept = 0;
+      MODULES.forEach(function (m) {
+        var bArr = (beforeProj && beforeProj.answers && beforeProj.answers[m.id]) || [];
+        var fArr = (fileProj && fileProj.answers && fileProj.answers[m.id]) || [];
+        var mArr = (mergedProj && mergedProj.answers && mergedProj.answers[m.id]) || [];
+        for (var qi = 0; qi < m.questions.length; qi++) {
+          var mt = String(mArr[qi] || "").trim();
+          if (!mt) continue;
+          var bt = String(bArr[qi] || "").trim(), ft = String(fArr[qi] || "").trim();
+          if (bt && mt === bt) kept++;
+          else if (ft && mt === ft) fromFile++;
+        }
+      });
+      return { fromFile: fromFile, kept: kept };
+    }
+    window.__restoreCounts64 = restoreCountsFromSnapshots64;
+    /* UNA sola función compone el resumen de CUALQUIER restauración con
+       éxito, siempre con el texto canónico mergeSummaryText() y conteos
+       reales: fusionado mismo id (mergeFromFile/mergeKept de
+       mergeProjects()), registrado (restoredAnswers, 0 conservadas: no
+       había copia previa) o fusionado por otra ruta (conteos
+       antes/después, ya puestos en res por restoreProjectFromData). */
+    function restoreSummaryText64(res) {
+      if (!res || !res.ok) return "";
+      return mergeSummaryText(res.mergeFromFile || 0, res.mergeKept || 0, "del archivo");
+    }
+    window.__restoreSummaryText64 = restoreSummaryText64;
     function readCloudStoreSoon() {
       if (typeof window.__cloudReadStore !== "function") return Promise.resolve(null);
       var done = false;
@@ -31774,9 +32586,26 @@
        | "local-only" | "none". No muestra avisos: quien llama decide
        qué decir con showRestoreResult. El último resultado queda en
        window.__lastRestore para revisarlo. */
-    function restoreProjectFromData(data) {
+    function restoreProjectFromData(data, msgEl) {
       var result = { ok: false, reason: "", id: null, name: "", answers: 0, completed: 0, cloud: "none", cloudTombstone: false, mergedSameId: false, duplicate: null };
-      function finish(res) { window.__lastRestore = res; return res; }
+      /* v17.64 · Lote G (fallo 9): perfilado por fase + tope con estado visible. El perfil vive mientras dura la restauración; el perro guardián dispara a los 30 s (mismo valor del Lote G v17.63) si la restauración no terminó: el aviso «Sigue restaurando…» es lo que ve quien tiene la pestaña colgada, y la marca dice en qué fase se quedó. */
+      var profile64 = { startedAt: Date.now(), phases: [], lastPhase: "start", lastAt: Date.now(), watchdog: false };
+      restoreProfile64 = profile64;
+      var watchdogMs64 = (typeof window !== "undefined" && window.__restoreWatchdogMs64) || RESTORE_WATCHDOG_MS64;
+      var watchdogTimer64 = setTimeout(function () {
+        profile64.watchdog = true;
+        var wmsg = "Sigue restaurando tu proyecto… todavía no cierres esta ventana.";
+        setRestoreNotice64((state && state.id) || (data && data.id), wmsg, "restore-watchdog");
+        toast(wmsg);
+        if (msgEl) msgEl.textContent = wmsg;
+      }, watchdogMs64);
+      function finish(res) {
+        if (watchdogTimer64) { clearTimeout(watchdogTimer64); watchdogTimer64 = null; }
+        res.phases64 = profile64.phases.slice();
+        res.restoreTotalMs64 = Date.now() - profile64.startedAt;
+        res.restoreWatchdog64 = profile64.watchdog;
+        window.__lastRestore = res; return res;
+      }
       /* Puerta (a): pestaña vieja o fusión de entrada sin terminar.
          En ambos casos NO se escribe nada: ni en local ni en la nube.
          La puerta es «inicio de sesión en curso», no «sin fusión
@@ -31799,6 +32628,7 @@
       data.restoredAt = new Date().toISOString();
       var impDeleted = (data.deleted && typeof data.deleted === "object") ? data.deleted : null;
       return readCloudStoreSoon().then(function (cloudStore) {
+        restorePhaseMark64(profile64, "readCloudStoreSoon");
         /* Puerta (b): la lápida de la nube para este id. Solo se anota:
            la lápida se despeja igual con restoredAt en la escritura
            con fusión; si la lectura falló, la escritura la despeja
@@ -31821,13 +32651,17 @@
            pregunta, nunca pisado. Lo que el archivo no trae se
            conserva; lo importado gana solo donde mandan las reglas. */
         var existing = store.projects[data.id];
+        var beforeProj64 = existing ? JSON.parse(JSON.stringify(existing)) : null;
         if (existing) {
+          var tMerge64 = Date.now();
           var m = mergeProjects(existing, data);
           store.projects[data.id] = m.proj;
           result.mergedSameId = true;
           result.mergeFromFile = m.fromB; /* v17.58 · Lote E (punto 46): conteos para el resumen post-fusión. */
           result.mergeKept = m.fromA;
+          restorePhaseMark64(profile64, "mergeProjects", Date.now() - tMerge64);
         } else {
+          var tReg64 = Date.now();
           registerProject(data, true);
           /* v17.62 · Lote G: el registro resume igual que la fusión:
              mismo id, N respuestas restauradas, 0 perdidas. El usuario
@@ -31835,6 +32669,16 @@
              lee como pérdida. */
           result.registeredSameId = true;
           result.restoredAnswers = projectContentScore(data).answered;
+          /* v17.64 · Lote G (fallo 9): registrado no tenía copia previa: se tomaron N del archivo y se conservaron 0 de las que ya tenías. */
+          result.mergeFromFile = result.restoredAnswers;
+          result.mergeKept = 0;
+          restorePhaseMark64(profile64, "registerProject", Date.now() - tReg64);
+        }
+        /* v17.64 · Lote G (fallo 9): red por si una vía futura restaura con éxito sin pasar por mergedSameId ni registeredSameId: los conteos antes/después mandan. Hoy las dos ramas los fijan; esta comprobación solo corre entonces. */
+        if (!result.mergedSameId && !result.registeredSameId) {
+          var c64 = restoreCountsFromSnapshots64(beforeProj64, data, store.projects[data.id]);
+          result.mergeFromFile = c64.fromFile;
+          result.mergeKept = c64.kept;
         }
         store.activeProjectId = data.id;
         state = store.projects[data.id];
@@ -31842,7 +32686,9 @@
         ui.module = "M0"; ui.awaitingProbe = null; ui.pendingShort = null; hideNudge();
         /* Guardado local síncrono: si persist() se niega (pestaña
            vieja), no se afirma nada y no se sube nada. */
+        var tPersist64 = Date.now();
         if (!persist()) { result.reason = "local-save-failed"; return finish(result); }
+        restorePhaseMark64(profile64, "persist", Date.now() - tPersist64);
         result.ok = true;
         result.id = data.id;
         result.name = state.project.name;
@@ -31852,15 +32698,25 @@
            No se borra ni se fusiona solo: se avisa. */
         var dup = findDuplicateOf(data.id);
         if (dup) result.duplicate = { id: dup.id, name: dup.project.name, completed: completedModulesFor(dup) };
+        var tRender64 = Date.now();
         renderSidebar(); showView("resumen");
+        restorePhaseMark64(profile64, "renderSidebar/showView", Date.now() - tRender64);
         /* Puerta (d): guardado inmediato con fusión y confirmación.
            Con sesión, solo «ok» de la nube es «guardado en la nube»;
            sin sesión, la confirmación es solo local. */
         if (window.__cloudLoggedIn === true && typeof window.__cloudSaveNow === "function") {
           window.__cloudSaveNow();
-          return waitCloudOk().then(function (cloudRes) { result.cloud = cloudRes; return finish(result); });
+          var tCloud64 = Date.now();
+          return waitCloudOk().then(function (cloudRes) {
+            restorePhaseMark64(profile64, "__cloudSaveNow/waitCloudOk", Date.now() - tCloud64);
+            result.cloud = cloudRes; return finish(result);
+          });
         }
         result.cloud = "local-only";
+        return finish(result);
+      }).catch(function (err64) {
+        /* v17.64 · Lote G (fallo 9): un error dentro de la restauración no se traga en silencio: queda el motivo y el aviso lo dice. */
+        if (!result.ok) result.reason = "restore-error";
         return finish(result);
       });
     }
@@ -31870,7 +32726,10 @@
       if (!res || !res.ok) {
         if (res && (res.reason === "stale" || res.reason === "merge-pending")) msg = "Cierra las demás ventanas y recarga antes de restaurar.";
         else if (res && res.reason === "local-save-failed") msg = "No pude guardar el proyecto en este navegador. Inténtalo de nuevo.";
+        else if (res && res.reason === "restore-error") msg = "No pude terminar la restauración en este navegador. Inténtalo de nuevo.";
         else msg = "Ese archivo no es un proyecto de Analía válido. Exporta de nuevo desde la página e inténtalo otra vez.";
+        /* v17.64 · Lote G (fallo 9): las puertas también dejan rastro en la vista, no solo en el aviso: en la importación desde la barra lateral no hay msgEl y el aviso dura 3,2 s. */
+        setRestoreNotice64(res && res.id ? res.id : (state && state.id), msg, "restore-failed");
         toast(msg);
         if (msgEl) msgEl.textContent = msg;
         return;
@@ -31885,14 +32744,12 @@
          siempre. */
       else if (res.cloud === "failed" && window.__cloudError && window.__cloudError.code === "payload-too-large") msg = "Restaurado en este navegador, pero «" + res.name + "» es demasiado grande para guardarlo en tu cuenta en este momento. Quedó guardado aquí: expórtalo para no perderlo.";
       else msg = "Restaurado en este navegador, pero todavía no confirmé tu cuenta: espera a que el indicador diga que quedó guardado antes de cerrar.";
-      /* v17.58 · Lote E (punto 46): si el archivo se fusionó con un
-         proyecto del mismo id, decir qué se tomó del archivo y qué se
-         conservó: antes la fusión era silenciosa. */
-      if (res.mergedSameId) msg = msg + " Uní el archivo con tu proyecto, pregunta por pregunta. " + mergeSummaryText(res.mergeFromFile || 0, res.mergeKept || 0, "del archivo");
-      else if (res.registeredSameId) {
-        var nRest = (res.restoredAnswers != null ? res.restoredAnswers : (res.answers || 0));
-        msg = msg + " Restauré el proyecto con el mismo id, pregunta por pregunta. Tomé " + nRest + (nRest === 1 ? " respuesta " : " respuestas ") + "del archivo y no se perdió ninguna respuesta.";
-      }
+      /* v17.64 · Lote G (fallo 9, S7-58(c)(c2)): resumen INCONDICIONAL con conteos reales, siempre con el texto canónico mergeSummaryText(): antes solo la rama mergedSameId lo emitía, así que una fusión por otra vía o un registro quedaba en silencio o con otro texto. */
+      var prefix64 = res.registeredSameId ? " Restauré el proyecto con el mismo id, pregunta por pregunta. " : " Uní el archivo con tu proyecto, pregunta por pregunta. ";
+      msg = msg + prefix64 + restoreSummaryText64(res);
+      /* El resumen queda en la vista Resumen hasta el siguiente cambio de proyecto: el aviso dura 3,2 s y la importación desde la barra lateral no trae msgEl. Si ya se está mirando el Resumen, se repinta para que el resumen se vea sin cambiar de vista. */
+      setRestoreNotice64(res.id, msg, "restore-ok");
+      if (ui.view === "resumen") renderResumen();
       toast(msg);
       if (msgEl) msgEl.textContent = msg;
       if (res.duplicate) {
@@ -31932,6 +32789,8 @@
         ? "Vuelve a elegir el archivo para importar de todos modos."
         : "Toca de nuevo «Importar proyecto» para importar de todos modos.";
       var warn = "Ya tienes otro proyecto llamado «" + data.project.name + "» (" + completedModulesFor(dup) + "/15). Si importas este archivo, quedarán dos con el mismo nombre: podrás unirlos después con «Unir con el duplicado» o borrar uno. " + retry;
+      /* v17.64 · Lote G (fallo 9): la puerta también deja rastro en la vista, con el motivo exacto y el siguiente paso. */
+      setRestoreNotice64(state && state.id, warn, "import-gate");
       toast(warn);
       if (msgEl) msgEl.textContent = warn;
       return true;
@@ -31940,6 +32799,8 @@
     function handleImportData(data, msgEl, where) {
       if (!data || data.app !== "analia" || !data.project || !data.answers) {
         var bad = "Ese archivo no es un proyecto de Analía válido. Exporta de nuevo desde la página e inténtalo otra vez.";
+        /* v17.64 · Lote G (fallo 9): la puerta también deja rastro en la vista, no solo en el aviso. */
+        setRestoreNotice64(state && state.id, bad, "import-invalid");
         toast(bad);
         if (msgEl) msgEl.textContent = bad;
         return false;
@@ -31947,7 +32808,7 @@
       if (importDuplicateGate(data, msgEl, where)) return false;
       if (msgEl) msgEl.textContent = "Restaurando tu proyecto…";
       toast("Restaurando tu proyecto…");
-      restoreProjectFromData(data).then(function (res) { showRestoreResult(res, msgEl); });
+      restoreProjectFromData(data, msgEl).then(function (res) { showRestoreResult(res, msgEl); });
       return true;
     }
     window.__handleImportData = handleImportData;
