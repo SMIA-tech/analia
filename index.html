@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.64 -->
+    <!-- Analía v17.65 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -825,6 +825,11 @@
       }
       .auth-error.show { display: block; }
       .auth-note { font-size: 12.5px; color: var(--muted); margin: 16px 0 0; line-height: 1.55; }
+      /* v17.65 · Casilla obligatoria de aceptación de la política de
+         privacidad y de uso de datos (registro y modo demo). */
+      .privacy-accept { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; color: var(--ink); margin: 18px 0 0; line-height: 1.55; }
+      .privacy-accept input[type="checkbox"] { flex: none; width: 17px; height: 17px; margin-top: 2px; cursor: pointer; accent-color: var(--accent); }
+      .privacy-accept label { cursor: pointer; }
       .account-box {
         background: rgba(255, 250, 235, .06); border: 1px solid rgba(243, 237, 218, .18);
         border-radius: var(--radius); padding: 12px 14px;
@@ -853,6 +858,11 @@
       /* v17.58 · Lote E (puntos 36-39): cuerpo de la politica de privacidad. */
       .privacy-body { max-width: 780px; }
       .privacy-body h2 { font-size: 17px; margin: 24px 0 6px; }
+      .privacy-body h3 { font-size: 15.5px; margin: 18px 0 6px; }
+      .privacy-body ol { margin: 6px 0 6px 20px; }
+      .privacy-body table { border-collapse: collapse; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+      .privacy-body th, .privacy-body td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+      .privacy-body th { background: var(--panel-2); }
       .privacy-body p, .privacy-body li { font-size: 14.5px; line-height: 1.65; }
       .privacy-body ul { margin: 6px 0 6px 20px; }
       /* v17.58 · Lote E (punto 42): guia e indicador de fortaleza de clave. */
@@ -1065,7 +1075,8 @@
           </button>
         </div>
         <h1>Entra a Analía</h1>
-        <p class="auth-sub">Hola, soy Analía. Te ayudo a ver qué está probado y qué es todavía un supuesto en tu negocio, para que decidas con datos y no con corazonadas. Entra con tu cuenta, crea una nueva o pruébame en modo demo, sin cuenta.</p>
+        <p class="auth-sub">Hola, soy Analía. Transformo la incertidumbre de tu negocio en claridad para decidir. Identifico qué está respaldado por evidencia, qué son simples suposiciones y dónde necesitas profundizar antes de actuar.</p>
+        <p class="auth-sub">Ingresa con tu cuenta, regístrate o descubre lo que puedo hacer en el modo demo.</p>
         <p class="auth-error" id="authError" role="alert"></p>
         <form id="formLogin" novalidate>
           <div class="field">
@@ -1093,9 +1104,13 @@
           <p class="auth-note"><a href="#" id="linkBackLogin">Ya tengo cuenta: entrar</a></p>
         </form>
         <p class="auth-note" id="forgotMsg" role="status"></p>
+        <div class="privacy-accept">
+          <input type="checkbox" id="chkPrivacy" aria-label="Manifiesto que he leído y que acepto las políticas de privacidad y de uso de datos" />
+          <span><label for="chkPrivacy">Manifiesto que he leído y que acepto</label> <a href="#" id="linkPrivacyAccept">las políticas de privacidad y de uso de datos</a>.</span>
+        </div>
         <button class="btn block" type="button" id="btnDemo" style="margin-top:14px">Entrar en modo demo</button>
         <p class="auth-note">Modo demo: entras sin cuenta y tus datos quedan solo en este navegador, en este equipo. Para guardar tu trabajo en la nube y retomarlo desde otro computador, crea tu cuenta.</p>
-        <p class="auth-note"><a href="#" id="linkPrivacyLogin">Política de privacidad</a> · Qué datos recopilo, cuándo salen de aquí y quién puede ver tus proyectos.</p>
+        <p class="auth-note"><a href="#" id="linkPrivacyLogin">Política de privacidad y uso de datos</a> · <a href="#" id="linkTratamientoLogin">Política de tratamiento de datos personales</a> · Qué datos recopilo, cuándo salen de aquí y quién puede ver tus proyectos.</p>
       </div>
     </div>
 
@@ -1146,7 +1161,7 @@
           <button class="nav-item sub" data-nav="canvas" title="Modelo de negocio: tu Canvas Maestro en 9 bloques"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Modelo de negocio</button>
           <button class="nav-item sub" data-nav="entregables" title="Informes: tus documentos descargables"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>Informes <span class="badge" id="delivBadge" style="display:none"></span></button>
           <button class="nav-item sub" data-nav="admin" id="navAdmin" style="display:none" title="Administración"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Administración</button>
-          <button class="nav-item sub" data-nav="privacidad" id="navPrivacy" title="Política de privacidad: qué datos recopilo y cómo los protejo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Privacidad</button>
+          <button class="nav-item sub" data-nav="privacidad" id="navPrivacy" title="Política de privacidad y uso de datos: qué datos recopilo y cómo los protejo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Política de privacidad y uso de datos</button>
         </nav>
 
         <div class="account-box" id="accountBox" hidden>
@@ -1218,7 +1233,7 @@
               <p><strong>Cómo trabajo:</strong> te hago preguntas paso a paso —nada de formularios eternos—, marco tu progreso y te devuelvo documentos listos para usar: el diagnóstico (la radiografía completa de tu negocio: qué está probado, qué es un supuesto y qué debes decidir), el canvas (tu modelo de negocio en 9 bloques), la ficha de validación y el plan.</p>
               <p id="welcomeSaveCopy">Tu proyecto se guarda en este navegador. Además puedes exportar tu proyecto en un archivo como respaldo o para compartirlo.</p>
               <p>Solo tú ves tus proyectos: el administrador puede ver el nombre de tus proyectos y el estado de tu pago para ayudarte con el acceso y el soporte. En modo demo, tus datos nunca salen de este navegador.</p>
-              <p><a href="#" id="linkPrivacyWelcome">Lee la política de privacidad</a>: qué datos recopilo, cuándo salen de aquí y quién puede ver tus proyectos.</p>
+              <p><a href="#" id="linkPrivacyWelcome">Lee la política de privacidad y uso de datos</a>: qué datos recopilo, cuándo salen de aquí y quién puede ver tus proyectos.</p>
             </div>
           </div>
 
@@ -1505,37 +1520,396 @@
         <!-- ================= PRIVACIDAD ================= -->
         <section class="view" id="view-privacidad">
           <div class="view-head">
-            <h1>Política de privacidad</h1>
-            <p>Qué datos recopilo, cuándo salen de aquí y quién puede ver tus proyectos. Última actualización: 1 de diciembre de 2026.</p>
+            <h1>Política de privacidad y uso de datos</h1>
+            <p>Última actualización: 6 de diciembre de 2026<br>Vigencia: Desde su publicación.</p>
           </div>
           <div class="privacy-body">
-            <h2>Qué recopilo</h2>
-            <p>Para hacer tu diagnóstico y guardar tu trabajo, recopilo:</p>
+            <h2>1. Nuestro compromiso con tu privacidad</h2>
+            <p>En Analía creemos que la información de un negocio constituye un activo valioso. Por eso, tratamos los datos personales y la información de los proyectos con criterios de confidencialidad, responsabilidad y transparencia.</p>
+            <p>Esta política explica qué información recopilamos cuando utilizas Analía, con qué finalidades la procesamos, en qué circunstancias puede ser transmitida a terceros y cuáles son tus derechos sobre tus datos.</p>
+            <p>Nuestro propósito es que puedas utilizar la plataforma con conocimiento de cómo se administra tu información.</p>
+            <h2>2. Responsable del tratamiento</h2>
+            <p>El responsable del tratamiento de los datos personales recopilados a través de Analía es:</p>
             <ul>
-              <li><strong>Tu cuenta:</strong> tu correo y tu clave. La clave la guarda el sistema de cuentas: yo no la veo ni la guardo en ningún archivo.</li>
-              <li><strong>Tu proyecto:</strong> el nombre del negocio, tu nombre, el sector, la etapa, el tamaño y cuánto lleva operando.</li>
-              <li><strong>Tus respuestas:</strong> lo que me cuentas en los 15 componentes, tus notas del lienzo y tu historial de investigación.</li>
-              <li><strong>Tus pagos:</strong> la referencia que registras, el método, el monto y el estado, para verificar tu acceso.</li>
-              <li><strong>Solo en este navegador:</strong> tu preferencia de tema claro u oscuro y el traje del avatar. Eso nunca sale de tu equipo.</li>
+              <li>Responsable: Analía.</li>
+              <li>Domicilio: [por definir].</li>
+              <li>Dirección: [por definir].</li>
+              <li>Correo electrónico: fundaciondeartemendoza@gmail.com.</li>
+              <li>Teléfono: WhatsApp 3226941006.</li>
             </ul>
-            <p>Uso esos datos solo para hacer tu diagnóstico, guardar tu avance, verificar tu pago y controlar el acceso. Nunca vendo tus respuestas ni las comparto con nadie, salvo por los dos flujos de abajo.</p>
-            <h2>Cuándo tus datos salen de aquí</h2>
-            <p>Solo hay tres momentos en los que algo sale de esta página:</p>
+            <p>En adelante, nos referiremos a esta persona o entidad como el responsable del tratamiento.</p>
+            <h2>3. Información que recopilamos</h2>
+            <p>La información que Analía puede recopilar se organiza en las siguientes categorías:</p>
+            <h3>3.1. Información de la cuenta</h3>
+            <p>Cuando creas una cuenta, podemos recopilar:</p>
             <ul>
-              <li><strong>Cuando tocas «Investigar»:</strong> envío solo las palabras de lo que vendes y tu sector al servicio de búsqueda (Serper), a través del servicio de búsqueda de Analía, para traer referencias de tu mercado. Nunca envío tus respuestas, tus cifras ni tu nombre. Como máximo, 4 búsquedas por proyecto, y solo cuando tú lo tocas.</li>
-              <li><strong>Cuando respondes y tu respuesta queda con algo por precisar:</strong> envío solo la pregunta, tu respuesta y las cifras que declaraste al servicio de revisión de Analía, para que lea si tu respuesta cubre todo lo que pide la pregunta. Nunca envío tu nombre, tu correo ni ningún identificador de tu proyecto. Si esa revisión no responde, sigo con mis propias reglas: tu diagnóstico nunca se queda esperando.</li>
-              <li><strong>Cuando pagas:</strong> sales de la app a la página de Wompi y pagas ahí, con PSE, Nequi, Daviplata o tarjeta. Yo nunca veo tus claves ni tus datos bancarios.</li>
+              <li>Dirección de correo electrónico.</li>
+              <li>Información necesaria para autenticar tu identidad.</li>
+              <li>Estado de la cuenta y permisos de acceso.</li>
             </ul>
-            <p>El diagnóstico se calcula en tu navegador: solo la revisión de arriba envía la pregunta, tu respuesta y las cifras declaradas, sin tu nombre, tu correo ni identificadores del proyecto. La página carga la letra y el sistema de cuentas desde Google y Firebase: son peticiones técnicas para que la página funcione, no envío tu proyecto.</p>
-            <p>La clave de la página para conectar con Firebase es una clave pública de cliente: identifica el proyecto, no es un secreto y no abre tus datos. El acceso lo protegen tu inicio de sesión y las reglas por usuario.</p>
-            <h2>Quién puede ver tus proyectos</h2>
-            <p>Solo tú, con tu correo y tu clave, ves tus proyectos. La única excepción es el administrador, que puede ver el nombre de tus proyectos y el estado de tus pagos para ayudarte con el acceso y el soporte: no ve tus respuestas. Nadie más puede entrar a tus proyectos.</p>
-            <p>En modo demo no hay cuenta: tu trabajo queda solo en este navegador, en este equipo, y nunca sube a la nube.</p>
-            <p>Tus proyectos se guardan hasta que los elimines. Al eliminar uno, queda solo una marca de borrado con la fecha y un resumen, para que una copia vieja no lo resucite por accidente. Puedes exportar tu proyecto en un archivo de respaldo en cualquier momento, y antes de eliminar te ofrezco descargarlo.</p>
-            <h2>Tus claves</h2>
-            <p>Si olvidas tu clave, te envío un enlace a tu correo para crear una nueva: ese enlace caduca en una hora, y si caduca puedes pedir otro. Una clave fuerte tiene 8 o más caracteres y mezcla mayúsculas, minúsculas, números y un símbolo; no reutilices la clave de otro servicio.</p>
-            <p>Si tu cuenta la creó el administrador con una clave inicial, la primera vez que entres te pediré que pongas tu propia clave antes de seguir.</p>
+            <p>Las contraseñas son gestionadas por el sistema de autenticación correspondiente. Analía no debe almacenar contraseñas en texto legible ni tener acceso a ellas en esa modalidad.</p>
+            <h3>3.2. Información de tus proyectos</h3>
+            <p>Para desarrollar diagnósticos y organizar el trabajo dentro de la plataforma, podemos procesar información como:</p>
+            <ul>
+              <li>Nombre del negocio o proyecto.</li>
+              <li>Nombre de la persona que lo administra, cuando se proporciona.</li>
+              <li>Sector económico.</li>
+              <li>Etapa de desarrollo.</li>
+              <li>Tamaño y antigüedad del negocio.</li>
+              <li>Respuestas a las preguntas de diagnóstico.</li>
+              <li>Notas, observaciones y anotaciones incorporadas al espacio de trabajo.</li>
+              <li>Historial de investigaciones y consultas.</li>
+              <li>Información generada durante el proceso de análisis.</li>
+            </ul>
+            <p>Esta información puede contener datos comerciales, financieros, operativos o estratégicos. Por ello, recomendamos no incorporar contraseñas, datos bancarios, documentos de identidad ni información personal sensible que no sea necesaria para el diagnóstico.</p>
+            <h3>3.3. Información relacionada con pagos</h3>
+            <p>Cuando contratas un servicio, podemos conservar información relacionada con:</p>
+            <ul>
+              <li>Referencia de la transacción.</li>
+              <li>Valor pagado.</li>
+              <li>Fecha de la operación.</li>
+              <li>Medio de pago utilizado, en la medida en que sea informado por el proveedor.</li>
+              <li>Estado de la transacción.</li>
+              <li>Información necesaria para verificar la habilitación del acceso.</li>
+            </ul>
+            <p>Los datos bancarios y las credenciales de pago son gestionados por el proveedor de pagos correspondiente. Analía no solicita ni necesita conocer las contraseñas bancarias de sus usuarios.</p>
+            <h3>3.4. Información técnica y de navegación</h3>
+            <p>Dependiendo de la configuración de la plataforma y de sus proveedores tecnológicos, pueden procesarse datos técnicos como:</p>
+            <ul>
+              <li>Dirección IP.</li>
+              <li>Tipo y versión del navegador.</li>
+              <li>Sistema operativo y dispositivo.</li>
+              <li>Fecha y hora de acceso.</li>
+              <li>Registros de autenticación y actividad.</li>
+              <li>Identificadores técnicos de sesión.</li>
+              <li>Información almacenada localmente en el navegador.</li>
+            </ul>
+            <p>Estos datos pueden ser necesarios para garantizar la seguridad, mantener la sesión, diagnosticar errores y mejorar el funcionamiento del servicio.</p>
+            <p>La recopilación efectiva de esta información dependerá de los servicios y herramientas que estén integrados en Analía.</p>
+            <h2>4. Para qué utilizamos la información</h2>
+            <p>La información recopilada se utiliza exclusivamente para finalidades relacionadas con la prestación y administración del servicio, entre ellas:</p>
+            <ol>
+              <li>1. Crear y administrar cuentas de usuario.</li>
+              <li>2. Permitir el acceso seguro a la plataforma.</li>
+              <li>3. Elaborar diagnósticos y analizar la información suministrada.</li>
+              <li>4. Guardar el avance y los proyectos de cada usuario.</li>
+              <li>5. Facilitar la investigación y profundización de los temas abordados.</li>
+              <li>6. Procesar las respuestas y generar recomendaciones.</li>
+              <li>7. Verificar pagos y administrar los permisos de acceso.</li>
+              <li>8. Atender solicitudes de soporte.</li>
+              <li>9. Detectar errores, prevenir accesos no autorizados y proteger la plataforma.</li>
+              <li>10. Cumplir obligaciones legales y atender requerimientos de autoridades competentes.</li>
+            </ol>
+            <p>Analía no debe utilizar la información de los proyectos para finalidades incompatibles con las aquí descritas sin informar previamente al usuario y obtener la autorización que corresponda.</p>
+            <h2>5. Cuándo puede salir información de Analía</h2>
+            <p>La información puede ser transmitida a proveedores externos cuando sea necesario para prestar una función solicitada por el usuario o mantener el funcionamiento de la plataforma.</p>
+            <p>Estos procesos no deben confundirse con la comercialización de información personal.</p>
+            <h3>5.1. Investigaciones externas</h3>
+            <p>Cuando utilizas la función de investigación, Analía puede enviar términos de búsqueda relacionados con el producto, servicio o sector económico a un proveedor externo de búsqueda, como Serper.</p>
+            <p>Esta transmisión se realiza para obtener información externa que contribuya al análisis.</p>
+            <p>El envío debe limitarse a los términos estrictamente necesarios. No debe incluirse automáticamente el nombre del usuario, su correo electrónico ni el contenido completo de su proyecto.</p>
+            <p>La configuración vigente de esta integración, sus límites de consultas y las condiciones del proveedor deben corresponder a lo que efectivamente esté implementado.</p>
+            <h3>5.2. Servicios de revisión y análisis</h3>
+            <p>En determinadas circunstancias, Analía puede utilizar un servicio externo para revisar una respuesta o profundizar un análisis.</p>
+            <p>Para ello, puede transmitir:</p>
+            <ul>
+              <li>La pregunta que se está evaluando.</li>
+              <li>La respuesta proporcionada.</li>
+              <li>Las cifras o datos declarados que sean necesarios para la revisión.</li>
+            </ul>
+            <p>Siempre que sea técnicamente posible, se excluirán el nombre del usuario, su correo electrónico y los identificadores directos del proyecto.</p>
+            <p>Sin embargo, la eliminación de esos identificadores no garantiza por sí sola que la información sea completamente anónima. El contenido podría permitir identificar indirectamente a una persona o negocio.</p>
+            <p>Por esta razón, Analía limitará la información transmitida a lo estrictamente necesario y deberá verificar las condiciones de privacidad, conservación y utilización de datos del proveedor.</p>
+            <p>Si el servicio externo no está disponible, Analía podrá continuar el proceso mediante sus mecanismos internos, cuando la funcionalidad lo permita.</p>
+            <h3>5.3. Procesamiento de pagos</h3>
+            <p>Cuando realizas un pago, puedes ser redirigido a Wompi u otro proveedor habilitado.</p>
+            <p>El proveedor procesa la operación de acuerdo con sus propias condiciones y políticas. Analía puede recibir la información necesaria para verificar el resultado de la transacción y habilitar el servicio contratado.</p>
+            <p>Analía no solicita ni almacena las claves bancarias utilizadas para autorizar pagos.</p>
+            <h3>5.4. Infraestructura tecnológica</h3>
+            <p>Analía utiliza servicios tecnológicos para funciones como autenticación, almacenamiento, alojamiento y funcionamiento de la plataforma.</p>
+            <p>Entre los servicios que deben documentarse según la configuración efectiva se encuentran Firebase y los servicios de Google asociados.</p>
+            <p>Estos proveedores pueden procesar información técnica necesaria para prestar sus funciones. Por tanto, no sería correcto afirmar que la información nunca sale del navegador o que únicamente se transmite en los tres escenarios descritos anteriormente.</p>
+            <p>La utilización de proveedores tecnológicos se limita a las finalidades correspondientes a cada servicio y está sujeta a sus condiciones contractuales y de privacidad.</p>
+            <h2>6. Quién puede acceder a tus proyectos</h2>
+            <p>Los proyectos están asociados a la cuenta que los creó y deben estar protegidos mediante controles de autenticación y autorización.</p>
+            <p>En condiciones normales:</p>
+            <ul>
+              <li>Cada usuario puede acceder a sus propios proyectos.</li>
+              <li>Un usuario no debe poder consultar, modificar ni eliminar los proyectos de otra cuenta.</li>
+              <li>Los demás usuarios no tienen acceso a tus respuestas ni a tus anotaciones.</li>
+              <li>El administrador puede disponer de información administrativa necesaria para gestionar cuentas, pagos y solicitudes de soporte.</li>
+            </ul>
+            <p>El acceso administrativo a la información del proyecto debe limitarse a los casos estrictamente necesarios y estar sujeto a controles de seguridad y confidencialidad.</p>
+            <p>La infraestructura tecnológica y los proveedores autorizados pueden tener acceso técnico a determinados datos en la medida necesaria para prestar sus servicios. Este acceso debe estar regulado y protegido.</p>
+            <h2>7. Versión de demostración</h2>
+            <p>La versión de demostración permite explorar determinadas funciones sin crear una cuenta.</p>
+            <p>La información introducida en esta modalidad puede permanecer almacenada localmente en el navegador o dispositivo, según la implementación técnica.</p>
+            <p>No debe asumirse que toda la información de la demostración se conserva en la nube ni que se sincroniza entre dispositivos.</p>
+            <p>Recomendamos no introducir información confidencial, estratégica o personal en la modalidad de demostración.</p>
+            <h2>8. Almacenamiento y conservación</h2>
+            <p>Los proyectos asociados a una cuenta se conservan mientras la cuenta y el servicio permanezcan activos, salvo que el usuario solicite su eliminación o exista una obligación legal que justifique conservar determinada información.</p>
+            <p>Los datos técnicos, registros de seguridad, información de pagos y respaldos pueden tener periodos de conservación diferentes.</p>
+            <p>Los plazos específicos deben definirse según la naturaleza de cada dato, su finalidad y las obligaciones legales aplicables.</p>
+            <p>Plazos de conservación que deben precisarse antes de publicar:</p>
+            <ul>
+              <li>Datos de cuentas activas: [plazo o criterio].</li>
+              <li>Proyectos activos: [plazo o criterio].</li>
+              <li>Registros técnicos y de seguridad: [plazo].</li>
+              <li>Información de pagos: [plazo].</li>
+              <li>Copias de respaldo: [plazo].</li>
+              <li>Información de cuentas eliminadas: [plazo].</li>
+            </ul>
+            <h2>9. Eliminación de proyectos y cuentas</h2>
+            <p>Puedes solicitar la eliminación de tus proyectos o de tu cuenta mediante [procedimiento o canal].</p>
+            <p>Cuando se ejecuta una solicitud de eliminación, los datos correspondientes deben retirarse de los sistemas activos conforme a los procedimientos técnicos establecidos.</p>
+            <p>Si la plataforma conserva un registro residual para impedir que una copia antigua restaure información eliminada, dicho registro deberá limitarse a los datos estrictamente necesarios, tener una finalidad definida y contar con un periodo de conservación determinado.</p>
+            <p>La eliminación de los sistemas activos no implica necesariamente la desaparición inmediata de todas las copias de respaldo, registros técnicos o documentos que deban conservarse por obligación legal. En esos casos, la información debe permanecer protegida y eliminarse cuando termine el periodo aplicable.</p>
+            <h2>10. Seguridad de la información</h2>
+            <p>Analía aplica medidas técnicas y organizativas orientadas a proteger la información contra:</p>
+            <ul>
+              <li>Accesos no autorizados.</li>
+              <li>Pérdida o destrucción accidental.</li>
+              <li>Alteración indebida.</li>
+              <li>Divulgación no autorizada.</li>
+              <li>Uso incompatible con las finalidades informadas.</li>
+            </ul>
+            <p>Estas medidas pueden incluir autenticación, controles de acceso, reglas de seguridad en las bases de datos y mecanismos de protección de la infraestructura.</p>
+            <p>Ningún sistema conectado a internet puede garantizar una seguridad absoluta. No obstante, Analía debe mantener medidas razonables y proporcionales para reducir los riesgos y responder ante incidentes.</p>
+            <h2>11. Tus derechos</h2>
+            <p>De acuerdo con la legislación colombiana sobre protección de datos personales, tienes derecho a:</p>
+            <ul>
+              <li>Conocer los datos personales que están siendo tratados.</li>
+              <li>Solicitar la actualización o rectificación de información inexacta.</li>
+              <li>Solicitar prueba de la autorización otorgada, cuando corresponda.</li>
+              <li>Conocer las finalidades del tratamiento.</li>
+              <li>Presentar consultas y reclamos.</li>
+              <li>Solicitar la supresión de tus datos o revocar la autorización cuando sea procedente.</li>
+              <li>Acceder gratuitamente a tus datos personales.</li>
+              <li>Presentar quejas ante la Superintendencia de Industria y Comercio, una vez agotado el trámite de consulta o reclamo ante el responsable o encargado, cuando corresponda.</li>
+            </ul>
+            <p>Estos derechos están sujetos a las excepciones y condiciones establecidas en la legislación aplicable.</p>
+            <h2>12. Cómo ejercer tus derechos</h2>
+            <p>Puedes presentar solicitudes relacionadas con tus datos personales a través de:</p>
+            <p>Correo electrónico: fundaciondeartemendoza@gmail.com.</p>
+            <p>En tu solicitud puedes indicar:</p>
+            <ul>
+              <li>Tu nombre.</li>
+              <li>El correo electrónico asociado a tu cuenta, si corresponde.</li>
+              <li>El derecho que deseas ejercer.</li>
+              <li>Una descripción clara de tu solicitud.</li>
+              <li>Los documentos necesarios para acreditar tu identidad, cuando sean pertinentes.</li>
+            </ul>
+            <p>El responsable atenderá las solicitudes dentro de los términos establecidos por la legislación colombiana.</p>
+            <h2>13. Transferencias y transmisión internacional de datos</h2>
+            <p>Algunos proveedores tecnológicos pueden operar desde otros países o utilizar infraestructura ubicada fuera de Colombia.</p>
+            <p>Cuando ello implique transmisión o transferencia internacional de datos personales, el responsable deberá verificar las condiciones legales aplicables, las garantías correspondientes y las obligaciones contractuales de los proveedores.</p>
+            <p>La utilización de servicios internacionales no elimina la responsabilidad de proteger la información personal.</p>
+            <h2>14. Menores de edad</h2>
+            <p>Analía está dirigida principalmente a personas que utilizan herramientas de diagnóstico y gestión empresarial.</p>
+            <p>No está diseñada para recopilar deliberadamente información personal de menores de edad. Si se llegara a tratar información de menores, se aplicarán las condiciones y garantías especiales previstas en la legislación colombiana.</p>
+            <h2>15. Modificaciones de esta política</h2>
+            <p>Esta política puede actualizarse cuando cambien las funcionalidades de Analía, los proveedores tecnológicos, las finalidades del tratamiento o las disposiciones legales aplicables.</p>
+            <p>La versión vigente estará disponible en https://smia-tech.github.io/analia/.</p>
+            <p>Cuando una modificación afecte de manera sustancial las finalidades del tratamiento o las condiciones bajo las cuales se utiliza la información, se informará a los usuarios y se solicitará una nueva autorización cuando sea legalmente necesario.</p>
+            <h2>16. Legislación aplicable</h2>
+            <p>Esta política se interpreta de conformidad con la legislación colombiana sobre protección de datos personales, especialmente la Ley 1581 de 2012, sus normas reglamentarias y las disposiciones que las modifiquen o complementen.</p>
+            <p>Analía se compromete a tratar la información de sus usuarios con responsabilidad, transparencia y respeto por su privacidad.</p>
+            <p>Documento relacionado: <a href="#" id="linkTratamientoFromPrivacy">Política de tratamiento de datos personales</a>.</p>
             <p><button class="btn" id="btnPrivacyBack" type="button">Volver</button></p>
+          </div>
+        </section>
+        <section class="view" id="view-tratamiento">
+          <div class="view-head">
+            <h1>Política de tratamiento de datos personales</h1>
+            <p>Responsable: Analía.<br>Fecha de entrada en vigor: 6 de diciembre de 2026.<br>Versión: 1.0.</p>
+          </div>
+          <div class="privacy-body">
+            <h2>1. Objeto</h2>
+            <p>La presente política establece los principios, procedimientos y responsabilidades que regulan la recolección, almacenamiento, utilización, circulación, transmisión, actualización y supresión de los datos personales tratados a través de Analía.</p>
+            <p>Su finalidad es garantizar que el tratamiento de la información se realice de manera legítima, segura, transparente y coherente con las finalidades informadas a los titulares.</p>
+            <h2>2. Ámbito de aplicación</h2>
+            <p>Esta política se aplica a:</p>
+            <ul>
+              <li>Los datos personales de usuarios registrados.</li>
+              <li>Los datos personales suministrados durante el desarrollo de proyectos.</li>
+              <li>La información de autenticación y administración de cuentas.</li>
+              <li>Los datos asociados a pagos y habilitación de servicios.</li>
+              <li>Los registros técnicos y de seguridad.</li>
+              <li>La información personal que pueda ser procesada por proveedores tecnológicos en nombre del responsable.</li>
+            </ul>
+            <p>También comprende los procedimientos de atención de consultas, reclamos, solicitudes de actualización y eliminación.</p>
+            <h2>3. Principios del tratamiento</h2>
+            <p>El tratamiento de datos personales en Analía se regirá por los siguientes principios:</p>
+            <p>Legalidad: el tratamiento se realizará conforme a la legislación vigente.</p>
+            <p>Finalidad: la información se utilizará para propósitos legítimos, específicos e informados al titular.</p>
+            <p>Libertad: el tratamiento requiere autorización previa, expresa e informada cuando la ley así lo exija, salvo las excepciones legales.</p>
+            <p>Veracidad: la información tratada deberá ser veraz, completa, exacta, actualizada y comprensible.</p>
+            <p>Transparencia: el titular podrá conocer la existencia y el tratamiento de sus datos.</p>
+            <p>Acceso y circulación restringida: la información personal solo estará disponible para personas y proveedores autorizados, de acuerdo con sus funciones y necesidades legítimas.</p>
+            <p>Seguridad: se adoptarán medidas técnicas, humanas y administrativas para proteger los datos.</p>
+            <p>Confidencialidad: las personas que intervengan en el tratamiento deberán preservar la reserva de la información, incluso después de finalizar su relación con el responsable.</p>
+            <h2>4. Categorías de datos tratados</h2>
+            <p>Analía podrá tratar las siguientes categorías:</p>
+            <ol>
+              <li>1. Datos de identificación y contacto.</li>
+              <li>2. Datos de autenticación y administración de cuentas.</li>
+              <li>3. Datos comerciales y empresariales suministrados por los usuarios.</li>
+              <li>4. Respuestas, notas y contenidos incorporados a los proyectos.</li>
+              <li>5. Información relacionada con pagos y transacciones.</li>
+              <li>6. Datos técnicos y registros de seguridad.</li>
+              <li>7. Información generada durante la prestación del servicio.</li>
+            </ol>
+            <p>La clasificación de la información deberá respetar su naturaleza. Los datos comerciales de una empresa no son automáticamente datos personales, pero pueden contener información que permita identificar a personas naturales.</p>
+            <h2>5. Finalidades del tratamiento</h2>
+            <p>Los datos personales podrán tratarse para:</p>
+            <ul>
+              <li>Crear, autenticar y administrar cuentas.</li>
+              <li>Prestar las funcionalidades contratadas.</li>
+              <li>Elaborar diagnósticos y análisis empresariales.</li>
+              <li>Conservar el avance de los proyectos.</li>
+              <li>Facilitar investigaciones y consultas externas solicitadas por el usuario.</li>
+              <li>Revisar y procesar respuestas cuando una funcionalidad lo requiera.</li>
+              <li>Verificar pagos y administrar accesos.</li>
+              <li>Proporcionar soporte técnico y administrativo.</li>
+              <li>Prevenir fraudes, accesos indebidos y vulneraciones de seguridad.</li>
+              <li>Cumplir obligaciones legales y atender requerimientos de autoridades.</li>
+            </ul>
+            <p>No se permitirá utilizar los datos personales para finalidades distintas sin contar con la autorización o fundamento jurídico correspondiente.</p>
+            <h2>6. Autorización del titular</h2>
+            <p>Cuando sea exigible, Analía obtendrá autorización previa, expresa e informada para el tratamiento de datos personales.</p>
+            <p>La autorización deberá permitir acreditar:</p>
+            <ul>
+              <li>La identidad del titular o su representante.</li>
+              <li>La fecha y el medio mediante el cual se otorgó.</li>
+              <li>La aceptación de las finalidades informadas.</li>
+              <li>La versión de la política aplicable al momento de la autorización.</li>
+            </ul>
+            <p>La aceptación de esta política no debe confundirse con la autorización para finalidades adicionales que requieran un consentimiento específico.</p>
+            <p>Cuando se recolecten datos sensibles o de menores de edad, se aplicarán las reglas especiales previstas en la legislación colombiana.</p>
+            <h2>7. Reglas para el acceso a la información</h2>
+            <p>El acceso a los datos se regirá por el principio de necesidad.</p>
+            <p>En consecuencia:</p>
+            <ol>
+              <li>1. Cada usuario tendrá acceso únicamente a la información asociada a su cuenta, conforme a los permisos establecidos.</li>
+              <li>2. Los mecanismos de autenticación y autorización deberán impedir que un usuario consulte o modifique proyectos pertenecientes a otra cuenta.</li>
+              <li>3. El acceso administrativo se limitará a las funciones necesarias para gestionar el servicio, atender solicitudes y resolver incidentes.</li>
+              <li>4. Cualquier acceso excepcional a información de proyectos deberá tener una justificación legítima y quedar sujeto a controles de seguridad.</li>
+              <li>5. Los proveedores externos solo podrán acceder a la información necesaria para ejecutar los servicios contratados.</li>
+              <li>6. Se deberán revisar periódicamente los permisos y las credenciales de acceso.</li>
+            </ol>
+            <h2>8. Transmisión y circulación de información</h2>
+            <p>Cuando la prestación de una funcionalidad requiera utilizar proveedores externos, el responsable deberá:</p>
+            <ul>
+              <li>Identificar al proveedor y el servicio contratado.</li>
+              <li>Determinar qué información necesita recibir.</li>
+              <li>Limitar la transmisión a los datos estrictamente necesarios.</li>
+              <li>Verificar las condiciones de privacidad y seguridad del proveedor.</li>
+              <li>Establecer las obligaciones de confidencialidad y tratamiento que correspondan.</li>
+              <li>Verificar las condiciones legales aplicables a la transmisión o transferencia internacional de datos.</li>
+            </ul>
+            <p>Las integraciones de búsqueda, revisión, autenticación, almacenamiento y procesamiento de pagos deberán documentarse individualmente.</p>
+            <p>El responsable mantendrá un inventario actualizado de proveedores y de los flujos de información asociados a cada integración.</p>
+            <h2>9. Uso de herramientas de inteligencia artificial</h2>
+            <p>Cuando Analía utilice servicios de inteligencia artificial o sistemas externos de revisión, el tratamiento deberá cumplir estas reglas:</p>
+            <ol>
+              <li>1. Transmitir únicamente la información necesaria para la función solicitada.</li>
+              <li>2. Evitar enviar nombres, correos electrónicos e identificadores directos cuando no sean necesarios.</li>
+              <li>3. No considerar automáticamente anónima una información por haber retirado sus identificadores directos.</li>
+              <li>4. Verificar las condiciones de conservación, reutilización y entrenamiento de los proveedores.</li>
+              <li>5. No autorizar el uso de información confidencial de los proyectos para finalidades incompatibles con las informadas al usuario.</li>
+              <li>6. Documentar qué servicios intervienen y qué información reciben.</li>
+              <li>7. Revisar periódicamente las condiciones de los proveedores y los cambios en sus servicios.</li>
+            </ol>
+            <h2>10. Conservación de la información</h2>
+            <p>La información se conservará durante el tiempo necesario para cumplir las finalidades del tratamiento y las obligaciones legales aplicables.</p>
+            <p>El responsable establecerá un calendario de conservación que contemple, como mínimo:</p>
+            <table>
+              <thead><tr><th>Categoría</th><th>Criterio de conservación</th></tr></thead>
+              <tbody>
+                <tr><td>Cuentas activas</td><td>Mientras se mantenga la relación con el usuario y sea necesario para prestar el servicio.</td></tr>
+                <tr><td>Proyectos</td><td>Mientras permanezcan activos o hasta que se solicite su eliminación, salvo obligación legal.</td></tr>
+                <tr><td>Datos de pagos</td><td>Durante los plazos legales, contables y contractuales aplicables.</td></tr>
+                <tr><td>Registros de seguridad</td><td>Durante el periodo necesario para proteger y auditar la plataforma.</td></tr>
+                <tr><td>Copias de respaldo</td><td>Según el ciclo técnico de respaldo y eliminación.</td></tr>
+                <tr><td>Registros de eliminación</td><td>Durante el periodo estrictamente necesario para evitar restauraciones indebidas y acreditar la operación.</td></tr>
+              </tbody>
+            </table>
+            <p>Los plazos específicos deberán documentarse y revisarse periódicamente.</p>
+            <h2>11. Procedimiento de eliminación</h2>
+            <p>Cuando un titular solicite la eliminación de sus datos, el responsable deberá:</p>
+            <ol>
+              <li>1. Verificar la identidad del solicitante cuando sea necesario.</li>
+              <li>2. Identificar los datos y sistemas involucrados.</li>
+              <li>3. Determinar si existe una obligación legal que impida su eliminación inmediata.</li>
+              <li>4. Ejecutar la supresión de la información que corresponda.</li>
+              <li>5. Aplicar los procedimientos de eliminación o bloqueo en los sistemas activos.</li>
+              <li>6. Considerar los ciclos de eliminación de las copias de respaldo.</li>
+              <li>7. Informar al titular el resultado de su solicitud.</li>
+            </ol>
+            <p>Si se conserva un registro residual para impedir la recuperación accidental de información eliminada, este deberá contener únicamente lo indispensable y no convertirse en un mecanismo de conservación indefinida de datos personales.</p>
+            <h2>12. Seguridad de la información</h2>
+            <p>El responsable implementará medidas proporcionales a la naturaleza de los datos y los riesgos asociados a su tratamiento.</p>
+            <p>Entre ellas podrán incluirse:</p>
+            <ul>
+              <li>Autenticación segura.</li>
+              <li>Reglas de acceso por usuario.</li>
+              <li>Restricciones de permisos administrativos.</li>
+              <li>Protección de credenciales.</li>
+              <li>Configuración segura de bases de datos.</li>
+              <li>Gestión de incidentes.</li>
+              <li>Copias de respaldo controladas.</li>
+              <li>Actualización de componentes tecnológicos.</li>
+              <li>Revisión de proveedores externos.</li>
+              <li>Procedimientos para atender vulneraciones de seguridad.</li>
+            </ul>
+            <p>Las medidas adoptadas deberán documentarse y revisarse periódicamente.</p>
+            <h2>13. Atención de consultas y reclamos</h2>
+            <p>Los titulares podrán ejercer sus derechos a través de:</p>
+            <p>Correo de privacidad: fundaciondeartemendoza@gmail.com.</p>
+            <h3>Consultas</h3>
+            <p>El titular podrá solicitar información sobre los datos personales que están siendo tratados.</p>
+            <p>El responsable deberá atender la consulta dentro del término legal aplicable, contado desde su recepción. Si no es posible atenderla dentro del plazo inicial, deberá informar las razones de la demora y la nueva fecha de respuesta, conforme a la legislación vigente.</p>
+            <h3>Reclamos</h3>
+            <p>El titular podrá solicitar la corrección, actualización o supresión de datos, o presentar reclamos por el presunto incumplimiento de las obligaciones de protección de datos.</p>
+            <p>Cuando el reclamo esté incompleto, se solicitará la información necesaria para tramitarlo. Los plazos de respuesta y subsanación serán los establecidos en la legislación colombiana.</p>
+            <p>Cuando corresponda, se dejará constancia de que existe un reclamo en trámite.</p>
+            <h2>14. Responsable de la atención</h2>
+            <p>El responsable del tratamiento designará a la persona o dependencia encargada de recibir y gestionar las solicitudes relacionadas con los datos personales.</p>
+            <p>Responsable de atención: Analía.</p>
+            <p>Correo electrónico: fundaciondeartemendoza@gmail.com.</p>
+            <p>Dirección: [por definir].</p>
+            <p>Esta persona deberá mantener un registro de las solicitudes recibidas, su fecha de presentación, el trámite realizado y la respuesta emitida.</p>
+            <h2>15. Gestión de incidentes</h2>
+            <p>Ante un incidente que pueda comprometer la confidencialidad, integridad o disponibilidad de los datos personales, el responsable deberá:</p>
+            <ol>
+              <li>1. Identificar el alcance del incidente.</li>
+              <li>2. Adoptar medidas para contenerlo.</li>
+              <li>3. Evaluar los datos y titulares potencialmente afectados.</li>
+              <li>4. Documentar las acciones realizadas.</li>
+              <li>5. Determinar si procede informar a los titulares o a la autoridad competente.</li>
+              <li>6. Aplicar medidas correctivas para evitar su repetición.</li>
+            </ol>
+            <p>Los incidentes deberán gestionarse conforme a las obligaciones legales y regulatorias aplicables.</p>
+            <h2>16. Confidencialidad y obligaciones de terceros</h2>
+            <p>Toda persona que tenga acceso a datos personales por razón de sus funciones deberá utilizarlos únicamente para los propósitos autorizados.</p>
+            <p>Los contratos con proveedores que actúen como encargados del tratamiento deberán establecer, cuando corresponda, obligaciones sobre:</p>
+            <ul>
+              <li>Finalidades autorizadas.</li>
+              <li>Confidencialidad.</li>
+              <li>Seguridad.</li>
+              <li>Acceso restringido.</li>
+              <li>Subcontratación.</li>
+              <li>Atención de solicitudes.</li>
+              <li>Notificación de incidentes.</li>
+              <li>Devolución o eliminación de información al finalizar el servicio.</li>
+            </ul>
+            <h2>17. Actualización de la política</h2>
+            <p>Esta política será revisada cuando existan cambios relevantes en las funcionalidades de Analía, sus proveedores, los procedimientos de tratamiento o la legislación aplicable.</p>
+            <p>Las modificaciones deberán documentarse, publicarse y comunicarse cuando corresponda.</p>
+            <h2>18. Legislación aplicable</h2>
+            <p>La presente política se rige por la legislación colombiana sobre protección de datos personales, especialmente la Ley 1581 de 2012, el Decreto 1074 de 2015 y las disposiciones que los modifiquen o complementen.</p>
+            <p>El responsable del tratamiento se compromete a aplicar estas reglas y a proteger los derechos de los titulares de los datos personales tratados mediante Analía.</p>
+            <p><button class="btn" id="btnTratamientoBack" type="button">Volver</button></p>
           </div>
         </section>
       </main>
@@ -13965,7 +14339,7 @@
         v = "resumen";
       }
       ui.view = v;
-      ["welcome", "chat", "resumen", "canvas", "entregables", "plan", "admin", "loading", "privacidad"].forEach(function (name) {
+      ["welcome", "chat", "resumen", "canvas", "entregables", "plan", "admin", "loading", "privacidad", "tratamiento"].forEach(function (name) {
         $("view-" + name).classList.toggle("active", name === v);
       });
       document.querySelectorAll("[data-nav]").forEach(function (b) {
@@ -33194,6 +33568,23 @@
       if (btm) btm.addEventListener("click", function () { mergeStoredIntoTab(); });
     })();
 
+    /* v17.65 · Casilla obligatoria de aceptación de las dos
+       políticas (privacidad y uso de datos; tratamiento de datos
+       personales). Una sola casilla en la pantalla de acceso sirve para
+       crear la cuenta y para entrar en modo demo.
+       Sin marcarla, el intento se rechaza con la advertencia exacta en
+       #authError, sin dejar pasar. Se define aquí, fuera del bloque de
+       Firebase, para que exista aunque la librería de cuentas no cargue
+       (el respaldo de demo la usa). */
+    window.__PRIVACY_WARN_MSG = "Debe aceptar las políticas de privacidad y de uso de datos.";
+    window.__privacyAccepted = function () {
+      var chk = document.getElementById("chkPrivacy");
+      if (chk && chk.checked) return true;
+      var e = document.getElementById("authError");
+      if (e) { e.textContent = window.__PRIVACY_WARN_MSG; e.classList.add("show"); }
+      return false;
+    };
+
     /* Modo demo (v17): sin cuenta, datos solo en este navegador. Se define
        aquí, fuera del bloque de Firebase, para que funcione aunque la
        librería de cuentas no cargue. */
@@ -33262,7 +33653,9 @@
     renderSidebar();
     showView("loading");
     window.__bootAuthTimer = setTimeout(function () {
-      if (!window.__booted && !state) showView("welcome");
+      /* v17.65 · La política abierta desde la puerta no se pisa: si el
+         usuario la está leyendo, el temporizador no cambia la vista. */
+      if (!window.__booted && !state && !window.__privacyReturnToGate && !window.__tratamientoReturnToGate) showView("welcome");
     }, 8000);
     </script>
 
@@ -34454,7 +34847,10 @@
           }
           booted = true; window.__booted = true;
           renderSidebar();
-          showView(state ? "resumen" : "welcome");
+          /* v17.65 · Si el usuario abrió la política desde la puerta y
+             la está leyendo, la entrada no cambia la vista: se queda en
+             la política y «Volver» lo lleva al resumen o la bienvenida. */
+          if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) showView(state ? "resumen" : "welcome");
         } else {
           /* v17.56 · LAG (A): sin copia local la entrada NO espera a la
              nube para pintar: la cáscara se pinta ya (barra lateral +
@@ -34469,7 +34865,9 @@
           state = null;
           store = null;
           renderSidebar();
-          showView("loading");
+          /* v17.65 · La política abierta desde la puerta no se pisa por
+             la pantalla de carga de la entrada. */
+          if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) showView("loading");
           booted = true; window.__booted = true;
         }
         /* v17.28 (WS2) · La entrada lee el diseño NUEVO: la subcolección
@@ -34747,7 +35145,9 @@
           }
           booted = true; window.__booted = true;
           renderSidebar();
-          showView(state ? "resumen" : "welcome");
+          /* v17.65 · La política abierta desde la puerta no se pisa por
+             la fusión de entrada con la nube. */
+          if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) showView(state ? "resumen" : "welcome");
         }).catch(function () {
           // Sin conexión con Firestore: se trabaja con la copia local.
           state = localUser || null;
@@ -34760,7 +35160,9 @@
           markCloudMergeDone();
           ensureAnswers();
           renderSidebar();
-          showView(state ? "resumen" : "welcome");
+          /* v17.65 · La política abierta desde la puerta no se pisa por
+             la entrada sin conexión. */
+          if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) showView(state ? "resumen" : "welcome");
           toast("Sin conexión con la nube por ahora: estás trabajando con la copia de este navegador.");
         });
       }
@@ -34794,10 +35196,17 @@
           }
           window.__booted = true;
           renderSidebar();
-          showView("resumen");
-          toast("Proyecto recuperado: " + state.project.name + ". Tu avance estaba guardado en este navegador.");
+          /* v17.65 · La política abierta desde la puerta no se pisa por
+             la restauración del proyecto retenido. */
+          if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) {
+            showView("resumen");
+            toast("Proyecto recuperado: " + state.project.name + ". Tu avance estaba guardado en este navegador.");
+          }
         }
-        document.body.classList.add("locked");
+        /* v17.65 · Si el usuario está leyendo la política desde la
+           puerta, la resolución sin sesión no lo devuelve a la puerta:
+           se queda leyendo y «Volver» lo devuelve. */
+        if (!window.__privacyReturnToGate && !window.__tratamientoReturnToGate) document.body.classList.add("locked");
         $("accountBox").hidden = true;
         $("navAdmin").style.display = "none";
         if (msg) authError(msg);
@@ -34970,7 +35379,7 @@
       }
 
       /* ---------- Modo demo (v17): sin cuenta, datos solo en este navegador ---------- */
-      $("btnDemo").addEventListener("click", function () { window.__demoWired = true; window.__enterDemo(); });
+      $("btnDemo").addEventListener("click", function () { if (!window.__privacyAccepted()) return; window.__demoWired = true; window.__enterDemo(); });
 
       /* ---------- Registro propio (v17) + recuperación de clave ---------- */
       $("linkRegister").addEventListener("click", function (e) {
@@ -34998,6 +35407,7 @@
         if (!isValidEmail61(email)) { authError("Ese correo no parece válido: revisa que tenga «@» y un dominio, como tucorreo@ejemplo.com."); return; }
         if (!pass) { authError("Elige una clave para tu cuenta."); return; }
         if (pass.length < 6) { authError("La clave necesita al menos 6 caracteres."); return; }
+        if (!window.__privacyAccepted()) return;
         btn.disabled = true; btn.textContent = "Creando tu cuenta…";
         auth.createUserWithEmailAndPassword(email, pass).then(function (cred) {
           return db.collection("usuarios").doc(cred.user.uid).set({
@@ -35029,7 +35439,7 @@
         }).catch(function (err) { msg.textContent = friendlyError(err); });
       });
 
-      /* ---------- Política de privacidad (v17.58 · Lote E, punto 36) ----------
+      /* ---------- Política de privacidad y uso de datos (v17.58 · Lote E, punto 36) ----------
          La política es una vista más (view-privacy): se abre desde el menú,
          desde la bienvenida y desde la pantalla de acceso, ANTES de crear
          cuenta. Desde el acceso, la app se muestra sin sesión para leerla
@@ -35042,12 +35452,40 @@
       window.__closePrivacy = function () {
         if (window.__privacyReturnToGate) {
           window.__privacyReturnToGate = false;
-          document.body.classList.add("locked");
+          /* v17.65 · Si la sesión resolvió mientras leía la política,
+             ya hay usuario: «Volver» entra a la app, no lo bloquea. */
+          if (me) showView(state ? "resumen" : "welcome");
+          else document.body.classList.add("locked");
         } else {
           showView(state ? "resumen" : "welcome");
         }
       };
+      /* v17.65 · Segunda política: la vista de tratamiento se abre en su
+         propio espacio, igual que la de privacidad. Desde la puerta
+         devuelve a la puerta (o entra a la app si la sesión resolvió);
+         desde otra vista vuelve a esa vista. */
+      window.__openTratamiento = function (fromLogin, returnView) {
+        window.__tratamientoReturnToGate = !!fromLogin;
+        window.__tratamientoReturnView = returnView || null;
+        if (fromLogin) document.body.classList.remove("locked");
+        showView("tratamiento");
+      };
+      window.__closeTratamiento = function () {
+        if (window.__tratamientoReturnToGate) {
+          window.__tratamientoReturnToGate = false;
+          window.__tratamientoReturnView = null;
+          if (me) showView(state ? "resumen" : "welcome");
+          else document.body.classList.add("locked");
+        } else {
+          showView(window.__tratamientoReturnView || "privacidad");
+          window.__tratamientoReturnView = null;
+        }
+      };
       $("linkPrivacyLogin").addEventListener("click", function (e) {
+        e.preventDefault();
+        window.__openPrivacy(true);
+      });
+      $("linkPrivacyAccept").addEventListener("click", function (e) {
         e.preventDefault();
         window.__openPrivacy(true);
       });
@@ -35056,6 +35494,15 @@
         window.__openPrivacy(false);
       });
       $("btnPrivacyBack").addEventListener("click", function () { window.__closePrivacy(); });
+      $("linkTratamientoLogin").addEventListener("click", function (e) {
+        e.preventDefault();
+        window.__openTratamiento(true);
+      });
+      $("linkTratamientoFromPrivacy").addEventListener("click", function (e) {
+        e.preventDefault();
+        window.__openTratamiento(false, "privacidad");
+      });
+      $("btnTratamientoBack").addEventListener("click", function () { window.__closeTratamiento(); });
 
       $("formLogin").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -35830,7 +36277,7 @@
     (function () {
       if (!window.__demoWired && window.__enterDemo) {
         var b = document.getElementById("btnDemo");
-        if (b) b.addEventListener("click", function () { window.__demoWired = true; window.__enterDemo(); });
+        if (b) b.addEventListener("click", function () { if (typeof window.__privacyAccepted === "function") { if (!window.__privacyAccepted()) return; } window.__demoWired = true; window.__enterDemo(); });
       }
     })();
     </script>
