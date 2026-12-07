@@ -914,6 +914,9 @@
       .demo-banner { background: rgba(201,154,46,.18); border: 1px solid rgba(201,154,46,.55); color: #f3edda; border-radius: var(--radius); padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
       .projects-panel { background: rgba(255,250,235,.06); border: 1px solid rgba(243,237,218,.18); border-radius: var(--radius); padding: 12px 13px; }
       .projects-panel h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #a9b294; font-family: "Manrope", system-ui, sans-serif; }
+      .projects-panel .project-search { width: 100%; box-sizing: border-box; background: rgba(255,250,235,.08); border: 1px solid rgba(243,237,218,.25); border-radius: 8px; color: #fbf6e6; padding: 7px 10px; font: inherit; font-size: 13px; margin: 0 0 8px; }
+      .projects-panel .project-search::placeholder { color: #a9b294; }
+      .projects-panel .project-search:focus { outline: 2px solid var(--gold-bright); border-color: transparent; }
       .proj-item { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; padding: 7px 4px; border-top: 1px solid rgba(243,237,218,.12); font-size: 13.5px; }
       .proj-item:first-of-type { border-top: 0; }
       .proj-item .pn { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #fbf6e6; }
@@ -1129,6 +1132,7 @@
 
         <div class="projects-panel" id="projectsPanel">
           <h3>Mis proyectos</h3>
+          <input id="projectSearch" type="search" placeholder="Buscar un proyecto por su nombre…" aria-label="Buscar un proyecto por su nombre" />
           <div id="projectsList"><p style="font-size:12.5px;color:#b9bfa4;margin:0">Cargando tu proyecto…</p></div>
           <button class="btn small block" id="btnNewProject" style="margin-top:9px">+ Nuevo proyecto</button>
         </div>
@@ -8338,6 +8342,26 @@
       figs.forEach(function (f, k) {
         var part = cacSegment(t, f, k, figs);
         var seg = part.seg;
+        /* v17.65 · Lote B (fallo 4): un valor de tiempo NUNCA es un CAC.
+           La marca de adquisición («costo de adquirirlo») puede vivir en
+           otra cláusula de la misma oración y el «por cliente» en otra
+           cláusula de la misma respuesta, así que ni la marca ni la unidad
+           protegen a una tarifa de tiempo: «$26.000 la hora» salía con
+           unidad «desconocida» y se le asignaba «por cliente». La
+           cláusula es la granularidad correcta (figureClause, la misma
+           que ya usan las guardas de precio/neto): si SU cláusula
+           gobierna la cifra como tarifa de tiempo («la hora», «por
+           hora», «cada hora», y por simetría las demás unidades que la
+           rama de comisión ya excluye: día/semana/mes/año), la cifra se
+           descarta antes de cualquier marca — en la rama principal y en
+           la de comisión. Un CAC legítimo con mención de tiempo en OTRA
+           cláusula («me cuesta $20.000 por cliente, y tardo una hora en
+           atenderlo») sigue valiendo: la coma parte la cláusula. El
+           «pasado» («el mes pasado») es referencia temporal, no tarifa:
+           no descarta. */
+        var clause65 = "";
+        try { clause65 = figureClause(t, f.i, f.len || 0); } catch (e65c) { clause65 = ""; }
+        if (/\b(la|el|por|cada)\s+(hora|horas|d[ií]a|d[ií]as|semana|semanas|mes|meses|a[ñn]o|a[ñn]os)\b(?!\s+pasad[oa]s?\b)/i.test(clause65)) return;
         /* v17.36 (WS4) · F12: la marca de adquisición tiene que ser
            de ESTA cifra, no de la siguiente. El tramo llegaba hasta
            la cifra siguiente, así que un "Adquirirlo me cuesta
@@ -11513,6 +11537,8 @@
       ui.awaitingProbe = null; ui.pendingShort = null; hideNudge();
       persist();
       renderSidebar(); showView("resumen");
+      /* v17.65 · Lote F: la escucha en vivo sigue al proyecto activo. */
+      if (window.__cloudLiveSubscribe) { try { window.__cloudLiveSubscribe(); } catch (e) {} }
       toast("Proyecto abierto: " + state.project.name + ".");
       return true;
     }
@@ -11585,6 +11611,8 @@
       registerProject(proj, true);
       ui.module = "M0"; ui.awaitingProbe = null; ui.pendingShort = null;
       persist();
+      /* v17.65 · Lote F: el proyecto nuevo también se escucha en vivo. */
+      if (window.__cloudLiveSubscribe) { try { window.__cloudLiveSubscribe(); } catch (e) {} }
     }
 
     /* ---------------- Guardado automático ----------------
@@ -11706,7 +11734,13 @@
       /* v17.25 · La pestaña vieja se revisa sola: si la copia guardada
          ya no trae respuestas que falten aquí, el aviso se quita y se
          vuelve a guardar en vez de bloquear para siempre. */
-      if (!ahead && tabStale) clearTabStale();
+      /* v17.65 · Lote F (fallo 8): la pausa que puso un cambio de la
+         cuenta (window.__cloudLiveRemoteStale, solo para el proyecto
+         que se quedó atrás) no se levanta sola: la copia guardada en
+         este navegador no trae lo de la cuenta, así que «ya no trae
+         nada nuevo» no significa «ya está al día». */
+      var remoteStaleF = !!window.__cloudLiveRemoteStale && !!state && window.__cloudLiveRemoteStaleId === state.id;
+      if (!ahead && tabStale && !remoteStaleF) clearTabStale();
       if (ahead) {
         markTabStale("la otra ventana tiene " + ahead.missing + " respuesta(s) más que esta");
         /* v17.27 (WS2) · Un guardado que no se hace NUNCA es silencioso:
@@ -11717,6 +11751,11 @@
         renderSaveStatus();
         return false;
       }
+      /* v17.65 · Lote F (fallo 8): en pausa por un cambio de la cuenta
+         no se escribe nada —ni en local ni en la nube— hasta recargar
+         o unir lo nuevo: escribir la copia de atrás por encima
+         re-estamparía lo viejo. */
+      if (tabStale && remoteStaleF) { renderSaveStatus(); return false; }
       /* v17.32 (WS5) · Sin cambios no se escribe: ver arriba. La
          comprobación va DESPUÉS de la de pestaña vieja (esa manda) y
          ANTES de re-estampar savedAt. */
@@ -12993,6 +13032,15 @@
     /* «Fusionar y seguir aquí»: adopta en esta pestaña todo lo que la copia
        guardada trae de más (por contenido, sin perder nada) y sigue. */
     function mergeStoredIntoTab() {
+      /* v17.65 · Lote F: si la pausa la puso un cambio de la cuenta, lo
+         nuevo no está en este navegador sino en la cuenta: se trae de
+         allí (lectura + fusión + adopción) en vez de fusionar solo la
+         copia guardada, que no lo trae. Si la lectura falla, se recarga
+         (la entrada vuelve a fusionar con la cuenta). */
+      if (window.__cloudLiveRemoteStale && state && window.__cloudLiveRemoteStaleId === state.id && typeof window.__cloudLiveMergeIntoTab === "function") {
+        window.__cloudLiveMergeIntoTab().then(function (ok) { if (!ok) window.location.reload(); });
+        return;
+      }
       try {
         var raw = window.localStorage.getItem(lsKey());
         if (!raw) { clearTabStale(); return; }
@@ -13249,7 +13297,14 @@
            con cuenta, la nube aún no confirmó nada: no se pinta el
            tilde de «todo guardado» en verde, se dice y se pinta en
            ámbar (st-busy). */
-        el.textContent = "✓ Guardado en este equipo" + (hora ? " · " + hora : "") + ". Todavía no confirmé si ya está en tu cuenta.";
+        /* v17.65 · Lote F (fallo 8): con cambios pendientes sin
+           confirmar en la cuenta, la frase nombra los cambios: «no
+           confirmé» a secas se leía igual con y sin nada pendiente,
+           y el cambio sin confirmar quedaba invisible. */
+        var pendingF = (typeof window.__cloudDirtyPending === "function") ? window.__cloudDirtyPending() : false;
+        el.textContent = pendingF
+          ? "Guardado en este equipo ✓" + (hora ? " · " + hora : "") + ". Tienes cambios que todavía no confirmé en tu cuenta."
+          : "✓ Guardado en este equipo" + (hora ? " · " + hora : "") + ". Todavía no confirmé si ya está en tu cuenta.";
         el.className = "save-status st-busy";
         setSaveNote("local");
       }
@@ -14410,13 +14465,28 @@
       }
       var ids = Object.keys(store.projects);
       if (!ids.length) { list.innerHTML = '<p style="font-size:12.5px;color:#b9bfa4;margin:0">Sin proyectos todavía.</p>'; return; }
+      /* v17.65 · Lote E (fallo 7b): la casilla de la barra lateral
+         filtra la lista por nombre normalizado (sin tildes, sin
+         mayúsculas, con el plegado compartido ws6StripAccents):
+         «pinon» encuentra «El Piñón Dorado». El filtro solo oculta
+         en pantalla: nunca borra ni reordena los proyectos, y se
+         aplica sobre la lista vigente en cada repintado (la
+         sincronización repinta la lista al completarse), leyendo
+         siempre el valor vivo de la casilla. */
+      var projQ65 = "";
+      try { var qEl65 = $("projectSearch"); projQ65 = ws6StripAccents(String(qEl65 ? qEl65.value : (ui.projectSearchQuery || ""))); } catch (e65) { projQ65 = ""; }
+      var visibleIds = ids;
+      if (projQ65) {
+        visibleIds = ids.filter(function (id) { return ws6StripAccents(String(store.projects[id].project.name || "")).indexOf(projQ65) >= 0; });
+        if (!visibleIds.length) { list.innerHTML = '<p style="font-size:12.5px;color:#b9bfa4;margin:0">Ningún proyecto coincide con esa búsqueda.</p>'; return; }
+      }
       /* v17.27 (WS2) · Dos proyectos con el mismo nombre se ven distintos:
          la lista marca «duplicado» y muestra la fecha de creación, para que
          nunca parezcan una sola fila repetida. */
       var nameCounts = {};
-      ids.forEach(function (x) { var nn = normProjectName(store.projects[x].project.name); nameCounts[nn] = (nameCounts[nn] || 0) + 1; });
+      visibleIds.forEach(function (x) { var nn = normProjectName(store.projects[x].project.name); nameCounts[nn] = (nameCounts[nn] || 0) + 1; });
       var html = "";
-      ids.forEach(function (id) {
+      visibleIds.forEach(function (id) {
         var p = store.projects[id];
         var done = 0;
         try { done = MODULES.filter(function (mm) { return projectFullyComplete(p, mm.id); }).length; } catch (e) { done = 0; }
@@ -16522,8 +16592,26 @@
       var hasEx = hasExample(t);
       /* v17.55 · F7: la cantidad de una plataforma que el proyecto ya
          declaró en cero («0 reseñas») no se vuelve a pedir. */
-      if (needs.number && !hasNum && !quantityWaivedByProjectZero55(q))
+      /* v17.65 · Lote G (fallo 9): el hueco de cifra no cita partes
+         que el chequeo por partes encuentra cubiertas. Una respuesta
+         sin dígitos que ya trae la frecuencia («cada mes») no puede
+         seguir pidiendo «Frecuencia» dentro de la exige entera.
+         Cuando el hueco de cifra fuera a disparar, corre primero
+         exigePartsGap: si devuelve partes que faltan de verdad, se
+         citan SOLO esas (con el prefijo de parte); si devuelve null
+         (ninguna parte cubierta — «sin enganche», regla v17.54 R2 —
+         o ninguna parte que comprobar), se mantiene la cita de la
+         exige entera como hasta ahora. Regla general para cualquier
+         pregunta sin dígitos con alguna parte cubierta, no un parche
+         para una pregunta. El hueco sigue siendo de cifra
+         (needsNumber: true): la dispensa sinNumero y la repregunta
+         de cifra no cambian; solo cambia el texto citado. */
+      if (needs.number && !hasNum && !quantityWaivedByProjectZero55(q)) {
+        var partsGap65 = null;
+        try { partsGap65 = exigePartsGap(t, q); } catch (e65) { partsGap65 = null; }
+        if (partsGap65) return { text: partsGap65.text, needsNumber: true };
         return { text: "la cifra que pide esta pregunta: " + sentenceExcerpt(q.exige || q.q || "", 120), needsNumber: true };
+      }
       /* v17.55 · F5 (ronda 4): la cantidad exacta pedida se comprueba
          CONTANDO, antes del chequeo del caso: dos dolores sin caso
          son ante todo DOS dolores, no un caso que falta. */
@@ -19137,7 +19225,10 @@
          toca. Nunca degrada: el juicio solo quita huecos, nunca
          añade. Si el texto cambió desde que se pidió el juicio
          (respuesta nueva o edición), el juicio es viejo y se
-         descarta en silencio. */
+         descarta en silencio. Si las reglas limpiaron la marca
+         antes de su llegada, el juicio se registra en `.ai` con sus
+         coberturas verificadas (historial de auditoría) sin tocar
+         el veredicto (v17.65 · Lote H). */
       try {
         if (!state || !state.answerMeta) return false;
         var key = mid + ":" + qi;
@@ -19154,14 +19245,29 @@
         var missViejo = (meta.verdict.miss || []).slice();
         var missPartesViejo = missViejo.filter(function (mm) { return String(mm || "").indexOf(BRAIN_PARTS_MISS_PREFIX61) === 0; });
         var tieneSupuesto61 = tieneSupuestoMiss61(meta.verdict);
-        if (!missPartesViejo.length && !tieneSupuesto61) return false;
+        /* v17.65 · Lote H (SONDEO F3): SIN retorno temprano cuando ya
+           no hay marca que limpiar. La procedencia es HISTORIAL DE
+           AUDITORÍA, no solo registro de limpieza: si las reglas
+           limpiaron la marca entre el pedido del juicio y su llegada
+           (p. ej. reevaluateOriginVerdicts64 al contestar otra
+           pregunta del módulo), el juicio NO se desecha — el cerebro
+           CONFIRMÓ la cobertura con cita verificada contra el texto
+           vigente, y eso queda registrado en `.ai` (ver el camino de
+           auditoría abajo). El texto cambiado sigue descartando el
+           juicio entero (arriba): es de otro texto. */
         var partes = [];
         try { partes = exigeParts(q) || []; } catch (e) { partes = []; }
         /* La parte del supuesto se juzga junto a las de la exige:
            el Worker juzga partes arbitrarias con citas, sin cambio
            en el Worker. */
         var partesJuzgadas61 = partes.slice();
-        if (tieneSupuesto61) partesJuzgadas61.push(BRAIN_SUPUESTO_PARTE61);
+        /* v17.65 · Lote H: la parte del supuesto viaja en la validación
+           aunque su marca ya no esté: el juicio se pidió cuando
+           existía, y si las reglas la limpiaron antes de su llegada,
+           su cobertura verificada es el mismo rastro de auditoría que
+           el de las partes (ver abajo). Solo LIMPIA cuando la marca
+           existe (supuestoLimpio61). */
+        partesJuzgadas61.push(BRAIN_SUPUESTO_PARTE61);
         if (!partesJuzgadas61.length) return false;
         var porParte = juicioCerebroValido61(juicio, partesJuzgadas61);
         if (!porParte) return false;
@@ -19181,17 +19287,17 @@
            cita sin nombre, sin resultado o inventada no limpia nada. */
         var supuestoLimpio61 = false;
         var supuestoCover61 = null;
-        if (tieneSupuesto61) {
-          var eSup61 = porParte[BRAIN_SUPUESTO_PARTE61];
-          if (eSup61 && eSup61.covered) {
-            var dondeSup61 = citaEnTextos61(eSup61.citation, planos);
-            if (dondeSup61 != null && pruebaRealEnCita61(eSup61.citation)) {
-              supuestoLimpio61 = true;
-              supuestoCover61 = { kind: textos[dondeSup61].kind, text: String(eSup61.citation) };
-            }
+        /* v17.65 · Lote H: la cobertura se VERIFICA aunque la marca ya
+           no esté (camino de auditoría abajo); solo LIMPIA cuando la
+           marca existe (supuestoLimpio61). */
+        var eSup61 = porParte[BRAIN_SUPUESTO_PARTE61];
+        if (eSup61 && eSup61.covered) {
+          var dondeSup61 = citaEnTextos61(eSup61.citation, planos);
+          if (dondeSup61 != null && pruebaRealEnCita61(eSup61.citation)) {
+            supuestoCover61 = { kind: textos[dondeSup61].kind, text: String(eSup61.citation) };
+            supuestoLimpio61 = tieneSupuesto61;
           }
         }
-        if (!cubiertas.length && !supuestoLimpio61) return false;
         /* Las partes que las reglas daban por perdidas: la lista
            que nombra la marca. El juicio solo limpia las que nombra
            la marca; una parte que las reglas ya daban por cubierta
@@ -19204,9 +19310,28 @@
           });
         });
         var limpias = perdidas.filter(function (p) { return cubiertas.some(function (cc) { return cc.part === p; }); });
-        /* Sin nada limpio de verdad no se escribe procedencia: el
-           rastro dice qué limpió el juicio, no qué juzgó. */
-        if (!limpias.length && !supuestoLimpio61) return false;
+        /* Sin nada limpio de verdad no se escribe procedencia por
+           LIMPIEZA: el rastro dice qué limpió el juicio, no qué juzgó.
+           v17.65 · Lote H (SONDEO F3): pero tampoco se desecha el
+           juicio cuando las reglas ya limpiaron la marca — camino de
+           auditoría: si el cerebro CONFIRMÓ coberturas con citas
+           verificadas contra el texto vigente, eso queda registrado
+           en `.ai` aunque no haya nada que limpiar. El veredicto no
+           se toca: ya está como lo dejaron las reglas. Sin ninguna
+           cobertura verificada (cita inventada), no se escribe nada. */
+        if (!limpias.length && !supuestoLimpio61) {
+          if (!cubiertas.length && !supuestoCover61) return false;
+          var coversAud61 = [];
+          cubiertas.forEach(function (cc) { coversAud61.push({ kind: cc.kind, text: cc.citation }); });
+          if (supuestoCover61) coversAud61.push(supuestoCover61);
+          meta.verdictProvenance59 = meta.verdictProvenance59 || {};
+          meta.verdictProvenance59.ai = { covers: coversAud61, model: String(juicio.model), decidedAt: String(juicio.decidedAt) };
+          state.answerMeta[key] = meta;
+          try { persist(); } catch (e2) { }
+          try { renderSidebar(); } catch (e3) { }
+          try { renderChat(); } catch (e4) { }
+          return true;
+        }
         var restantes = perdidas.filter(function (p) { return !cubiertas.some(function (cc) { return cc.part === p; }); });
         var missNuevo = missViejo.filter(function (mm) { return String(mm || "").indexOf(BRAIN_PARTS_MISS_PREFIX61) !== 0; });
         if (restantes.length) missNuevo.push(BRAIN_PARTS_MISS_PREFIX61 + restantes.join("; "));
@@ -19220,7 +19345,7 @@
           cubiertas.forEach(function (c2) { if (c2.part === p) cc = c2; });
           return cc ? { kind: cc.kind, text: cc.citation } : null;
         }).filter(function (c3) { return !!c3; });
-        if (supuestoCover61) covers.push(supuestoCover61);
+        if (supuestoCover61 && tieneSupuesto61) covers.push(supuestoCover61);
         meta.verdictProvenance59 = meta.verdictProvenance59 || {};
         meta.verdictProvenance59.ai = { covers: covers, model: String(juicio.model), decidedAt: String(juicio.decidedAt) };
         if (!missNuevo.length) {
@@ -19322,6 +19447,36 @@
         });
       } catch (e) { }
     }
+    /* v17.65 · Lote H (SONDEO F3): la procedencia `.ai` certifica un
+       juicio sobre UN texto. Cuando la respuesta cambia (edición,
+       re-respuesta tras rehacer), una cita que ya no está en el texto
+       vigente no se puede seguir citando: se poda la cobertura que no
+       verifica y, si no queda ninguna, se borra `.ai` (sin tocar
+       `.date`: cada campo vive por su lado). Un re-cálculo que no
+       cambia el texto (seguimiento, re-evaluación) no poda nada: las
+       citas siguen ahí. La poda corre en storeVerdict, el punto donde
+       el texto guardado cambia; el rehacer deja el stub intacto (la
+       auditoría sigue contando la procedencia mientras no hay
+       respuesta nueva). */
+    function podarProvenienciaAi61(meta, mid, qi) {
+      try {
+        if (!meta || !meta.verdictProvenance59 || !meta.verdictProvenance59.ai) return;
+        var ai61 = meta.verdictProvenance59.ai;
+        if (!Array.isArray(ai61.covers) || !ai61.covers.length) {
+          delete meta.verdictProvenance59.ai;
+        } else {
+          var textos61 = textosRespuesta61(mid, qi);
+          var planos61 = textos61.map(function (t) { return t.text; });
+          var vivas61 = ai61.covers.filter(function (c) {
+            return c && typeof c.text === "string" && citaEnTextos61(c.text, planos61) != null;
+          });
+          if (vivas61.length === ai61.covers.length) return;
+          if (vivas61.length) ai61.covers = vivas61;
+          else delete meta.verdictProvenance59.ai;
+        }
+        if (!Object.keys(meta.verdictProvenance59).length) delete meta.verdictProvenance59;
+      } catch (e) { }
+    }
     function storeVerdict(mid, qi, qOverride, isEdit) {
       if (!state) return;
       var m = mod(mid); if (!m) return;
@@ -19341,6 +19496,10 @@
          y re-congelar tras una repregunta era no-op. */
       var text = combinedAnswerEvidence(mid, qi);
       if (!text || !String(text).trim()) { delete meta.verdict; state.answerMeta[key] = meta; return; }
+      /* v17.65 · Lote H: el texto guardado cambió (edición o
+         re-respuesta): la procedencia `.ai` del juicio anterior solo
+         sobrevive si sus citas siguen en el texto vigente. */
+      try { podarProvenienciaAi61(meta, mid, qi); } catch (e) { }
       var prevVerdict = meta.verdict;
       var st55b = null;
       try { st55b = structuredEvidenceFor55(mid, qi); } catch (e55b) { st55b = null; }
@@ -22964,10 +23123,17 @@
       var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
       var nodes = [];
       while (walker.nextNode()) nodes.push(walker.currentNode);
+      /* v17.65 · Lote E (fallo 7a): la coincidencia se busca sobre el
+         texto plegado (sin tildes, con ws6StripAccents), pero el
+         marcado corta del texto ORIGINAL: el plegado es carácter a
+         carácter (á→a, ñ→n), así que los índices del plegado valen
+         para el original y la marca conserva la tilde. */
+      var qFolded65 = ws6StripAccents(query);
+      if (!qFolded65) return;
       nodes.forEach(function (node) {
         var text = node.nodeValue || "";
-        var lower = text.toLowerCase();
-        var idx = lower.indexOf(query);
+        var lower = ws6StripAccents(text);
+        var idx = lower.indexOf(qFolded65);
         if (idx < 0) return;
         var parent = node.parentNode;
         if (!parent) return;
@@ -22976,10 +23142,10 @@
         while (idx >= 0) {
           if (idx > last) frag.appendChild(document.createTextNode(text.slice(last, idx)));
           var mk = document.createElement("mark");
-          mk.textContent = text.slice(idx, idx + query.length);
+          mk.textContent = text.slice(idx, idx + qFolded65.length);
           frag.appendChild(mk);
-          last = idx + query.length;
-          idx = lower.indexOf(query, last);
+          last = idx + qFolded65.length;
+          idx = lower.indexOf(qFolded65, last);
         }
         if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
         parent.replaceChild(frag, node);
@@ -22987,7 +23153,10 @@
     }
     function applySearch(q) {
       var th = $("thread"); if (!th) return;
-      var query = (q || "").trim().toLowerCase();
+      /* v17.65 · Lote E (fallo 7a): la búsqueda pliega tildes en la
+         consulta Y en el texto (ws6StripAccents, el plegado
+         compartido): «zapateria» encuentra «zapatería» y al revés. */
+      var query = ws6StripAccents((q || "").trim());
       th.querySelectorAll(".msg").forEach(function (m) {
         m.querySelectorAll("mark").forEach(function (mk) {
           var tx = document.createTextNode(mk.textContent);
@@ -23002,7 +23171,7 @@
            consulta (la tarea incrusta extractos de las respuestas y por
            eso casaba aunque no fuera una respuesta). */
         if (!m.classList.contains("user")) { m.style.display = "none"; return; }
-        if (m.textContent.toLowerCase().indexOf(query) >= 0) { m.classList.add("hit"); highlightQueryIn50(m, query); }
+        if (ws6StripAccents(m.textContent).indexOf(query) >= 0) { m.classList.add("hit"); highlightQueryIn50(m, query); }
         else m.style.display = "none";
       });
     }
@@ -24144,15 +24313,77 @@
       }
       return null;
     }
+    /* v17.65 · Lote A (continuidad de cadena, fallos 1 y 2 de la
+       prueba 42): el turno tiene memoria de cadena. La pregunta
+       recién contestada se DERIVA de datos que ya existen: la
+       respuesta —principal o paso— con `at` más reciente del
+       componente (`answerMeta` lleva `at` por pregunta y cada paso
+       contestado lleva `at`; ambos viajan con el proyecto, así que la
+       derivación sobrevive a la recarga y a la fusión). Sin `at` en
+       ninguna respuesta no hay cadena activa y el turno cae a la
+       regla vieja. En caso de empate en `at` (dos respuestas en el
+       mismo milisegundo) manda el índice mayor, y a igual índice el
+       paso sobre la principal: el flujo avanza hacia adelante y el
+       paso siempre se contesta después de su principal. Una edición
+       también renueva el `at` de su pregunta, así que editar una
+       respuesta vieja vuelve a poner su cadena como turno si tiene
+       un paso enrutable: es la misma regla, sin excepción. */
+    function lastAnsweredQi65(mid) {
+      var p = state;
+      if (!p || !mod(mid)) return null;
+      var total = mod(mid).questions.length;
+      var bestQi = null, bestAt = "";
+      for (var qi = 0; qi < total; qi++) {
+        var at = "", isStep = false;
+        var mm = p.answerMeta && p.answerMeta[mid + ":" + qi];
+        if (mm && typeof mm.at === "string" && mm.at) { at = mm.at; isStep = false; }
+        var steps = null;
+        try { steps = fuStepsFor(p, mid, qi); } catch (e65a) { steps = []; }
+        for (var j = 0; j < steps.length; j++) {
+          var st = steps[j];
+          if (st && st.answer && typeof st.at === "string" && st.at) {
+            if (st.at > at || (st.at === at && !isStep)) { at = st.at; isStep = true; }
+          }
+        }
+        if (!at) continue;
+        if (bestQi === null || at >= bestAt) { bestQi = qi; bestAt = at; }
+      }
+      return bestQi;
+    }
+    /* v17.65 · Lote A: el mismo predicado de enrutabilidad de
+       pendingStepRoutable63, restringido a UNA pregunta: el primer
+       paso no contestado y no saltado de esa pregunta, con la regla
+       del Lote K (un hilo que ya consumió un paso se salta mientras
+       queden principales, salvo sondas de grado/evidencia). Es la
+       pieza que le da memoria de cadena al turno sin tocar el
+       predicado general. */
+    function routableStepForQi63(mid, qi) {
+      var p = state;
+      if (!p || !mod(mid)) return null;
+      var total = mod(mid).questions.length;
+      var freshMain = answeredCountFor(p, mid) < total;
+      var steps = null;
+      try { steps = fuStepsFor(p, mid, qi); } catch (e65b) { steps = []; }
+      for (var j = 0; j < steps.length; j++) {
+        if (steps[j].answer || steps[j].skipped) continue;
+        var consumed = steps.some(function (st) { return st && st.answer; });
+        if (consumed && freshMain && !degreeClassOf(steps[j].probe)) break;
+        return { qi: qi, idx: j };
+      }
+      return null;
+    }
     /* v17.64 · Lote A (turno único visible, fallo 10): UNA sola fuente
        para el turno — la pregunta que se muestra y la que recibe el
-       siguiente texto. El turno es la cadena enrutable más antigua
-       CUANDO ya no queda principal esperando (drenaje), o la cadena de
-       la principal que se acaba de contestar (el paso que el flujo
-       acaba de pedir: su repregunta es lo que se muestra arriba); si
-       no, la siguiente principal. Una cadena pendiente de una pregunta
-       vieja NO es el turno mientras queden principales: se muestra
-       como debida, no como turno. Nunca dos turnos a la vez.
+       siguiente texto. Una cadena pendiente de una pregunta vieja NO
+       es el turno mientras queden principales: se muestra como
+       debida, no como turno. Nunca dos turnos a la vez.
+       v17.65 · Lote A (continuidad de cadena, fallos 1 y 2 de la
+       prueba 42): el turno es el siguiente paso enrutable de la
+       pregunta RECIÉN CONTESTADA (principal o paso) cuando existe;
+       si no, la siguiente principal (mientras queden) o el paso
+       enrutable más viejo (drenaje). La regla R1 (el paso de la
+       principal recién contestada) queda como caso particular de
+       esta regla general.
        pendingStepRoutable63() se conserva tal cual (Lote K): es el
        predicado de enrutabilidad que usa el turno. */
     function turnoVisible(mid) {
@@ -24161,10 +24392,18 @@
       var total = mod(mid).questions.length;
       var n = answeredCountFor(p, mid);
       var rout = pendingStepRoutable63(mid);
+      var last = null;
+      try { last = lastAnsweredQi65(mid); } catch (e65c) { last = null; }
+      var cont = null;
+      if (last !== null) {
+        try { cont = routableStepForQi63(mid, last); } catch (e65d) { cont = null; }
+      }
       if (n < total) {
+        if (cont) return { kind: "step", qi: cont.qi, idx: cont.idx };
         if (rout && rout.qi === n - 1) return { kind: "step", qi: rout.qi, idx: rout.idx };
         return { kind: "main", qi: n };
       }
+      if (cont) return { kind: "step", qi: cont.qi, idx: cont.idx };
       if (rout) return { kind: "step", qi: rout.qi, idx: rout.idx };
       return null;
     }
@@ -25872,6 +26111,8 @@
          margen por sesión. Entre los candidatos se prefiere el primero
          cuyo sustantivo es la unidad que se cobra (la del valor de vida);
          si no hay ninguno, vale el primero, como antes. */
+      /* v17.65 · Lote C (fallo 5): una cifra atribuida a UN CANAL («N clientes al mes llegan por <canal>», «N clientes al mes por <canal>») es SU parte, no el volumen del negocio: no manda en la elección por niveles (queda para el último recurso), igual que la parte de un miembro del equipo (isPartial54). La atribución se lee en el mismo segmento prieto del conteo, con la lista CAC_CHANNELS que ya existe (channelOf). */
+      function isChannelPart54(seg) { return channelOf(seg) != null; }
       if (volCands54.length) {
         var saleNoun54 = null;
         try { var _li54 = extractLtvInfo(); if (_li54 && _li54.perSaleNoun) saleNoun54 = String(_li54.perSaleNoun).toLowerCase(); } catch (e54) { saleNoun54 = null; }
@@ -25895,20 +26136,20 @@
           for (var t54 = 0; t54 < tiers54.length && !pick54; t54++) {
             for (var p54 = 0; p54 < volCands54.length; p54++) {
               var cn54 = String(volCands54[p54].noun || "").toLowerCase();
-              if (!volCands54[p54].scenario && volCands54[p54].unit === "mes" && isSaleNoun54(cn54) && tiers54[t54].test(volCands54[p54].seg || "")) { pick54 = volCands54[p54]; break; }
+              if (!volCands54[p54].scenario && !isChannelPart54(volCands54[p54].seg) && volCands54[p54].unit === "mes" && isSaleNoun54(cn54) && tiers54[t54].test(volCands54[p54].seg || "")) { pick54 = volCands54[p54]; break; }
             }
           }
           if (!pick54) {
             for (var p54b = 0; p54b < volCands54.length; p54b++) {
               var cn54b = String(volCands54[p54b].noun || "").toLowerCase();
-              if (!volCands54[p54b].scenario && !isPartial54(volCands54[p54b].seg) && volCands54[p54b].unit === "mes" && isSaleNoun54(cn54b)) { pick54 = volCands54[p54b]; break; }
+              if (!volCands54[p54b].scenario && !isPartial54(volCands54[p54b].seg) && !isChannelPart54(volCands54[p54b].seg) && volCands54[p54b].unit === "mes" && isSaleNoun54(cn54b)) { pick54 = volCands54[p54b]; break; }
             }
           }
           /* v17.54 · R5-B6: cabezas antes que escenario: un conteo de CLIENTES («125 clientes al mes») con su frecuencia declarada («compran 4 veces al mes») ES el volumen del negocio (125×4=500 ventas, F4-A) y está por encima de una cifra de escenario; la frecuencia la resuelve volumeSalesPerMonth, no este pick. */
           if (!pick54) {
             for (var p54h = 0; p54h < volCands54.length; p54h++) {
               var cn54h = String(volCands54[p54h].noun || "").toLowerCase();
-              if (!volCands54[p54h].scenario && !isPartial54(volCands54[p54h].seg) && volCands54[p54h].unit === "mes" && isHeadcountNoun(cn54h)) { pick54 = volCands54[p54h]; break; }
+              if (!volCands54[p54h].scenario && !isPartial54(volCands54[p54h].seg) && !isChannelPart54(volCands54[p54h].seg) && volCands54[p54h].unit === "mes" && isHeadcountNoun(cn54h)) { pick54 = volCands54[p54h]; break; }
             }
           }
           /* v17.54 · R5-B6: último recurso, una cifra de ESCENARIO (la primera en orden de texto): si no hay ninguna cifra real, el escenario es lo único que hay — mejor que una frecuencia por clienta (excluida arriba) o que nada. En B es el 120 pesimista (= el «hoy vendo 120» sin sustantivo); en V2, el 50 pesimista. */
@@ -25928,8 +26169,8 @@
              miembro del equipo nunca es el volumen del negocio. */
           var fb54 = null, k54;
           function classRank54(c) {
-            if (!c.scenario && !isPartial54(c.seg) && !isHeadcountNoun(c.noun)) return 0;
-            if (!c.scenario && !isPartial54(c.seg) && isHeadcountNoun(c.noun)) return 1;
+            if (!c.scenario && !isPartial54(c.seg) && !isChannelPart54(c.seg) && !isHeadcountNoun(c.noun)) return 0;
+            if (!c.scenario && !isPartial54(c.seg) && !isChannelPart54(c.seg) && isHeadcountNoun(c.noun)) return 1;
             if (c.scenario && !isHeadcountNoun(c.noun)) return 2;
             return 3;
           }
@@ -25981,7 +26222,7 @@
         if (freq61 != null && freq61 > 1) {
           for (var h61 = 0; h61 < volCands54.length; h61++) {
             var hc61 = volCands54[h61];
-            if (isHeadcountNoun(hc61.noun) && hc61.unit === "mes" && hc61.v * freq61 === f.volume.v) { f.volumeHeadcount = { v: hc61.v, noun: hc61.noun }; break; }
+            if (isHeadcountNoun(hc61.noun) && !isChannelPart54(hc61.seg) && hc61.unit === "mes" && hc61.v * freq61 === f.volume.v) { f.volumeHeadcount = { v: hc61.v, noun: hc61.noun }; break; }
           }
         }
       }
@@ -26409,12 +26650,32 @@
       }
       return note;
     }
+    /* v17.65 · Lote B (fallo 3): la cita de la fuente de una cifra del
+       Retar solo dice «C# Q#» cuando la fuente ES una pregunta
+       («M\d+:\d+», la forma interna). Una corrección resuelta guarda
+       src «corregido» y la construcción vieja leía «Corregido Q(sin número)»
+       (codeOf("corregido") + " Q" + parseInt(undefined)). Para
+       cualquier otra fuente no se inventa un número de pregunta: la
+       corrección se cita como aclaración («según tu aclaración») y el
+       resto se omite — el valor sigue siendo verdadero. Las fuentes ya
+       formateadas («C10 Q1», las que devuelve findFigureSource) pasan
+       tal cual. TODAS las citas del reto pasan por srcOf, así que esta
+       función es el único sitio que decide la forma. */
+    function retarSrcCitation65(src) {
+      var s = String(src == null ? "" : src);
+      if (!s) return "";
+      var m = /^M(\d+):(\d+)$/.exec(s);
+      if (m) return " (según tu respuesta en C" + m[1] + " Q" + (parseInt(m[2], 10) + 1) + ")";
+      if (/^C\d+ Q\d+$/.test(s)) return " (según tu respuesta en " + s + ")";
+      if (s === "corregido") return " (según tu aclaración)";
+      return "";
+    }
     function buildRetarProbe(m, qi) {
       var f = retarFigures();
       var stage = currentStage();
       var size = (state && state.project && state.project.size) || "";
       var sector = (state && state.project && state.project.sector) || "";
-      function srcOf(s) { return s ? " (según tu respuesta en " + s + ")" : ""; }
+      function srcOf(s) { return retarSrcCitation65(s); }
       var lead = null, leadKind = null;
       /* 1. Cero ventas: no hay ingreso que retar, hay un arranque que probar. */
       if (f.zeroSales) {
@@ -26442,7 +26703,7 @@
         var margin = marginFrom(f.price, f.cost, f.neto);
         if (worstCac && margin != null && worstCac.v > margin) {
           leadKind = "cac";
-          lead = "cada venta te deja $" + margin.toLocaleString("es-CO") + " (cobras $" + f.price.toLocaleString("es-CO") + srcOf(f.priceSrc) + " y te cuesta $" + f.cost.toLocaleString("es-CO") + srcOf(f.costSrc) + "), pero adquirir un cliente te cuesta $" + worstCac.v.toLocaleString("es-CO") + cacUnitSuffix59(worstCac.unit) + (worstCac.src ? " (según tu respuesta en " + codeOf(String(worstCac.src).split(":")[0]) + " Q" + (parseInt(String(worstCac.src).split(":")[1], 10) + 1) + ")" : "");
+          lead = "cada venta te deja $" + margin.toLocaleString("es-CO") + " (cobras $" + f.price.toLocaleString("es-CO") + srcOf(f.priceSrc) + " y te cuesta $" + f.cost.toLocaleString("es-CO") + srcOf(f.costSrc) + "), pero adquirir un cliente te cuesta $" + worstCac.v.toLocaleString("es-CO") + cacUnitSuffix59(worstCac.unit) + retarSrcCitation65(worstCac.src);
           if (maxCac58 && maxCac58.v !== worstCac.v && maxCac58.v > margin) lead += "; el canal más caro es " + (maxCac58.channel || "otro canal") + ", con $" + maxCac58.v.toLocaleString("es-CO") + cacUnitSuffix59(maxCac58.unit);
         }
       }
@@ -28198,6 +28459,12 @@
       try { var first50 = document.querySelector("#thread .msg.hit"); if (first50 && first50.scrollIntoView) first50.scrollIntoView({ block: "nearest" }); } catch (err50) {}
     });
     $("chatSearchClear").addEventListener("click", function () { $("chatSearch").value = ""; ui.searchQuery = ""; applySearch(""); $("chatSearch").focus(); });
+    /* v17.65 · Lote E (fallo 7b): la casilla de la barra lateral
+       filtra la lista de proyectos por nombre al escribir; el
+       filtro se aplica al repintar (renderProjectsPanel lee el
+       valor vivo de la casilla), así que sobrevive a la
+       sincronización de la lista. */
+    $("projectSearch").addEventListener("input", function () { ui.projectSearchQuery = $("projectSearch").value; renderProjectsPanel(); });
     $("thread").addEventListener("click", function (e) {
       /* v17.24 · Tocar la burbuja de Analía muestra el texto completo de
          una vez: el tipeo se salta con un toque, sin buscar el botón
@@ -28487,7 +28754,7 @@
         '<div class="stat"><div class="big">' + esc(state.project.name) + '</div><div class="lbl">' + esc(state.project.founder) + " · " + esc(state.project.sector) + " · " + esc(state.project.stage) + (state.project.size ? " · " + esc(state.project.size) : "") + "</div></div>" +
         "</div>";
       /* v17.64 · Lote G (fallo 9, S7-58(c)(c2)): el resumen de la última restauración o importación queda en la vista hasta el siguiente cambio de proyecto: el aviso dura 3,2 s y la importación desde la barra lateral no trae msgEl, así que sin esto no quedaba ningún rastro visible del resumen de fusión. */
-      if (typeof restoreNotice64 !== "undefined" && restoreNotice64 && restoreNotice64.projectId === state.id) html += '<div class="na-note"><strong>Restauración:</strong> ' + esc(restoreNotice64.text) + "</div>";
+      if (typeof restoreNotice64 !== "undefined" && restoreNotice64 && restoreNotice64.projectId === state.id) html += '<div class="na-note"><strong>' + (restoreNotice64.kind === "live-merge" ? "Novedad:" : "Restauración:") + '</strong> ' + esc(restoreNotice64.text) + "</div>";
       html += solidityBandHtml58();
       html += evidenceCriteriaHtml();
       html += paymentStatusHtml();
@@ -32193,46 +32460,16 @@
       return h;
     }
     /* v17.58 · Lote D (punto 23) · TABLA DE ACCIÓN. Render
-       estructurado a partir del texto libre que ya existe en C13:
-       cada fila es una acción de Q0, su responsable sale de Q1, su
-       plazo de la fecha escrita en la propia acción y el indicador
-       es la brújula de Q2, la misma para todas. Lo que falta se
-       marca como pendiente: nunca se inventa. La captura
-       estructurada por acción (responsable/fecha/indicador al
-       escribir) cambiaría las preguntas y el flujo de C13 y necesita
-       la aprobación de quien dirige el producto: no se construye
-       aquí. */
-    function splitActions58(text) {
-      var t = String(text || "").trim();
-      if (!t) return [];
-      /* v17.61 · Lote 1b (K): el «.» de miles no termina oración (un
-         punto con dígito a ambos lados se protege antes de partir y
-         se restaura después) y el «;» separa acciones: cada parte se
-         vuelve a partir por «;». Regla general: cualquier cifra con
-         miles deja de partirse. */
-      function splitSemi61(parts) {
-        var out = [];
-        parts.forEach(function (p) {
-          String(p || "").split(/\s*;\s*/).forEach(function (fr) {
-            fr = fr.trim();
-            if (fr.length > 3) out.push(fr);
-          });
-        });
-        return out;
-      }
-      function restore61(s) { return String(s || "").split("\u0001").join("."); }
-      var lines = t.split(/\r?\n/).map(function (l) { return l.replace(/^\s*(?:\d+[.)]|\u2022|[-*])\s*/, "").trim(); }).filter(function (l) { return l.length > 3; });
-      if (lines.length >= 2) return splitSemi61(lines).slice(0, 10);
-      var numParts = t.split(/\s*\d+[.)]\s+/).map(function (p) { return p.trim(); }).filter(function (p) { return p.length > 3; });
-      if (numParts.length >= 2) return splitSemi61(numParts).slice(0, 10);
-      var bulletParts = t.split(/\s*(?:\u2022|[-*])\s+/).map(function (p) { return p.trim(); }).filter(function (p) { return p.length > 3; });
-      if (bulletParts.length >= 2) return splitSemi61(bulletParts).slice(0, 10);
-      var guarded = t.replace(/(\d)\.(\d)/g, "$1\u0001$2");
-      var sents = guarded.match(/[^.!?]+[.!?]+/g) || [];
-      sents = sents.map(function (s) { return restore61(s).trim(); }).filter(function (s) { return s.length > 10; });
-      if (sents.length >= 2) return splitSemi61(sents).slice(0, 10);
-      return splitSemi61([t]).slice(0, 10);
-    }
+       estructurado a partir del texto libre que ya existe en C13.
+       v17.65 · Lote D (fallo 6): UNA FILA POR RESPUESTA — el texto
+       completo de Q0 va en una sola fila, sin partirlo por `;`,
+       frases, líneas, números ni viñetas; su responsable sale de
+       Q1, su plazo de la primera fecha escrita en la respuesta y el
+       indicador es la brújula de Q2. Lo que falta se marca como
+       pendiente: nunca se inventa. La captura estructurada por
+       acción (responsable/fecha/indicador al escribir) cambiaría
+       las preguntas y el flujo de C13 y necesita la aprobación de
+       quien dirige el producto: no se construye aquí. */
     /* v17.61 · Lote 1b (K): los plazos relativos se calculan:
        «esta semana» es el domingo de la semana en curso (hoy, si hoy
        es domingo), «la próxima semana» el domingo de la siguiente y
@@ -32341,8 +32578,11 @@
     }
     function actionTableHtml58() {
       var a0 = (state.answers.M13 && state.answers.M13[0]) || "";
-      var actions = splitActions58(a0);
-      if (!actions.length) return "";
+      /* v17.65 · Lote D (fallo 6): UNA FILA POR RESPUESTA — el texto
+         completo de Q0 va en una sola fila, sin partirlo por `;`,
+         frases, líneas, números ni viñetas. */
+      var a0t = String(a0 || "").trim();
+      if (!a0t) return "";
       var respRaw = (state.answers.M13 && state.answers.M13[1]) || "";
       /* v17.62 · Lote E (§14): el responsable de una acción es una
          PERSONA o un ROL extraído de Q1 («me encargo yo», «X se
@@ -32355,13 +32595,11 @@
       var indRaw = ((state.answers.M13 && state.answers.M13[2]) || "").trim();
       var ind = "";
       try { ind = firstSentence56(indRaw) || indRaw; } catch (e58) { ind = indRaw; }
-      var rows = actions.map(function (act, i) {
-        var resp = resps.length === 1 ? resps[0] : (resps[i] || "");
-        var fecha = actionDate58(act);
-        return "<tr><td>" + esc(act) + "</td><td>" + (resp ? esc(resp) : "Pendiente — sin responsable en tu respuesta") + "</td><td>" + (fecha ? esc(fecha) : "Sin fecha en tu respuesta") + "</td><td>" + (ind ? esc(ind) : "Sin indicador todavía") + "</td></tr>";
-      }).join("");
+      var resp = resps[0] || "";
+      var fecha = actionDate58(a0t);
+      var rows = "<tr><td>" + esc(a0t) + "</td><td>" + (resp ? esc(resp) : "Pendiente — sin responsable en tu respuesta") + "</td><td>" + (fecha ? esc(fecha) : "Sin fecha en tu respuesta") + "</td><td>" + (ind ? esc(ind) : "Sin indicador todavía") + "</td></tr>";
       return "<h3>Plan de acción — actividades, responsables, plazos e indicadores</h3>" +
-        "<p>Esta tabla se arma con tus respuestas en texto libre de C13: cada fila es una acción de tu Q0, su responsable sale de tu Q1, su plazo de la fecha que escribiste en la propia acción, y el indicador es tu brújula de Q2, la misma para todas las acciones. Donde dice «Pendiente» o «Sin fecha», ese dato no estaba en tus respuestas: escríbelo en C13 y la tabla se completa.</p>" +
+        "<p>Esta tabla se arma con tus respuestas en texto libre de C13: una sola fila con tu respuesta completa de Q0, su responsable sale de tu Q1, su plazo de la primera fecha que escribiste en tu respuesta, y el indicador es tu brújula de Q2. Donde dice «Pendiente» o «Sin fecha», ese dato no estaba en tus respuestas: escríbelo en C13 y la tabla se completa.</p>" +
         '<table class="action-table"><thead><tr><th>Actividad</th><th>Responsable</th><th>Plazo</th><th>Indicador</th></tr></thead><tbody>' + rows + "</tbody></table>";
     }
     function planBodyHtml() {
@@ -32933,13 +33171,38 @@
       return mergeSummaryText(res.mergeFromFile || 0, res.mergeKept || 0, "del archivo");
     }
     window.__restoreSummaryText64 = restoreSummaryText64;
+    /* v17.65 · Lote F (fallo 8): la lectura de entrada lenta no deja
+       la pestaña ciega: un solo intento de 5 s resolvía null y la
+       restauración seguía sin la copia de la nube (ni su lápida). Ahora
+       la lectura se reintenta con ventanas crecientes (5 s, 10 s, 15 s;
+       30 s en total, el mismo tope del perro guardián de la
+       restauración): una lectura lenta pero sana termina dentro de su
+       ventana y la restauración ve la copia real. Solo se reintenta
+       cuando la lectura NO resolvió a tiempo: una respuesta rápida
+       (aunque sea null —sin copia en la nube— o un error) vale tal cual
+       y no se reintenta. window.__cloudReadAttempts64 cuenta los
+       intentos (gancho para pruebas). */
     function readCloudStoreSoon() {
       if (typeof window.__cloudReadStore !== "function") return Promise.resolve(null);
-      var done = false;
-      return Promise.race([
-        Promise.resolve().then(function () { return window.__cloudReadStore(); }).then(function (v) { return done ? null : v; }).catch(function () { return null; }),
-        new Promise(function (res) { setTimeout(function () { done = true; res(null); }, 5000); })
-      ]);
+      var baseMs64 = (typeof window !== "undefined" && window.__cloudReadAttemptMs64) || 5000;
+      var maxAttempts64 = (typeof window !== "undefined" && window.__cloudReadMaxAttempts64) || 3;
+      window.__cloudReadAttempts64 = 0;
+      function oneAttempt64(windowMs64) {
+        window.__cloudReadAttempts64++;
+        var settled64 = false;
+        return Promise.race([
+          Promise.resolve().then(function () { return window.__cloudReadStore(); }).then(function (v) { settled64 = true; return { done: true, value: v }; }).catch(function () { settled64 = true; return { done: true, value: null }; }),
+          new Promise(function (res) { setTimeout(function () { if (!settled64) res({ done: false, value: null }); }, windowMs64); })
+        ]);
+      }
+      function loop64(n) {
+        return oneAttempt64(baseMs64 * (n + 1)).then(function (r) {
+          if (r.done) return r.value;
+          if (n + 1 >= maxAttempts64) return null;
+          return loop64(n + 1);
+        });
+      }
+      return loop64(0);
     }
     function waitCloudOk() {
       return new Promise(function (resolve) {
@@ -33531,7 +33794,7 @@
             markTabStale("otra pestaña tiene " + anyMissing + " respuesta(s) que esta pestaña no tiene");
             renderChat();
           }
-        } else if (checkTabFresh() && !anyMissing) {
+        } else if (checkTabFresh() && !anyMissing && !(window.__cloudLiveRemoteStale && state && window.__cloudLiveRemoteStaleId === state.id)) {
           clearTabStale();
           renderChat();
         }
@@ -33829,7 +34092,202 @@
       window.__cloudLoginPending = false; /* v17.27 (WS4) · hay un inicio de sesión en curso cuya fusión de entrada aún no terminó */
       window.__cloudLoggedIn = false; /* v17.27 (WS4) · hay sesión con cuenta: la restauración confirma en la nube; sin sesión, la confirmación es solo local */
       window.__cloudConflict = false; /* v17.27 (WS1) · la última escritura se negó por conflicto: no se subió nada para no perder respuestas */
-      function markCloudMergeDone() { window.__cloudMergeDone = true; window.__cloudLoginPending = false; /* v17.27 (WS4) · la fusión de entrada terminó: la puerta de la restauración se abre */ if ((cloudDirty || Object.keys(cloudDirtyProjects).length || cloudMetaDirty) && window.__cloudSave) { try { window.__cloudSave(); } catch (e) {} } }
+      function markCloudMergeDone() {
+        window.__cloudMergeDone = true; window.__cloudLoginPending = false; /* v17.27 (WS4) · la fusión de entrada terminó: la puerta de la restauración se abre */
+        if ((cloudDirty || Object.keys(cloudDirtyProjects).length || cloudMetaDirty) && window.__cloudSave) { try { window.__cloudSave(); } catch (e) {} }
+        /* v17.65 · Lote F: con la fusión de entrada terminada, la escucha en vivo del proyecto activo arranca. */
+        try { cloudLiveSubscribe(); } catch (e) {}
+      }
+      /* ---------- v17.65 · Lote F (fallo 8): escucha en vivo ----------
+         El documento del proyecto activo en la nube (items/{id}) se
+         escucha con onSnapshot UNA VEZ terminada la fusión de entrada:
+         entre navegadores y máquinas no hay evento storage que avise,
+         así que sin esta escucha la pestaña solo se entera al recargar.
+         Ante un cambio remoto: se fusiona con mergeProjects (que ya
+         conserva answerMeta íntegro) y, si trae respuestas nuevas, se
+         avisa con el mismo lenguaje de fusión de la entrada («Tomé N
+         respuestas…») y se re-pinta (chat + barra lateral + Resumen).
+         Los ecos de las propias escrituras se ignoran (escritura
+         pendiente de confirmar o mismo contenido que se acaba de
+         subir): nunca se tratan como cambio remoto ni re-pintan en
+         bucle. Si la pestaña tiene respuestas que la cuenta no trae, o
+         la misma pregunta trae otro texto, no se fusiona a ciegas: la
+         pestaña queda en pausa (tabStale) hasta recargar o unir lo
+         nuevo con el botón. La escucha se cancela al cambiar de
+         proyecto y al cerrar sesión, y no existe en modo demo ni antes
+         de la fusión de entrada. */
+      var cloudLiveUnsub = null;
+      var cloudLiveProjectId = null;
+      var cloudLiveOwnJson = {}; /* id -> último JSON subido por ESTA pestaña */
+      var cloudLiveLastJson = {}; /* id -> último JSON visto por la escucha */
+      window.__cloudLiveStats = { subscribed: 0, snapshots: 0, echoes: 0, remoteMerges: 0, remoteStale: 0, noops: 0 };
+      window.__cloudLiveRemoteStale = false;
+      window.__cloudLiveRemoteStaleId = null;
+      /* Estado «sucio sin confirmar» para #saveStatus: cambio pendiente,
+         proyecto sucio o meta sucio. Lo lee renderSaveStatus. */
+      window.__cloudDirtyPending = function () { return cloudDirty || Object.keys(cloudDirtyProjects).length > 0 || cloudMetaDirty; };
+      function cloudLiveRealText(t) {
+        var s = String(t || "").trim();
+        if (!s) return "";
+        try { if (typeof isUncertain === "function" && isUncertain(s)) return ""; } catch (e) {}
+        return s;
+      }
+      /* Divergencia entre lo local y lo remoto, por respuestas con dato
+         real: locales que la cuenta no trae, y misma pregunta con otro
+         texto en cada lado. Un «no lo sé» no es dato en ningún lado. */
+      function cloudLiveDivergence(localProj, remoteProj) {
+        var localOnly = [], conflicts = [];
+        try {
+          MODULES.forEach(function (m) {
+            var la = (localProj.answers && localProj.answers[m.id]) || [];
+            var ra = (remoteProj.answers && remoteProj.answers[m.id]) || [];
+            for (var qi = 0; qi < m.questions.length; qi++) {
+              var lt = cloudLiveRealText(la[qi]), rt = cloudLiveRealText(ra[qi]);
+              if (lt && !rt) localOnly.push(m.id + ":" + qi);
+              else if (lt && rt && lt !== rt) conflicts.push(m.id + ":" + qi);
+            }
+          });
+        } catch (e) {}
+        return { localOnly: localOnly, conflicts: conflicts };
+      }
+      /* Pasos de seguimiento adoptados del otro lado (para contar lo
+         nuevo cuando la fusión solo trae seguimiento, sin principal). */
+      function cloudLiveAdoptedFollowupCount(localProj, mergedProj) {
+        var n = 0;
+        try {
+          var lm = (localProj && localProj.followups) || {}, mm = (mergedProj && mergedProj.followups) || {};
+          Object.keys(mm).forEach(function (mid) {
+            Object.keys(mm[mid] || {}).forEach(function (qi) {
+              var rec = mm[mid][qi]; if (!rec) return;
+              var localTexts = {};
+              var lrec = lm[mid] && lm[mid][qi];
+              if (lrec) {
+                if (Array.isArray(lrec.steps)) lrec.steps.forEach(function (s) { if (s && s.text) localTexts[String(s.text).trim()] = true; });
+                else if (lrec.answer) localTexts[String(lrec.answer).trim()] = true;
+              }
+              if (Array.isArray(rec.steps)) rec.steps.forEach(function (s) { if (s && s.text && !localTexts[String(s.text).trim()]) n++; });
+              else if (rec.answer && !localTexts[String(rec.answer).trim()]) n++;
+            });
+          });
+        } catch (e) {}
+        return n;
+      }
+      function cloudLiveShouldSubscribe() {
+        if (!me || window.__cloudLoggedIn !== true) return false;
+        if (!window.__cloudMergeDone) return false;
+        if (!state || !state.id) return false;
+        if (typeof firebase === "undefined" || !db) return false;
+        return true;
+      }
+      function cloudLiveSubscribe() {
+        cloudLiveUnsubscribe();
+        if (!cloudLiveShouldSubscribe()) return false;
+        var id = state.id;
+        var ref = null;
+        try { ref = cloudItemsRef().doc(id); } catch (e) { return false; }
+        if (!ref || typeof ref.onSnapshot !== "function") return false;
+        cloudLiveProjectId = id;
+        window.__cloudLiveStats.subscribed++;
+        cloudLiveUnsub = ref.onSnapshot(function (snap) { cloudLiveOnSnapshot(id, snap); }, function () { /* sin reintento aquí: la próxima escritura re-sincroniza */ });
+        return true;
+      }
+      function cloudLiveUnsubscribe() {
+        if (cloudLiveUnsub) { try { cloudLiveUnsub(); } catch (e) {} cloudLiveUnsub = null; }
+        cloudLiveProjectId = null;
+      }
+      window.__cloudLiveSubscribe = cloudLiveSubscribe;
+      window.__cloudLiveUnsubscribe = cloudLiveUnsubscribe;
+      function cloudLiveOnSnapshot(id, snap) {
+        window.__cloudLiveStats.snapshots++;
+        if (!cloudLiveUnsub || cloudLiveProjectId !== id) return;
+        if (!state || state.id !== id) { cloudLiveUnsubscribe(); return; }
+        if (!snap || !snap.exists) return;
+        var raw = null;
+        try { var d = snap.data ? snap.data() : null; raw = d ? d.data : null; } catch (e) { return; }
+        if (raw == null) return;
+        /* Eco de escritura propia: la confirmación pendiente de la
+           nube, o el mismo contenido que esta pestaña acaba de subir. */
+        var pendingW = false;
+        try { pendingW = !!(snap.metadata && snap.metadata.hasPendingWrites); } catch (e) {}
+        if (pendingW || (cloudLiveOwnJson[id] && raw === cloudLiveOwnJson[id])) { window.__cloudLiveStats.echoes++; cloudLiveLastJson[id] = raw; return; }
+        if (cloudLiveLastJson[id] === raw) { window.__cloudLiveStats.noops++; return; }
+        var remote = null;
+        try { remote = parseItemData(raw); } catch (e) { return; }
+        if (!remote || !remote.answers) return;
+        cloudLiveLastJson[id] = raw;
+        if (tabStale) return; /* ya en pausa: manda el aviso que ya está */
+        var localProj = (store && store.projects && store.projects[id]) || state;
+        var merged = null;
+        try { merged = mergeProjects(localProj, remote); } catch (e) { return; }
+        if (!merged || !merged.changed) { window.__cloudLiveStats.noops++; return; }
+        if (!merged.adoptedAnswersFromB) { window.__cloudLiveStats.noops++; return; }
+        var div = cloudLiveDivergence(localProj, remote);
+        if (div.localOnly.length || div.conflicts.length) {
+          window.__cloudLiveStats.remoteStale++;
+          window.__cloudLiveRemoteStale = true;
+          window.__cloudLiveRemoteStaleId = id;
+          markTabStale("tu cuenta trae respuestas que esta pestaña no tiene");
+          return;
+        }
+        var projWasDirty = !!cloudDirtyProjects[id];
+        var metaWasDirty = cloudMetaDirty;
+        try {
+          if (store && store.projects) store.projects[id] = merged.proj;
+          if (state && state.id === id) { state = merged.proj; ensureAnswers(); }
+          persistLocalOnly(true, true);
+        } catch (e) {}
+        var newN = (merged.fromB || 0) + cloudLiveAdoptedFollowupCount(localProj, merged.proj);
+        var msg = "Llegaron respuestas nuevas de tu cuenta. " + mergeSummaryText(newN, merged.fromA, "de tu cuenta");
+        try {
+          var sameAsRemote = stableStringify(merged.proj.answers || {}) === stableStringify(remote.answers || {}) &&
+            stableStringify(merged.proj.followups || {}) === stableStringify(remote.followups || {}) &&
+            stableStringify(merged.proj.answerMeta || {}) === stableStringify(remote.answerMeta || {});
+          if (sameAsRemote) {
+            if (!projWasDirty) delete cloudDirtyProjects[id];
+            if (!metaWasDirty) cloudMetaDirty = false;
+          } else if (window.__cloudSaveNow) { window.__cloudSaveNow(); }
+        } catch (e) {}
+        window.__cloudLiveStats.remoteMerges++;
+        try { setRestoreNotice64(id, msg, "live-merge"); } catch (e) {}
+        try { renderSidebar(); } catch (e) {}
+        try { renderChat(); } catch (e) {}
+        try { if (ui && ui.view === "resumen") renderResumen(); } catch (e) {}
+        try { toast(msg); } catch (e) {}
+      }
+      /* «Unir lo nuevo» cuando la pausa la puso un cambio de la cuenta:
+         lee el documento, fusiona y adopta la unión en esta pestaña. */
+      window.__cloudLiveMergeIntoTab = function () {
+        if (!me || !state || !state.id) return Promise.resolve(false);
+        var id = state.id;
+        return readCloudProject(me.uid, id).then(function (remote) {
+          if (!remote || !remote.answers) return false;
+          var localProj = (store && store.projects && store.projects[id]) || state;
+          var merged = null;
+          try { merged = mergeProjects(localProj, remote); } catch (e) { return false; }
+          var projWasDirty = !!cloudDirtyProjects[id];
+          var metaWasDirty = cloudMetaDirty;
+          try {
+            if (store && store.projects) store.projects[id] = merged.proj;
+            state = merged.proj; ensureAnswers();
+          } catch (e) { return false; }
+          window.__cloudLiveRemoteStale = false;
+          window.__cloudLiveRemoteStaleId = null;
+          clearTabStale();
+          try { persistLocalOnly(true, true); } catch (e) {}
+          try {
+            var sameAsRemote = stableStringify(merged.proj.answers || {}) === stableStringify(remote.answers || {}) &&
+              stableStringify(merged.proj.followups || {}) === stableStringify(remote.followups || {}) &&
+              stableStringify(merged.proj.answerMeta || {}) === stableStringify(remote.answerMeta || {});
+            if (sameAsRemote) {
+              if (!projWasDirty) delete cloudDirtyProjects[id];
+              if (!metaWasDirty) cloudMetaDirty = false;
+            } else if (window.__cloudSaveNow) { window.__cloudSaveNow(); }
+          } catch (e) {}
+          try { renderSidebar(); renderChat(); if (ui && ui.view === "resumen") renderResumen(); } catch (e) {}
+          try { toast("Fusioné lo más reciente en esta pestaña: no se perdió ninguna respuesta."); } catch (e) {}
+          return true;
+        }).catch(function () { return false; });
+      };
       var CLOUD_RETRY_DELAYS = [2000, 5000, 15000];
       /* v17.63 · Lote G (FUGA S7-55/S7-59): TIEMPO LÍMITE REAL en cada
          lectura/escritura de la nube de la cadena de subida. Antes no
@@ -34207,6 +34665,7 @@
                 check.projects[id] = { before: before[id], after: projectCountsFor(up), ok: true, skipped: true };
                 return;
               }
+              try { cloudLiveOwnJson[id] = payload.json; } catch (e) {}
               return cloudItemsRef().doc(id).set({
                 email: me.email,
                 data: payload.json,
@@ -34463,6 +34922,7 @@
               window.__cloudConflict = true;
               return nextProject();
             }
+            try { cloudLiveOwnJson[id] = payload.json; } catch (e) {}
             return cloudOpWithTimeout(cloudItemsRef().doc(id).set({
               email: me.email,
               data: payload.json,
@@ -34531,7 +34991,16 @@
               if (cloudDirty) {
                 /* Un cambio llegó mientras esta escritura volaba: no
                    quedó dentro de ella. Se programa un guardado
-                   nuevo con ese cambio. */
+                   nuevo con ese cambio.
+                   v17.65 · Lote F: el final de la escritura que volaba
+                   ya consumió las marcas de ese cambio (borró el
+                   proyecto sucio y el meta sucio al cerrar): sin
+                   volver a marcar, el guardado nuevo no tenía nada
+                   que subir y el indicador quedaba en «ok» con el
+                   cambio solo en este navegador. Se vuelve a marcar
+                   el proyecto activo y el meta antes de programarlo. */
+                if (state && state.id) markCloudDirtyProject(state.id);
+                markCloudMetaDirty();
                 cloudDirty = false;
                 setCloudStatus("ok");
                 window.__cloudSave();
@@ -34596,6 +35065,14 @@
            no hay nada que escribir: arrancar igual reescribía el
            proyecto activo por el camino por defecto de doCloudWrite
            y el indicador parpadeaba «Guardando…» sin ningún cambio. */
+        /* v17.65 · Lote F: la marca genérica de cambio pendiente
+           (cloudDirty) también es algo que subir: si solo quedó esa
+           marca —un guardado que llegó mientras la fusión de entrada
+           no había terminado o mientras otra escritura volaba—, el
+           proyecto activo se marca para subir en vez de volver en
+           silencio sin escribir nada. Con un conflicto pendiente no se
+           convierte nada: la negativa manda hasta el próximo cambio. */
+        if (cloudDirty && state && state.id && !window.__cloudConflict) { markCloudDirtyProject(state.id); cloudDirty = false; }
         if (!cloudMetaDirty && !Object.keys(cloudDirtyProjects).length) return;
         clearTimeout(saveTimer);
         saveTimer = null;
@@ -34716,6 +35193,7 @@
           if (!localProj) return;
           var payload = cloudPayloadJson(localProj);
           if (!payload || !payload.json || payload.tooBig) return;
+          try { cloudLiveOwnJson[state.id] = payload.json; } catch (e) {}
           cloudItemsRef().doc(state.id).set({
             email: me.email,
             data: payload.json,
@@ -35173,6 +35651,9 @@
         me = null; isAdmin = false; window.__isAdmin = false; window.__authResolved = true; /* v17.34 (WS8) · F12d: sin sesión también se sabe: la autenticación resolvió */ window.__courtesy = false; window.__courtesyUntil = null; /* v17.23: al cerrar sesión se borra la cortesía */ window.__userDocPending = false; /* v17.63 · Lote J: sin sesión no hay documento por conocer */
         window.__cloudLoggedIn = false; /* v17.27 (WS4) · sin sesión no hay confirmación en la nube */
         window.__cloudLoginPending = false; /* v17.27 (WS4) · sin sesión no hay fusión de entrada en curso */
+        /* v17.65 · Lote F: al cerrar sesión se cancela la escucha. */
+        try { cloudLiveUnsubscribe(); } catch (e) {}
+        window.__cloudLiveRemoteStale = false; window.__cloudLiveRemoteStaleId = null;
         window.__cloudMergeDone = false; window.__cloudConflict = false; /* v17.27 (WS1) · al cerrar sesión la puerta de la nube se vuelve a cerrar hasta la próxima fusión de entrada */
         currentUid = null; booted = false; window.__booted = false; demoMode = false;
         /* v17.37 · Al salir de una sesión autenticada, la tienda sale de
