@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.65 -->
+    <!-- Analía v17.66 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1361,12 +1361,13 @@
                 <div class="mode-chips" role="group" aria-label="Modos de exigencia de Analía">
                   <button class="chip" data-mode="investigar" title="Analía mira hacia afuera: busca en el mercado referencias de tu sector y tus precios, con su fuente, y además te pide el contexto en tu próxima respuesta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Investigar</button>
                   <button class="chip" data-mode="retar" title="Analía cuestionará tu respuesta y buscará el ángulo contrario"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Retar</button>
+                  <button class="chip" id="btnModeHelp66" type="button" title="¿Qué hacen Investigar, Retar y Auditar?" aria-label="¿Qué hacen Investigar, Retar y Auditar?" aria-expanded="false">?</button>
                 </div>
-                <div class="mode-defs" id="modeDefs" style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5">
-                  <div><strong>Investigar:</strong> yo busco referencias de tu sector y tus precios fuera, con su fuente, y te pido el contexto en tu próxima respuesta. Solo envío las palabras de lo que vendes y tu sector al servicio de búsqueda; tus respuestas y tus cifras no salen de aquí.</div>
-                  <div><strong>Retar:</strong> yo cuestiono lo que me contaste y busco el ángulo contrario, con tus propias cifras y su fundamento.</div>
-                  <div><strong>Auditar:</strong> al cierre de cada componente reviso la integridad, la coherencia y la solidez de lo que quedó.</div>
-                </div>
+                <!-- v17.66 · Lote M: las explicaciones de Investigar, Retar y
+                     Auditar ya no ocupan el flujo del chat: se abren solo a pedido
+                     con el botón «?» (btnModeHelp66); este panel se rellena al
+                     abrirlo y se vacía al cerrarlo. -->
+                <div class="mode-defs" id="modeDefs" hidden style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5"></div>
                 <div class="quick-replies" id="quickReplies">
                   <button class="qr-chip" type="button" data-qr="No lo sé todavía">No lo sé todavía</button>
                   <button class="qr-chip" type="button" data-qr="Dame un ejemplo">Dame un ejemplo</button>
@@ -2879,7 +2880,7 @@
                         "Operando, primeros clientes": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si todavía es poca, dilo sin rodeos: el grado correcto es Supuesto o Media."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si todavía es poco, dilo sin rodeos: el grado de certeza correcto es Supuesto o Media."
                             ],
                             "exige": "Número de clientes que han pagado hasta hoy, el perfil que comparten y un cliente real reciente con nombre o caso; grado Supuesto/Media/Alta — con pocos clientes, el grado rara vez pasa de Media.",
                             "q": "Bloque 1 de 9 — Segmentos de clientes. ¿Quién es hoy tu cliente real: a quién le has vendido hasta ahora, qué perfil comparten esos primeros compradores y cuántos son? Son pocos, y eso también es un dato.",
@@ -2929,7 +2930,7 @@
                             "chain": [
                                 "¿Qué parte del perfil de antes ya no compra, y qué perfil nuevo apareció o debería aparecer?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "El cliente real de hoy, el perfil que dejó de comprar y cuántos son; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 1 de 9 — Segmentos de clientes. Después de lo que dejó de funcionar, ¿quién es hoy tu cliente real: a quién le has vendido en los últimos seis meses, qué perfil comparten esos compradores y cuántos son? ¿Y quién dejó de comprarte, y por qué?",
@@ -2942,7 +2943,7 @@
                     "exige": "Número de clientes que pagaron en los últimos 6 meses, el perfil que comparten y un cliente real reciente con nombre o caso; grado Supuesto/Media/Alta — sin clientes pagando, el grado es Supuesto.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3002,7 +3003,7 @@
                             "chain": [
                                 "¿Qué parte de tu promesa dejó de cumplirse, y qué promesa nueva estás ofreciendo en su lugar?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "La frase de la propuesta de hoy, qué parte de la anterior dejó de cumplirse y la prueba de que pagan por ella; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 2 de 9 — Propuesta de valor. Después de lo que dejó de funcionar, ¿qué prometes hoy exactamente, dicho en una frase, y qué prueba tienes de que los clientes pagan por esa promesa y no por otra cosa — el precio, la cercanía o la urgencia del momento?",
@@ -3015,7 +3016,7 @@
                     "exige": "La frase de la propuesta tal cual la dices hoy, cuántos clientes pagaron después de escucharla y una señal observable —repitió, recomendó o pagó más—; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3075,7 +3076,7 @@
                             "chain": [
                                 "¿Qué canal dejó de traer clientes, y qué canal nuevo estás probando para reemplazarlo?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "La proporción real por canal, el canal que se secó y el que lo reemplaza; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 3 de 9 — Canales. Después de lo que dejó de funcionar, ¿por qué canal llegó cada uno de tus clientes de los últimos seis meses — recomendación, redes sociales, búsqueda, aliados, paso directo? Dame la proporción real por canal, y dime qué canal se secó.",
@@ -3088,7 +3089,7 @@
                     "exige": "Porcentaje de clientes por canal en los últimos 6 meses, sumando 100%, con el número exacto de clientes del canal principal; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3148,7 +3149,7 @@
                             "chain": [
                                 "¿Qué parte de la relación dejó de producir repetición o recomendaciones, y qué vas a cambiar en ella?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "El tipo de relación hoy, qué parte se rompió y la prueba con números; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 4 de 9 — Relación con clientes. Después de lo que dejó de funcionar, ¿qué tipo de relación mantienes hoy antes, durante y después de la venta, y qué prueba hay de que esa relación produce algo — reseñas, repetición, recomendaciones contadas? ¿Qué parte de la relación se rompió?",
@@ -3161,7 +3162,7 @@
                     "exige": "El tipo de relación en cada etapa, cuántas reseñas, repeticiones o recomendaciones produjo en los últimos 6 meses y los minutos que te toma atender a un cliente; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3221,7 +3222,7 @@
                             "chain": [
                                 "¿Qué fuente se cayó y por qué, y qué fuente nueva estás probando para reemplazarla?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada fuente con precio, ventas de tres meses, margen y la fuente que se cayó; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 5 de 9 — Fuentes de ingresos. Después de lo que dejó de funcionar, ¿qué cobras hoy y a qué precios exactos? ¿Cuántas ventas hizo cada fuente en los últimos tres meses y cuánto queda de cada venta después de sus costos directos? ¿Qué fuente se cayó?",
@@ -3234,7 +3235,7 @@
                     "exige": "Cada fuente con su precio cobrado, el número de ventas de los últimos 3 meses y el margen que queda por venta en pesos; grado Supuesto/Media/Alta con su evidencia en cifras.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3244,7 +3245,7 @@
                         "Idea en papel": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "La lista de recursos con lo que tienes y lo que te falta, el recurso crítico señalado y qué se detiene si falta; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 6 de 9 — Recursos clave. ¿Qué recursos harán posible tu operación — personas, conocimiento, equipos, lugares, reputación — y cuáles tienes ya y cuáles te faltan para arrancar? ¿Cuál es el único sin el cual no podrías operar la primera semana?",
@@ -3294,7 +3295,7 @@
                             "chain": [
                                 "¿Qué recurso te falló cuando las cosas dejaron de funcionar, y qué respaldo tienes ahora si falta?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "La lista de recursos, el recurso crítico y el que te falló; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 6 de 9 — Recursos clave. Después de lo que dejó de funcionar, ¿qué recursos hacen posible tu operación hoy — personas, conocimiento, equipos, lugares, reputación — y cuál es el único sin el cual no podrías operar esta misma semana? ¿Qué recurso se volvió tu punto débil?",
@@ -3305,7 +3306,7 @@
                         "6 a 20 personas": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "La lista de recursos por área con su costo mensual o por uso, el recurso crítico señalado y qué se detiene esta semana si falta; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 6 de 9 — Recursos clave. Con un equipo de tu tamaño, ¿qué recursos hacen posible tu operación hoy — personas por área, conocimiento, equipos, lugares, reputación — y cuál es el único sin el cual no podrías operar esta misma semana? ¿Qué respaldo existe si ese recurso falta?",
@@ -3318,7 +3319,7 @@
                     "exige": "La lista de recursos con su costo mensual o por uso, el recurso crítico señalado y qué se detiene esta semana si falta; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3328,7 +3329,7 @@
                         "Idea en papel": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada actividad crítica con su frecuencia y sus horas semanales estimadas, marcando cuáles solo podrás hacer tú; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 7 de 9 — Actividades clave. ¿Qué actividades tendrás que realizar cada semana para que el negocio funcione y la calidad se sostenga, y cuántas horas reales te tomará cada una? ¿Cuáles dependerán solo de ti al inicio?",
@@ -3378,7 +3379,7 @@
                             "chain": [
                                 "¿Qué actividad hacías antes que ya no sirve, y qué actividad nueva tienes que hacer cada semana para que el cambio funcione?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada actividad crítica con sus horas semanales y la que dejó de sostener la promesa; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 7 de 9 — Actividades clave. Después de lo que dejó de funcionar, ¿qué actividades realizas cada semana sin las cuales el negocio se detiene o la calidad se desploma, y cuántas horas reales te toma cada una? ¿Qué actividad dejó de sostener la promesa?",
@@ -3389,7 +3390,7 @@
                         "2 a 5 personas": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada actividad crítica con su frecuencia y sus horas semanales reales, marcando quién la hace y cuáles dependen de una sola persona; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 7 de 9 — Actividades clave. Con un equipo pequeño donde los roles se cruzan, ¿qué actividades realizan cada semana sin las cuales el negocio se detiene o la calidad se desploma, y cuántas horas reales toma cada una? ¿Cuáles dependen de una sola persona del equipo?",
@@ -3402,7 +3403,7 @@
                     "exige": "Cada actividad crítica con su frecuencia y sus horas semanales reales, marcando cuáles solo puedes hacer tú; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3412,7 +3413,7 @@
                         "Idea en papel": {
                             "chain": [
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada socio con nombre si lo tienes, su aporte y su nivel de formalización —escrito, verbal o solo confianza—, más el efecto si el más importante no está al arrancar; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 8 de 9 — Socios clave. ¿Quiénes necesitarás como socios y proveedores indispensables, con nombre si ya los conoces? Para cada uno: qué aportará exactamente, qué tan formal es hoy la relación — acuerdo escrito, acuerdo verbal o solo confianza — y qué pasaría si esa persona no puede acompañarte al arrancar.",
@@ -3462,7 +3463,7 @@
                             "chain": [
                                 "¿Qué socio o proveedor te falló cuando las cosas se complicaron, y qué harás si vuelve a fallar?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Cada socio con nombre, su aporte, su formalidad y el que te falló; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 8 de 9 — Socios clave. Después de lo que dejó de funcionar, ¿quiénes son hoy tus socios y proveedores indispensables, con nombre? Para cada uno: qué aporta, qué tan formal es la relación y qué pasaría si se va este mes. ¿Qué socio te falló?",
@@ -3475,7 +3476,7 @@
                     "exige": "Cada socio con nombre, su aporte y su nivel de formalización —escrito, verbal o solo confianza—, más el efecto en cifras si el más importante se va; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -3535,7 +3536,7 @@
                             "chain": [
                                 "¿Qué costo subió o apareció con lo que dejó de funcionar, y qué costo vas a recortar primero?",
                                 "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                                "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                                "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                             ],
                             "exige": "Los costos fijos y por venta con cifras, el que más pesa y el que apareció con el cambio; grado Supuesto/Media/Alta con su evidencia.",
                             "q": "Bloque 9 de 9 — Estructura de costos. Después de lo que dejó de funcionar, ¿cuáles son hoy tus costos fijos de cada mes y tus costos de cada venta, con cifras — incluido tu propio tiempo valorado en dinero? ¿Cuál es el costo que más pesa ahora, y cuál apareció con el cambio?",
@@ -3548,7 +3549,7 @@
                     "exige": "El total fijo mensual en pesos con sus partidas, el costo por venta y tu tiempo valorado por hora; lo estimado se declara estimado y se dice de dónde sale; grado Supuesto/Media/Alta con su evidencia.",
                     "chain": [
                         "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-                        "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+                        "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
                     ]
                 },
                 {
@@ -14733,7 +14734,7 @@
     }
     /* v17.29 (WS3) - Un paso de grado no es contenido puntuable: las
        respuestas a las sondas de grado de cierre («Cierra este bloque
-       con tu grado...», «Que evidencia concreta sostiene ese grado?»)
+       con tu grado...», «Que evidencia concreta sostiene ese grado de certeza?»)
        no entran en el texto que puntua la solidez. Antes, responderlas
        al cerrar cambiaba el texto puntuado (y el grado) a la vez y el
        diagnostico se movia entre un cierre y el siguiente con las
@@ -14759,7 +14760,7 @@
        respuesta es una etiqueta (Supuesto/Media/Alta), no evidencia —
        y la palabra «Supuesto» como etiqueta marcaría como hipótesis
        un contenido que no lo es. La sonda de evidencia («¿Qué
-       evidencia concreta sostiene ese grado?») SÍ puntúa: su respuesta
+       evidencia concreta sostiene ese grado de certeza?») SÍ puntúa: su respuesta
        trae las cifras y los casos, y es el vehículo principal por el
        que las cifras de una repregunta llegan al veredicto. Por eso el
        filtro es solo «grado de certeza», no todo isGradeStep. */
@@ -16966,6 +16967,30 @@
     /* Qué significa el nivel de solidez y cómo subirlo (punto 12):
        texto por banda + acciones derivadas de los huecos que ya
        calcula la valoración, en los componentes más débiles. */
+    /* v17.66 · Lote N (7 dic 2026, 19:00):
+       agrupa los números de pregunta en rangos («2 a 8») y listas
+       («2, 3 y 5»). Recibe números 1-based ya ordenados. Un tramo
+       consecutivo de 3 o más va como «X a Y»; un tramo de 1 o 2 va
+       como números sueltos en la lista («2, 3 y 5», «1 y 2»): así el
+       ejemplo del encargo («preguntas 2, 3 y 5») sale literal. Los
+       tramos se unen con «, » salvo el último, con « y ». */
+    function rangeList66(qis) {
+      var nums = (qis || []).slice().sort(function (a, b) { return a - b; });
+      if (!nums.length) return "";
+      var runs = [], start = nums[0], prev = nums[0];
+      for (var i = 1; i < nums.length; i++) {
+        if (nums[i] === prev + 1) { prev = nums[i]; continue; }
+        runs.push([start, prev]); start = nums[i]; prev = nums[i];
+      }
+      runs.push([start, prev]);
+      var parts = [];
+      runs.forEach(function (r) {
+        if (r[1] - r[0] >= 2) parts.push(r[0] + " a " + r[1]);
+        else { parts.push(String(r[0])); if (r[1] !== r[0]) parts.push(String(r[1])); }
+      });
+      if (parts.length === 1) return parts[0];
+      return parts.slice(0, -1).join(", ") + " y " + parts[parts.length - 1];
+    }
     function solidityBandHtml58() {
       if (!state) return "";
       var raw = "";
@@ -17016,8 +17041,31 @@
           });
         });
         allMarks61.sort(function (a, b) { return (a.s - b.s) || (a.mi - b.mi) || (a.qi - b.qi); });
+        /* v17.66 · Lote N: agrupa las marcas IDÉNTICAS por
+           (componente, texto de marca distinto): una sola línea por
+           grupo, nombrando TODAS las preguntas que la llevan. La clave
+           es el texto ya unido (cleanMissJoin): dos preguntas agrupan
+           solo si su texto de marca completo es idéntico. Los grupos
+           conservan el orden de primera aparición en la lista ya
+           ordenada (solidez asc, índice de módulo, primera pregunta
+           del grupo). Una pregunta sola conserva el formato actual exacto
+           («pregunta N:»); varias usan «preguntas …:» con rangos y
+           listas (rangeList66). */
+        var groups66 = [], byKey66 = {};
         allMarks61.forEach(function (mk) {
-          acts.push("En " + codeOf(mk.m.id) + " · " + mk.m.name + ", pregunta " + (mk.qi + 1) + ": todavía falta " + cleanMissJoin(mk.miss));
+          var txt66 = cleanMissJoin(mk.miss);
+          var key66 = mk.mi + "\u0001" + txt66;
+          var g66 = byKey66[key66];
+          if (!g66) {
+            g66 = { m: mk.m, txt: txt66, qis: [] };
+            byKey66[key66] = g66;
+            groups66.push(g66);
+          }
+          g66.qis.push(mk.qi + 1);
+        });
+        groups66.forEach(function (g) {
+          if (g.qis.length === 1) acts.push("En " + codeOf(g.m.id) + " · " + g.m.name + ", pregunta " + g.qis[0] + ": todavía falta " + g.txt);
+          else acts.push("En " + codeOf(g.m.id) + " · " + g.m.name + ", preguntas " + rangeList66(g.qis) + ": todavía falta " + g.txt);
         });
       } catch (e) {}
       var actsHtml = acts.length ? "<br><strong>Para subirla:</strong><br>· " + acts.map(function (a) { return esc(a); }).join("<br>· ") : "";
@@ -19224,11 +19272,14 @@
          con las partes que siguen sin cubrir y la etiqueta no se
          toca. Nunca degrada: el juicio solo quita huecos, nunca
          añade. Si el texto cambió desde que se pidió el juicio
-         (respuesta nueva o edición), el juicio es viejo y se
-         descarta en silencio. Si las reglas limpiaron la marca
-         antes de su llegada, el juicio se registra en `.ai` con sus
-         coberturas verificadas (historial de auditoría) sin tocar
-         el veredicto (v17.65 · Lote H). */
+         (respuesta nueva o edición), el juicio ya no limpia el
+         veredicto vigente; pero si sus citas todavía verifican
+         contra el texto vigente, la confirmación queda registrada
+         en `.ai` como historial de auditoría (v17.66 · Lote I).
+         Si las reglas limpiaron la marca antes de su llegada, el
+         juicio se registra en `.ai` con sus coberturas verificadas
+         (historial de auditoría) sin tocar el veredicto
+         (v17.65 · Lote H). */
       try {
         if (!state || !state.answerMeta) return false;
         var key = mid + ":" + qi;
@@ -19236,7 +19287,10 @@
         if (!meta || !meta.verdict) return false;
         var textoAhora = "";
         try { textoAhora = combinedAnswerEvidence(mid, qi); } catch (e) { textoAhora = ""; }
-        if (textoAhora !== textoPedido) return false;
+        /* v17.66 · Lote I: el texto cambiado ya no descarta el juicio
+           entero (ver el camino de auditoría abajo, tras verificar
+           las coberturas contra el texto vigente). */
+        var textoCambio66 = (textoAhora !== textoPedido);
         var q = null;
         try { q = meta.verdictQ || questionFor(mod(mid), qi); } catch (e) { q = null; }
         /* Lo que hay que limpiar: la marca de partes y/o la marca de
@@ -19253,8 +19307,10 @@
            pregunta del módulo), el juicio NO se desecha — el cerebro
            CONFIRMÓ la cobertura con cita verificada contra el texto
            vigente, y eso queda registrado en `.ai` (ver el camino de
-           auditoría abajo). El texto cambiado sigue descartando el
-           juicio entero (arriba): es de otro texto. */
+           auditoría abajo). v17.66 · Lote I: lo mismo vale cuando el
+           texto cambió (seguimiento, edición, re-respuesta): el juicio
+           no limpia el veredicto vigente, pero sus coberturas
+           verificadas contra el texto vigente sí quedan en `.ai`. */
         var partes = [];
         try { partes = exigeParts(q) || []; } catch (e) { partes = []; }
         /* La parte del supuesto se juzga junto a las de la exige:
@@ -19297,6 +19353,27 @@
             supuestoCover61 = { kind: textos[dondeSup61].kind, text: String(eSup61.citation) };
             supuestoLimpio61 = tieneSupuesto61;
           }
+        }
+        /* v17.66 · Lote I (SONDEO F3): el texto cambió desde que se
+           pidió el juicio (seguimiento, edición, re-respuesta). El
+           juicio es de otro texto y NUNCA limpia el veredicto
+           vigente; pero si sus citas todavía verifican contra el
+           texto vigente, la confirmación queda registrada en `.ai`
+           como historial de auditoría, sin tocar el veredicto. Sin
+           ninguna cobertura verificada (cita inventada o texto
+           sustituido entero), se descarta en silencio. */
+        if (textoCambio66) {
+          if (!cubiertas.length && !supuestoCover61) return false;
+          var coversAud66 = [];
+          cubiertas.forEach(function (cc) { coversAud66.push({ kind: cc.kind, text: cc.citation }); });
+          if (supuestoCover61) coversAud66.push(supuestoCover61);
+          meta.verdictProvenance59 = meta.verdictProvenance59 || {};
+          meta.verdictProvenance59.ai = { covers: coversAud66, model: String(juicio.model), decidedAt: String(juicio.decidedAt) };
+          state.answerMeta[key] = meta;
+          try { persist(); } catch (e2) { }
+          try { renderSidebar(); } catch (e3) { }
+          try { renderChat(); } catch (e4) { }
+          return true;
         }
         /* Las partes que las reglas daban por perdidas: la lista
            que nombra la marca. El juicio solo limpia las que nombra
@@ -19457,7 +19534,11 @@
        citas siguen ahí. La poda corre en storeVerdict, el punto donde
        el texto guardado cambia; el rehacer deja el stub intacto (la
        auditoría sigue contando la procedencia mientras no hay
-       respuesta nueva). */
+       respuesta nueva). v17.66 · Lote I: la poda solo borra con
+       evidencia positiva de ausencia — si la fuente de la cobertura
+       (principal o seguimiento) todavía no existe (rehacer con la
+       principal re-contestada antes que los seguimientos), la
+       cobertura sobrevive a ese pase y se re-verifica después. */
     function podarProvenienciaAi61(meta, mid, qi) {
       try {
         if (!meta || !meta.verdictProvenance59 || !meta.verdictProvenance59.ai) return;
@@ -19468,7 +19549,19 @@
           var textos61 = textosRespuesta61(mid, qi);
           var planos61 = textos61.map(function (t) { return t.text; });
           var vivas61 = ai61.covers.filter(function (c) {
-            return c && typeof c.text === "string" && citaEnTextos61(c.text, planos61) != null;
+            if (!c || typeof c.text !== "string") return false;
+            if (citaEnTextos61(c.text, planos61) != null) return true;
+            /* v17.66 · Lote I: la cita no está en ningún texto
+               vigente. No se poda si su fuente todavía no existe:
+               tras un rehacer, la principal se re-contesta antes
+               que los seguimientos, y una cobertura de seguimiento
+               se podaría antes de que su texto vuelva a existir.
+               Se poda solo con evidencia positiva de ausencia: la
+               fuente de su kind existe y no trae la cita. */
+            var kind66 = c.kind || "main";
+            var fuente66 = textos61.filter(function (t) { return t.kind === kind66; });
+            if (!fuente66.length) return true;
+            return false;
           });
           if (vivas61.length === ai61.covers.length) return;
           if (vivas61.length) ai61.covers = vivas61;
@@ -26854,11 +26947,11 @@
        pendiente: la cadena se migra, no se deja a medias. */
     var DEGREE_PROBES = [
       "Cierra este bloque con tu grado de certeza: ¿Supuesto, Media o Alta?",
-      "¿Qué evidencia concreta sostiene ese grado? Si no hay evidencia, dilo sin rodeos: el grado correcto es Supuesto."
+      "¿Qué evidencia concreta sostiene ese grado de certeza? Si no hay evidencia, dilo sin rodeos: el grado de certeza correcto es Supuesto."
     ];
     /* v17.32 (WS4b) · G12: la clase de una sonda de grado/evidencia:
        «grado de certeza» es la clase del grado declarado y «evidencia
-       concreta sostiene ese grado» es la clase de la evidencia. La
+       concreta sostiene ese grado de certeza» es la clase de la evidencia. La
        deduplicación es POR CLASE, no por texto exacto: una sonda de
        evidencia con otra redacción sigue siendo la misma clase y no
        se vuelve a preguntar. Como mucho, una sonda de evidencia por
@@ -28694,6 +28787,35 @@
         if (mode === "investigar") runExternalResearch();
       });
     });
+
+    /* v17.66 · Lote M: las explicaciones de Investigar, Retar y Auditar
+       viven SOLO a pedido, detrás del botón «?» (btnModeHelp66). Los
+       textos son los EXACTOS del bloque estático que ocupaba el flujo
+       (v17.65, líneas 1365-1369), incluida la frase de privacidad de
+       Investigar; no se reescribió ni una palabra. Al cerrar, el panel
+       se vacía y se oculta: no deja rastro en el flujo (no es un mensaje
+       del hilo; no toca las respuestas ni el compositor). Vale para
+       cualquier componente y cualquier cuenta: el compositor es
+       compartido por los 15 componentes y por demo, cortesía,
+       suscripción y admin. */
+    function modeHelpHtml66() {
+      return '<div><strong>Investigar:</strong> yo busco referencias de tu sector y tus precios fuera, con su fuente, y te pido el contexto en tu próxima respuesta. Solo envío las palabras de lo que vendes y tu sector al servicio de búsqueda; tus respuestas y tus cifras no salen de aquí.</div>' +
+        '<div><strong>Retar:</strong> yo cuestiono lo que me contaste y busco el ángulo contrario, con tus propias cifras y su fundamento.</div>' +
+        '<div><strong>Auditar:</strong> al cierre de cada componente reviso la integridad, la coherencia y la solidez de lo que quedó.</div>';
+    }
+    function toggleModeHelp66() {
+      var panel = document.getElementById("modeDefs");
+      var btn = document.getElementById("btnModeHelp66");
+      if (!panel) return;
+      var abrir = panel.hidden;
+      if (abrir) { panel.innerHTML = modeHelpHtml66(); panel.hidden = false; }
+      else { panel.innerHTML = ""; panel.hidden = true; }
+      if (btn) btn.setAttribute("aria-expanded", abrir ? "true" : "false");
+    }
+    (function () {
+      var b66 = document.getElementById("btnModeHelp66");
+      if (b66) b66.addEventListener("click", toggleModeHelp66);
+    })();
 
     /* ---------------- Tablero de seguimiento (v17) ---------------- */
     function task13DaysLeft() {
@@ -30881,6 +31003,13 @@
       var pf = null;
       try { pf = priceFigure(); } catch (e) { pf = null; }
       var unit = (pf && pf.unit && pf.unit !== "desconocida") ? pf.unit : "";
+      /* v17.66 · Lote K (apunte 6): la unidad que se muestra es la
+         misma que usa la tesis (priceUnitText, con su cadena de
+         respaldo): cuando la figura del precio no trae unidad
+         (p. ej. tras rehacer C0), la línea no la pierde. La unidad
+         solo se usa para MOSTRAR; la comparación precio/neto sigue
+         usando priceUnitCanon (pf.unit) sin cambios. */
+      if (!unit) { try { unit = priceUnitText() || ""; } catch (e) { unit = ""; } }
       var neto = null;
       try { neto = thesisNetoFigure(); } catch (e) { neto = null; }
       var netoOk = !!neto;
@@ -30900,6 +31029,32 @@
       }
       return "<p><strong>Tu precio hoy:</strong> " + esc(line) + ".</p>";
     }
+    /* v17.66 · Lote A (prueba 43, punto 18): la tesis del lienzo
+       refleja el precio de la alternativa CORREGIDO siempre que exista
+       una corrección registrada de C0 Q6, sea cual sea el negocio y la
+       cifra. La etiqueta de la tesis es la primera frase de la
+       respuesta elegida y solo trae la frase de la alternativa si el
+       usuario la escribió ahí; antes, la corrección no llegaba a la
+       tesis. Devuelve el texto ajustado (con la cifra vieja sustituida
+       por la corregida cuando la frase ya existe) y la frase para
+       añadir cuando falta. Nunca inventa la alternativa: sin precio
+       de alternativa no hay frase. */
+    function thesisAlt66(text) {
+      var out = { text: String(text || ""), append: "" };
+      var alt = null;
+      try { alt = alternativePrice(); } catch (e) { alt = null; }
+      if (alt == null) return out;
+      var sent = "La alternativa cuesta " + fmtMoney(alt) + ".";
+      var norm = function (s) { return String(s || "").toLowerCase().replace(/\s+/g, " ").trim(); };
+      if (norm(out.text).indexOf(norm(sent)) !== -1) return out;
+      var re = /la alternativa cuesta[^$0-9]{0,30}\$?[\d][\d.,]*/i;
+      if (re.test(out.text)) {
+        out.text = out.text.replace(/La alternativa cuesta[^$0-9]{0,30}\$?[\d][\d.,]*/gi, function () { return "La alternativa cuesta " + fmtMoney(alt) + "."; });
+        return out;
+      }
+      out.append = sent;
+      return out;
+    }
     /* v17.57 · F7 (prueba 34, B7): el título «Tesis del modelo» va UNA sola vez: el lienzo lo pone en h3 y el Plan y el documento Maestro en h2 — cuando el llamador ya pone su h2, la función no repite el h3. */
     function canvasThesisHtml(noHeading) {
       var name = state.project.name || "Tu negocio";
@@ -30911,7 +31066,10 @@
          «Tesis elegida (C12)», sino como tesis en comparación, sin
          elegir todavía. */
       if (chosen && chosen.trim() && ws6IsThreeTheses(chosen)) {
-        h += "<p><strong>Tesis en comparación, sin elegir todavía:</strong></p><ul><li>" + esc(chosen.trim()) + "</li></ul>";
+        var adj66b = null;
+        try { adj66b = thesisAlt66(chosen.trim()); } catch (e66b) { adj66b = { text: chosen.trim(), append: "" }; }
+        h += "<p><strong>Tesis en comparación, sin elegir todavía:</strong></p><ul><li>" + esc(adj66b.text) + "</li></ul>";
+        if (adj66b.append) h += "<p>" + esc(adj66b.append) + "</p>";
         h += "<p>Esta respuesta repite tus tres tesis juntas: todavía no elegiste una. Cuando elijas una sola en C12, esa será la tesis de tu modelo.</p>";
         h += priceToday59;
         return h;
@@ -30930,7 +31088,12 @@
             if (th55 && th55.label) thesisTxt55 = th55.label;
           }
         } catch (e55) {}
-        h += "<p><strong>Tesis elegida (C12):</strong> " + esc(thesisTxt55) + "</p>";
+        /* v17.66 · Lote A: la tesis elegida lleva la frase de la
+           alternativa corregida (ver thesisAlt66). */
+        var adj66 = null;
+        try { adj66 = thesisAlt66(thesisTxt55); } catch (e66) { adj66 = { text: thesisTxt55, append: "" }; }
+        h += "<p><strong>Tesis elegida (C12):</strong> " + esc(adj66.text) + "</p>";
+        if (adj66.append) h += "<p>" + esc(adj66.append) + "</p>";
         /* v17.32 (WS4) · La señal también va completa: el corte a 300
            la truncaba igual que las presentaciones. */
         if (signal) h += "<p><strong>Señal para corregirla (de tu seguimiento en C12):</strong> «" + esc(signal) + "»</p>";
@@ -30946,6 +31109,11 @@
            corte a 400 caracteres las truncaba a mitad de frase. */
         h += "<p><strong>Tesis en comparación, sin elegir todavía:</strong></p><ul>" +
           threeParts.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>";
+        /* v17.66 · Lote A: también en comparación, la frase de la
+           alternativa corregida (ver thesisAlt66). */
+        var adj66c = null;
+        try { adj66c = thesisAlt66(threeParts.join(" ")); } catch (e66c) { adj66c = { text: "", append: "" }; }
+        if (adj66c.append) h += "<p>" + esc(adj66c.append) + "</p>";
         h += "<p>Todavía no elegiste una tesis en C12: cuando la elijas, esa será la tesis de tu modelo.</p>";
         h += priceToday59;
         return h;
@@ -31079,7 +31247,12 @@
     function canvasPrintPDF() {
       var c = ensureCanvas();
       var display = canvasDisplaySnapshot();
-      var html = "<h2>Canvas Maestro — " + esc(state.project.name) + "</h2>" +
+      /* v17.66 · Lote J (S7-57): el documento del Canvas lleva su
+         propia regla @page apaisada: el tamaño viaja con el documento
+         (vista de impresión, descarga HTML) y no depende solo de la
+         regla inyectada en la vista. */
+      var html = "<style>@page{size:A4 landscape;margin:14mm 16mm}</style>" +
+        "<h2>Canvas Maestro — " + esc(state.project.name) + "</h2>" +
         '<p class="meta">Versión v' + (c.v || 0) + " · " + esc(todayStr()) + " · " + esc(state.project.founder) + " · " + esc(state.project.sector) + "</p>" +
         '<div class="canvas-grid" style="min-width:0">' + CANVAS_MAP.map(function (b) {
           var txt = display.blocks[b.key] || "";
@@ -32494,6 +32667,14 @@
         var d3 = new Date(now3.getFullYear(), now3.getMonth() + 1, 0, 12, 0, 0);
         return "a fin de mes (" + fmt61(d3) + ")";
       }
+      /* v17.66 · Lote B: «el otro mes» es el mes siguiente, mes
+         completo, como un mes nombrado sin día. */
+      if (/el otro mes/i.test(txt)) {
+        var now4 = new Date();
+        var d4 = new Date(now4.getFullYear(), now4.getMonth() + 1, 1, 12, 0, 0);
+        var monthName4 = d4.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
+        return "el otro mes (" + monthName4 + ")";
+      }
       /* v17.62 · Lote E (§14): un mes nombrado sin día ES una fecha
          («en enero», «para marzo»): el mes entero, en su próxima
          ocurrencia (este año si el mes no ha pasado, el siguiente si
@@ -32511,6 +32692,26 @@
         return mm61[0].trim() + " (" + monthName61 + ")";
       }
       return "";
+    }
+    /* v17.66 · Lote B (prueba 43, punto 18): las fechas relativas
+       dentro del texto de una acción se resuelven igual que en el
+       Plazo («en enero» → «en enero (enero de 2027)»), con el año que
+       corresponda según la fecha de la tarea. Cada expresión se
+       sustituye en su sitio por su forma resuelta, reutilizando
+       relativeDeadline61. «pronto» NO es fecha y no se toca. Las
+       vistas derivadas resuelven; las transcripciones quedan
+       literales. */
+    function resolveRelativeDatesInText66(text) {
+      var t = String(text || "");
+      if (!t) return t;
+      var REL66 = /\b(esta semana|la próxima semana|la semana que viene|a fin de mes|a final de mes|el otro mes|(?:en|para|a|durante)\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de\s+\d{4})?)\b/gi;
+      return t.replace(REL66, function (m) {
+        var r = "";
+        try { r = relativeDeadline61(m); } catch (e) { r = ""; }
+        if (!r) return m;
+        if (/^[A-ZÁÉÍÓÚÑ]/.test(m)) r = r.charAt(0).toUpperCase() + r.slice(1);
+        return r;
+      });
     }
     function actionDate58(text) {
       var rel = "";
@@ -32597,7 +32798,12 @@
       try { ind = firstSentence56(indRaw) || indRaw; } catch (e58) { ind = indRaw; }
       var resp = resps[0] || "";
       var fecha = actionDate58(a0t);
-      var rows = "<tr><td>" + esc(a0t) + "</td><td>" + (resp ? esc(resp) : "Pendiente — sin responsable en tu respuesta") + "</td><td>" + (fecha ? esc(fecha) : "Sin fecha en tu respuesta") + "</td><td>" + (ind ? esc(ind) : "Sin indicador todavía") + "</td></tr>";
+      /* v17.66 · Lote B: la Actividad muestra el texto con sus fechas
+         relativas resueltas, como el Plazo (el Plazo sigue saliendo
+         de actionDate58 sobre el texto crudo). */
+      var a0tResolved66 = a0t;
+      try { a0tResolved66 = resolveRelativeDatesInText66(a0t); } catch (e66) { a0tResolved66 = a0t; }
+      var rows = "<tr><td>" + esc(a0tResolved66) + "</td><td>" + (resp ? esc(resp) : "Pendiente — sin responsable en tu respuesta") + "</td><td>" + (fecha ? esc(fecha) : "Sin fecha en tu respuesta") + "</td><td>" + (ind ? esc(ind) : "Sin indicador todavía") + "</td></tr>";
       return "<h3>Plan de acción — actividades, responsables, plazos e indicadores</h3>" +
         "<p>Esta tabla se arma con tus respuestas en texto libre de C13: una sola fila con tu respuesta completa de Q0, su responsable sale de tu Q1, su plazo de la primera fecha que escribiste en tu respuesta, y el indicador es tu brújula de Q2. Donde dice «Pendiente» o «Sin fecha», ese dato no estaba en tus respuestas: escríbelo en C13 y la tabla se completa.</p>" +
         '<table class="action-table"><thead><tr><th>Actividad</th><th>Responsable</th><th>Plazo</th><th>Indicador</th></tr></thead><tbody>' + rows + "</tbody></table>";
@@ -32800,34 +33006,49 @@
       if (sm58) docStyle58 = "<style>" + sm58[1] + "</style>";
       var docBody58 = doc.html.replace(/<!doctype html>[\s\S]*?<body>/i, "").replace(/<\/body><\/html>/i, "");
       var cover58 = /class="cover"/.test(docBody58) ? "" : cover;
-      pa.innerHTML = '<button type="button" class="btn small print-back" id="btnPrintBack">← Volver a Analía</button> <button type="button" class="btn small primary print-back" id="btnPrintNow">Imprimir / Guardar como PDF</button> <button type="button" class="btn small print-back" id="btnPrintDownload">Descargar HTML</button>' + cover58 + docStyle58 + docBody58;
-      document.body.classList.add("printing");
-      /* v17.61 · Lote 1b (D): el PDF del canvas es A4 apaisado: la
-         regla @page propia vive solo mientras dura la vista y se
-         retira en done(). */
+      /* v17.66 · Lote J (S7-57): la regla @page se FIJA en cada
+         llamada para el documento que se abre (apaisado para el
+         Canvas, vertical para el resto): nunca queda una regla
+         obsoleta de un documento anterior. */
       var landscape61 = !!(doc && doc.landscape);
-      if (landscape61) {
-        document.body.classList.add("printing-landscape");
-        var ls61 = document.createElement("style");
+      if (landscape61) document.body.classList.add("printing-landscape");
+      else document.body.classList.remove("printing-landscape");
+      var ls61 = document.getElementById("printPageStyle61");
+      if (!ls61) {
+        ls61 = document.createElement("style");
         ls61.id = "printPageStyle61";
-        ls61.textContent = "@page{size:A4 landscape;margin:14mm 16mm}";
         document.head.appendChild(ls61);
       }
+      ls61.textContent = landscape61 ? "@page{size:A4 landscape;margin:14mm 16mm}" : "@page{size:A4;margin:18mm 16mm}";
+      /* v17.66 · Lote J (2ª parte): el documento lleva su propia
+         @page en línea, con su tamaño: el tamaño viaja con el
+         documento, también cuando no trae <style> propio. */
+      var docPageStyle66 = "<style>@page{size:" + (landscape61 ? "A4 landscape" : "A4") + ";margin:" + (landscape61 ? "14mm 16mm" : "18mm 16mm") + "}</style>";
+      pa.innerHTML = '<button type="button" class="btn small print-back" id="btnPrintBack">← Volver a Analía</button> <button type="button" class="btn small primary print-back" id="btnPrintNow">Imprimir / Guardar como PDF</button> <button type="button" class="btn small print-back" id="btnPrintDownload">Descargar HTML</button>' + cover58 + docPageStyle66 + docStyle58 + docBody58;
+      document.body.classList.add("printing");
       /* El botón nunca se queda en silencio: se avisa de inmediato qué
          va a pasar, y el diálogo se abre con el gesto del usuario. */
       toast("Vista de impresión lista: pulsa «Imprimir / Guardar como PDF» cuando quieras, o «Volver a Analía» para salir sin imprimir.");
       var cleaned = false, printAttempted = false;
-      var done = function () {
+      var done = function (keepStyle66) {
         if (cleaned) return;
         cleaned = true;
         document.body.classList.remove("printing");
         document.body.classList.remove("printing-landscape");
-        var lsOut61 = document.getElementById("printPageStyle61");
-        if (lsOut61 && lsOut61.parentNode) lsOut61.parentNode.removeChild(lsOut61);
+        /* v17.66 · Lote J: la regla @page solo se retira en la salida
+           explícita («Volver», Escape, showView) o tras la impresión
+           (afterprint, que ya consumió el tamaño). Los disparadores
+           que pueden saltar durante una captura (visibilidad,
+           matchMedia, focus) cierran la vista pero CONSERVAN la
+           regla, para que una captura en curso no pierda el tamaño. */
+        if (!keepStyle66) {
+          var lsOut61 = document.getElementById("printPageStyle61");
+          if (lsOut61 && lsOut61.parentNode) lsOut61.parentNode.removeChild(lsOut61);
+        }
         var paOut61 = $("printArea");
         if (paOut61) paOut61.innerHTML = "";
         window.__exitPrintView61 = null;
-        window.removeEventListener("afterprint", done);
+        window.removeEventListener("afterprint", onAfterPrint66);
         window.removeEventListener("focus", onFocus);
         document.removeEventListener("visibilitychange", onVis);
         if (mq && mq.removeEventListener) { try { mq.removeEventListener("change", onMq); } catch (e) {} }
@@ -32837,17 +33058,19 @@
          UNA sola función, llamable desde showView, Escape y el botón:
          «Volver a Analía» funciona siempre. */
       window.__exitPrintView61 = done;
-      var onFocus = function () { if (printAttempted) done(); };
-      var onVis = function () { if (document.visibilityState === "visible") done(); };
-      var mq = null, onMq = function (e) { if (e && !e.matches) done(); };
+      var onFocus = function () { if (printAttempted) done(true); };
+      var onVis = function () { if (document.visibilityState === "visible") done(true); };
+      var mq = null, onMq = function (e) { if (e && !e.matches) done(true); };
       try { mq = (typeof window.matchMedia === "function") ? window.matchMedia("print") : null; } catch (e) { mq = null; }
       if (mq) {
         if (mq.addEventListener) { try { mq.addEventListener("change", onMq); } catch (e) {} }
         else if (mq.addListener) { try { mq.addListener(onMq); } catch (e) {} }
       }
+      var onAfterPrint66 = function () { done(); };
+      var onBack66 = function () { done(); };
       var bb = $("btnPrintBack");
-      if (bb) bb.addEventListener("click", done);
-      window.addEventListener("afterprint", done);
+      if (bb) bb.addEventListener("click", onBack66);
+      window.addEventListener("afterprint", onAfterPrint66);
       window.addEventListener("focus", onFocus);
       document.addEventListener("visibilitychange", onVis);
       /* v17.58 · F11: la vista de impresión es una pantalla propia de la app: window.print() solo se abre con el botón «Imprimir», nunca sola al entrar — el diálogo modal bloqueaba la página hasta recargar. Sin temporizador que cierre la vista mientras se lee: la salida («Volver») funciona siempre, sin depender del diálogo. */
