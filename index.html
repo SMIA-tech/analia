@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.69 -->
+    <!-- Analía v17.70 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -297,10 +297,9 @@
       /* ---------- Conversation ---------- */
       #view-chat { max-width: none; padding: 0; display: none; height: 100dvh; flex-direction: column; }
       #view-chat.active { display: flex; }
-      .chat-top { padding: 8px 30px 0; max-width: 1440px; width: 100%; margin: 0 auto; } /* v17.69 · Lote 3: fila fina, menos aire superior */
       .module-select-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; flex-wrap: wrap; }
       .module-select-row label { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-      .module-select { flex: 1; min-width: 0; max-width: 480px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; font-family: inherit; }
+      .module-select { flex: 1; min-width: 0; max-width: 480px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 6px 10px; font-size: 14px; font-weight: 700; font-family: inherit; }
       .chip:disabled { opacity: .45; cursor: not-allowed; }
       .msg .bubble.locked { border: 1.5px dashed var(--warn); background: var(--panel-2); }
       .lock-note { color: var(--warn); font-weight: 700; }
@@ -383,23 +382,28 @@
          13px: es el rótulo que presenta la pregunta, no el título. */
       .msg .bubble .qtext { font-size: 17px; }
       #view-chat .chat-col { position: relative; }
-      .chat-header68 { display: flex; align-items: center; gap: 10px; padding: 16px 30px 10px; max-width: 1440px; width: 100%; margin: 0 auto; }
-      .chat-header68 .hdr-btn { width: 42px; height: 42px; min-height: 42px; border-radius: 50%; flex: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); display: grid; place-items: center; padding: 0; font-size: 17px; }
+      .chat-header68 { display: flex; align-items: center; gap: 10px; padding: 8px 30px 8px; max-width: 1440px; width: 100%; margin: 0 auto; }
+      .chat-header68 .hdr-btn { width: 36px; height: 36px; min-height: 36px; border-radius: 50%; flex: none; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); display: grid; place-items: center; padding: 0; font-size: 17px; }
       .chat-header68 .hdr-btn:hover { border-color: var(--gold-bright); color: var(--gold); }
-      .chat-header68 .hdr-menu { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-weight: 800; font-size: 14px; letter-spacing: .06em; }
+      .chat-header68 .hdr-menu { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 14px; letter-spacing: .06em; }
       .chat-header68 .hdr-menu:hover { border-color: var(--gold-bright); }
       .chat-header68 .hdr-menu .hdr-title { font-family: "Lora", Georgia, serif; }
-      .chat-status-pill68 { margin-left: 2px; border: 1px solid var(--line); background: var(--panel-2); color: var(--ink-2); border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
-      .chat-status-pill68.st-busy { color: var(--gold); border-color: var(--gold); }
-      .chat-status-pill68.st-error { color: var(--danger); border-color: var(--danger); }
       .chat-header68 .hdr-spacer { flex: 1; }
+      /* v17.70 · Lote H: zona superior mínima. La barra adelgaza
+         (8px arriba/abajo, botones 36px) y los dos interruptores de la
+         fila #chatTop (Objetivos/Lienzo) viven ahora en la barra: la
+         fila desaparece y el hilo gana 46,4 px. Sin flotantes: la barra
+         sigue siendo hijo flex normal de #view-chat. */
+      .chat-header68 .btn.small { min-height: 34px; padding: 5px 11px; }
+      .chat-header68 .obj-toggle { margin-left: 0; }
+      .chat-header68 .chat-search input { padding: 6px 10px; }
       .scroll-pill68 { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 5; border: 0; background: var(--green); color: #f3edda; border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 700; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
       .composer .c68-btn { flex: none; width: 48px; height: 48px; min-height: 48px; border-radius: 50%; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-size: 20px; }
       .composer .c68-btn:hover { border-color: var(--muted); color: var(--ink); }
       .composer .c68-btn.solid { background: var(--green); border-color: var(--green); color: #f3edda; }
+      .composer .c68-btn.listening { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
       @media (max-width: 900px) {
-        .chat-header68 { padding: 14px 16px 10px; }
-        .chat-status-pill68 { max-width: 40vw; }
+        .chat-header68 { padding: 8px 16px 8px; }
       }
       .nudge { display: none; background: var(--panel); border: 1px solid var(--warn); color: var(--ink-2); border-radius: 12px; padding: 11px 14px; font-size: 13.5px; margin-bottom: 10px; }
       .nudge.show { display: block; }
@@ -1064,7 +1068,6 @@
            (ver el script de la barra lateral, WS7 móvil). */
         .view { padding: 22px 16px 50px; }
         #view-chat { height: auto; min-height: 100dvh; }
-        .chat-top { padding: 8px 16px 0; } /* v17.69 · Lote 3: fila fina, menos aire superior */
         .chat-grid { grid-template-columns: 1fr; grid-template-rows: none; padding: 0 16px; }
         .chat-col { padding-right: 0; min-height: 52dvh; }
         .progress-panel { border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 26px; }
@@ -1217,6 +1220,14 @@
           </div>
           <button class="btn primary block" type="submit" id="btnRegister">Crear mi cuenta y entrar</button>
           <p class="auth-note"><a href="#" id="linkBackLogin">Ya tengo cuenta: entrar</a></p>
+        </form>
+        <form id="formReset" hidden novalidate>
+          <div class="field">
+            <label for="resetEmail">Correo electrónico</label>
+            <input id="resetEmail" type="email" autocomplete="username" placeholder="tucorreo@ejemplo.com" required />
+          </div>
+          <button class="btn primary block" type="submit" id="btnReset">Enviar correo para crear una clave nueva</button>
+          <p class="auth-note"><a href="#" id="linkBackReset">Volver a entrar</a></p>
         </form>
         <p class="auth-note" id="forgotMsg" role="status"></p>
         <div class="privacy-accept">
@@ -1434,9 +1445,10 @@
           <div class="chat-header68" id="chatHeader68">
             <button class="hdr-btn" id="btnChatBack68" type="button" aria-label="Volver al inicio" title="Volver al inicio">&larr;</button>
             <button class="hdr-menu" id="btnChatMenu68" type="button" aria-label="Menú" title="Menú"><span aria-hidden="true">&#9776;</span><span class="hdr-title">ANAL&Iacute;A</span></button>
-            <span class="chat-status-pill68" id="chatStatusPill68" role="status">En espera</span>
             <div class="module-select-row"><label for="moduleTabs">Componente</label><select class="module-select" id="moduleTabs" aria-label="Elegir componente"></select><div class="chat-search"><input id="chatSearch" type="search" placeholder="Buscar en esta conversación…" aria-label="Buscar en la conversación" /><button class="btn small" id="chatSearchClear" type="button">Limpiar</button></div></div>
             <span class="hdr-spacer"></span>
+            <button class="btn small obj-toggle" id="btnObjectives" type="button" aria-expanded="false" title="Mostrar u ocultar los objetivos del componente">Objetivos <span class="chev">▾</span></button>
+            <button class="btn small" id="btnCanvasSide" type="button" aria-expanded="false" title="Mostrar u ocultar el bloque del lienzo junto al chat">Lienzo <span class="chev">▾</span></button>
             <button class="hdr-btn" id="btnChatCall68" type="button" aria-label="Llamada" title="Llamada">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
             </button>
@@ -1455,21 +1467,13 @@
               <p class="empty-hint">Son seis datos breves — el negocio, tu nombre, el sector, la etapa, el tamaño y cuánto lleva operando — y arrancas en el componente Brief.</p>
             </div>
           </div>
-          <!-- v17.69 · Lote 3: el bloque superior de la conversación ya no
-               lleva la cabecera del componente (avatar, título, subtítulo)
-               ni el aviso de guardado (#saveStatusChat): el hilo gana ese
-               alto. Queda solo la fila fina con los dos interruptores
-               funcionales (Objetivos/Ficha de contexto y Lienzo), que no
-               son cabecera. El aviso de almacén lleno sigue vivo en la
-               barra lateral (#saveStatus), en Resumen/Modelo/Informes/Plan
-               ([data-save-status]), en la bienvenida (#welcomeSaveCopy) y
-               en la píldora de la cabecera (#chatStatusPill68). -->
-          <div class="chat-top" id="chatTop">
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <button class="btn small obj-toggle" id="btnObjectives" type="button" aria-expanded="false" title="Mostrar u ocultar los objetivos del componente">Objetivos <span class="chev">▾</span></button>
-              <button class="btn small" id="btnCanvasSide" type="button" aria-expanded="false" title="Mostrar u ocultar el bloque del lienzo junto al chat">Lienzo <span class="chev">▾</span></button>
-            </div>
-          </div>
+          <!-- v17.70 · Lote H: la fila #chatTop desaparece; sus dos
+               interruptores (Objetivos/Ficha de contexto y Lienzo) viven
+               ahora en la cabecera (#chatHeader68), a un clic. La barra
+               sigue siendo hijo flex normal: nada flota sobre el hilo.
+               El aviso de almacén lleno sigue en la barra lateral
+               (#saveStatus), en Resumen/Modelo/Informes/Plan
+               ([data-save-status]) y en la bienvenida (#welcomeSaveCopy). -->
           <div class="chat-grid" id="chatGrid">
             <div class="chat-col">
               <div class="thread" id="thread"></div>
@@ -6355,7 +6359,7 @@
                 {
                     "c11": 7,
                     "block": "Propuesta en formato exacto",
-                    "q": "Cierra con tu propuesta en el formato exacto, con estos rótulos, uno por línea y solo con palabras que ya aprobamos en las respuestas anteriores: Para: tu cliente específico. Quiere: el resultado social o emocional que busca, sin el «que» inicial. Ofrecemos: tu solución. Permite: el resultado visible superior. A diferencia de: las alternativas que usa hoy. Aquí: solo si retomas la oferta una vez en este párrafo. Porque: tu ventaja única, sin el «porque» inicial. Nada inventado: cada hueco viene de una pieza aprobada. Si un hueco no viene de ahí, te lo señalo y lo completamos.",
+                    "q": "Cierra con tu propuesta en el formato exacto, con estos rótulos, uno por línea y solo con palabras que ya aprobamos en las respuestas anteriores: Para: tu cliente específico. Quiere: el resultado social o emocional que busca, como frase completa que empieza por «que quieren» — o «que quiere» si tu cliente es uno solo —, por ejemplo «que quieren que los demás noten el cambio». Ofrecemos: tu solución. Permite: el resultado visible superior. A diferencia de: las alternativas que usa hoy. Aquí: solo si retomas la oferta una vez en este párrafo. Porque: tu ventaja única, sin el «porque» inicial. Nada inventado: cada hueco viene de una pieza aprobada. Si un hueco no viene de ahí, te lo señalo y lo completamos. Son los seis elementos de tu presentación, en este orden: Segmento, Necesidad, Solución, Beneficio, Diferenciación y Conexión emocional.",
                     "why": "El formato exacto es lo que hace que la presentación venda: cliente concreto, resultado social, solución, resultado visible, diferencia y ventaja única, cada idea una sola vez.",
                     "obj": 3,
                     "entrega": "Presentación · Propuesta en formato exacto",
@@ -7138,7 +7142,7 @@
       modalDoc: null,          // {title, filename, html}
       payPlan: "fundador",     // v17.1: plan elegido en la pantalla de pago
       payLinkOpened: null,   // v17.58 · Lote B (punto 47): plan del link que el usuario abrió de verdad para pagar
-      answerTarget: null   // v17.68 · FUS-68 (ítem 4): destino explícito de un solo uso para responder un paso debido ({module, qi, idx})
+      answerTarget: null   // v17.68 · FUS-68 (ítem 4): destino explícito de un solo uso para responder un paso debido ({module, qi, idx}); v17.70 · Lote FUS (FUS-68d): idx null = destino de MARCA (la pregunta misma, sin paso pendiente)
     };
 
     function $(id) { return document.getElementById(id); }
@@ -7541,6 +7545,30 @@
       var b = e.target && e.target.closest ? e.target.closest("[data-answer-contra]") : null;
       if (!b) return;
       var mid = b.getAttribute("data-answer-contra");
+      /* v17.70 · Lote FUS (FUS-68d): destino de MARCA («Para subirla»):
+         data-answer-contra="M0:4" lleva módulo + pregunta. No es una
+         aclaración: no hay data-contra-key ni nota que resolver. El
+         destino es esa pregunta: si tiene un paso pendiente sin
+         contestar, el texto aterriza en ese paso; si no, el texto
+         re-responde la principal (ui.answerTarget con idx null, ver
+         pendingStep / turnoVisible / commitAnswer). */
+      if (!b.getAttribute("data-contra-key") && mid && mid.indexOf(":") >= 0) {
+        var mp68 = mid.split(":");
+        var mMid68 = mp68[0], mQi68 = parseInt(mp68[1], 10);
+        if (!mod(mMid68) || isNaN(mQi68) || mQi68 < 0 || mQi68 >= mod(mMid68).questions.length) return;
+        if (tabStale) return;
+        try { if (executionBlocker(mMid68)) { toast("Este componente todavía no se puede responder: completa primero " + executionBlocker(mMid68).name + " en su totalidad para poder responder aquí."); return; } } catch (e68b) {}
+        var mIdx68 = null;
+        try {
+          var mSteps68 = fuSteps(mMid68, mQi68) || [];
+          for (var mi68 = 0; mi68 < mSteps68.length; mi68++) { if (mSteps68[mi68] && !mSteps68[mi68].answer && !mSteps68[mi68].skipped) { mIdx68 = mi68; break; } }
+        } catch (e68s) { mIdx68 = null; }
+        ui.answerTarget = { module: mMid68, qi: mQi68, idx: mIdx68 };
+        try { ui.module = mMid68; ui.awaitingProbe = null; hideNudge(); showView("chat"); } catch (e68c) {}
+        renderChat();
+        setTimeout(function () { var ab = document.getElementById("answerBox"); if (ab) ab.focus(); }, 60);
+        return;
+      }
       /* v17.41 · F8(b): el botón lleva a un componente donde la casilla
          esté habilitada. Antes iba al ancla o al primer módulo de la
          clave (C0 para la brecha), donde el compositor está
@@ -7624,6 +7652,73 @@
       try { ui.module = mid68; ui.awaitingProbe = null; hideNudge(); showView("chat"); } catch (err68b) {}
       renderChat();
       setTimeout(function () { var ab = document.getElementById("answerBox"); if (ab) ab.focus(); }, 60);
+    });
+    /* v17.70 · Lote C11M: aprobación palabra por palabra de la
+       propuesta de redacción (mismo patrón delegado que
+       data-answer-step). Una palabra no válida no se puede aprobar;
+       aplicar compone la pieza solo con las palabras aprobadas y
+       versiona el lienzo si la presentación cambió; descartar o
+       revertir deja la pieza con las palabras originales. */
+    document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-c11m]") : null;
+      if (!b) return;
+      var accion = b.getAttribute("data-c11m") || "";
+      var key = b.getAttribute("data-c11m-key") || "";
+      var pp = key.split(":");
+      if (pp.length < 2 || pp[0] !== "M11") return;
+      var qi = parseInt(pp[1], 10);
+      if (isNaN(qi)) return;
+      if (tabStale) return;
+      try {
+        if (accion === "palabra") {
+          if (pp.length !== 4) return;
+          var si = parseInt(pp[2], 10), wi = parseInt(pp[3], 10);
+          var rec = c11Propuesta68(qi);
+          if (!rec || rec.estado !== "pendiente") return;
+          var seg = rec.segmentos && rec.segmentos[si];
+          if (!seg || seg.tipo !== "texto" || !seg.palabras || !seg.palabras[wi]) return;
+          var pal = seg.palabras[wi];
+          if (!pal.valida) return;
+          pal.aprobada = !pal.aprobada;
+          persist();
+          renderChat();
+        } else if (accion === "todas") {
+          var rec2 = c11Propuesta68(qi);
+          if (!rec2 || rec2.estado !== "pendiente") return;
+          rec2.segmentos.forEach(function (seg) { if (seg.tipo === "texto") seg.palabras.forEach(function (p) { if (p.valida) p.aprobada = true; }); });
+          persist();
+          renderChat();
+        } else if (accion === "aplicar") {
+          var rec3 = c11Propuesta68(qi);
+          if (!rec3 || rec3.estado !== "pendiente") return;
+          rec3.estado = "aplicada";
+          persist();
+          try { canvasAfterAnswer(["M11:" + qi]); } catch (e68c) {}
+          renderChat();
+          toast("Listo: tu pieza quedó con las palabras que aprobaste.");
+        } else if (accion === "descartar") {
+          var rec4 = c11Propuesta68(qi);
+          if (!rec4 || rec4.estado !== "pendiente") return;
+          rec4.estado = "descartada";
+          persist();
+          renderChat();
+        } else if (accion === "reabrir") {
+          var rec5 = c11Propuesta68(qi);
+          if (!rec5 || rec5.estado !== "aplicada") return;
+          rec5.estado = "pendiente";
+          persist();
+          renderChat();
+        } else if (accion === "revertir") {
+          var rec6 = c11Propuesta68(qi);
+          if (!rec6 || rec6.estado !== "aplicada") return;
+          rec6.estado = "descartada";
+          persist();
+          try { canvasAfterAnswer(["M11:" + qi]); } catch (e68c2) {}
+          renderChat();
+        } else if (accion === "pedir") {
+          pedirPropuestaC11M("M11", qi);
+        }
+      } catch (err) {}
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
@@ -9818,6 +9913,8 @@
         for (var t58 = 0; t58 < sFigs58.length; t58++) {
           var cand58 = sFigs58[t58];
           if (cand58.label === "propio" || cand58.label === "alternativa") continue;
+          /* v17.70 · Lote F6: el precio propio nunca es el costo total. En «El margen es $17.000 por canasta: $45.000 menos $28.000 de costo», el precio ($45.000) es la suma del margen y del costo, y la regla de suma lo devolvía como costo total: el Retar quedaba con costo = precio, margen 0 y sin resta explícita. */
+          try { var ownP71 = ownPrice(); if (ownP71 != null && cand58.v === ownP71) continue; } catch (e71o) {}
           var others58 = sFigs58.filter(function (ff) { return ff !== cand58; });
           if (others58.length < 2) continue;
           if (others58.some(function (ff) { return ff.label === "propio" || ff.label === "alternativa"; })) continue;
@@ -10042,20 +10139,34 @@
            (respaldo del ítem 9). Una corrección explícita nunca se
            veta por un origen «role»: la corrección es la evidencia
            más fuerte y manda sobre el respaldo. */
-        function put58(v, role, unit, src) {
+        /* v17.70 · Lote F4 (fallo 4): cada entrada guarda ADEMÁS su
+           CONTEXTO (ctx, «Módulo:pregunta» de la respuesta de donde
+           sale el rol). El primer-gana sigue mandando sobre el rol
+           canónico, pero el veto por valor de cacGatePass64 puede
+           distinguir si el otro rol viene de la MISMA pregunta que
+           la declaración de CAC o de otra: un mismo importe puede
+           ser el neto de una pregunta y el CAC por canal de otra
+           (B46: $17.000 neto en M0:7 y CAC de Instagram en M6:5).
+           Sin procedencia conocida (cifras derivadas, correcciones)
+           ctx es null y el veto se mantiene. */
+        function put58(v, role, unit, src, ctx) {
           if (v == null || isNaN(v)) return;
-          if (!reg[v]) reg[v] = { role: role, unit: unit || null, src: src || "label" };
+          if (!reg[v]) reg[v] = { role: role, unit: unit || null, src: src || "label", ctx: ctx || null };
         }
         var m61t58 = "", m05t58 = "";
         try { m61t58 = combinedAnswer("M6", 1) || ""; } catch (e) {}
         try { m05t58 = combinedAnswer("M0", 5) || ""; } catch (e2) {}
         try {
-          var own58 = pickFigure(moneyFigures(m61t58), "propio", "por venta", m61t58) || pickFigure(moneyFigures(m05t58), "propio", "por venta", m05t58);
-          if (own58) put58(own58.v, "cobrado", own58.unit);
+          var own58 = pickFigure(moneyFigures(m61t58), "propio", "por venta", m61t58), ownCtx58 = null;
+          if (own58) ownCtx58 = "M6:1";
+          else { own58 = pickFigure(moneyFigures(m05t58), "propio", "por venta", m05t58); if (own58) ownCtx58 = "M0:5"; }
+          if (own58) put58(own58.v, "cobrado", own58.unit, "label", ownCtx58);
         } catch (e3) {}
         try {
-          var alt58 = pickAlternativeFigure(m05t58) || pickAlternativeFigure(combinedAnswer("M0", 4));
-          if (alt58) put58(alt58.v, "alternativa", alt58.unit, "label");
+          var alt58 = pickAlternativeFigure(m05t58), altCtx58 = null;
+          if (alt58) altCtx58 = "M0:5";
+          else { alt58 = pickAlternativeFigure(combinedAnswer("M0", 4)); if (alt58) altCtx58 = "M0:4"; }
+          if (alt58) put58(alt58.v, "alternativa", alt58.unit, "label", altCtx58);
           else {
             /* v17.61 · Lote 1a (ítem 9): sin alternativa etiquetada,
                el respaldo por rol de pregunta la registra (origen
@@ -10063,12 +10174,20 @@
                precio de la alternativa. */
             var altRole58 = null;
             try { altRole58 = alternativeFigureByQuestionRole58(); } catch (e) { altRole58 = null; }
-            if (altRole58) put58(altRole58.v, "alternativa", altRole58.unit, "role");
+            if (altRole58) {
+              /* v17.70 · Lote F4: el respaldo lee M0:4 y M0:5; el
+                 contexto es la pregunta donde vive la cifra. */
+              var altRoleCtx58 = "M0:5";
+              try { if (moneyFigures(mainAnswerText("M0", 4) || "").some(function (f58a) { return f58a.v === altRole58.v; })) altRoleCtx58 = "M0:4"; } catch (eAltCtx58) {}
+              put58(altRole58.v, "alternativa", altRole58.unit, "role", altRoleCtx58);
+            }
           }
         } catch (e4) {}
         try {
-          var cost58 = totalUnitCostFromText(combinedAnswer("M10", 0)) || totalUnitCostFromText(combinedAnswer("M6", 2));
-          if (cost58) put58(cost58.v, "costo", cost58.unit);
+          var cost58 = totalUnitCostFromText(combinedAnswer("M10", 0)), costCtx58 = null;
+          if (cost58) costCtx58 = "M10:0";
+          else { cost58 = totalUnitCostFromText(combinedAnswer("M6", 2)); if (cost58) costCtx58 = "M6:2"; }
+          if (cost58) put58(cost58.v, "costo", cost58.unit, "label", costCtx58);
         } catch (e5) {}
         /* v17.63 · Lote D (ítem 4): el costo fijo mensual es canon:
            primer-gana como los demás roles (el precio propio y el
@@ -10081,7 +10200,7 @@
         try {
           var m07t58 = combinedAnswer("M0", 7) || "";
           var neto58 = pickNetFigure(moneyFigures(m07t58), "por venta", m07t58);
-          if (neto58) put58(neto58.v, "neto", neto58.unit);
+          if (neto58) put58(neto58.v, "neto", neto58.unit, "label", "M0:7");
         } catch (e6) {}
         try {
           var mm58 = canonicalVolumeMarginMonthly();
@@ -10101,7 +10220,7 @@
         } catch (e11) {}
         [["M6", 0], ["M1", 6], ["M0", 7], ["M6", 3]].forEach(function (mq58) {
           try {
-            scanMonthlyMarginFigures58(combinedAnswer(mq58[0], mq58[1])).forEach(function (v58) { put58(v58, "margenMensual", "mensual"); });
+            scanMonthlyMarginFigures58(combinedAnswer(mq58[0], mq58[1])).forEach(function (v58) { put58(v58, "margenMensual", "mensual", "label", mq58[0] + ":" + mq58[1]); });
           } catch (e8) {}
         });
         try {
@@ -10110,7 +10229,7 @@
           });
         } catch (e9) {}
         try {
-          (extractCacFigures() || []).forEach(function (c58) { put58(c58.v, "cac", c58.unit); });
+          (extractCacFigures() || []).forEach(function (c58) { put58(c58.v, "cac", c58.unit, "label", c58.src || null); });
         } catch (e10) {}
         try {
           var tot58 = extractDeclaredMonthlyTotal();
@@ -10118,7 +10237,7 @@
         } catch (e12) {}
         try {
           var li58 = extractLtvInfo();
-          if (li58 && li58.v != null) put58(li58.v, "ltv", "total");
+          if (li58 && li58.v != null) put58(li58.v, "ltv", "total", "label", li58.corrected ? null : "M6:5");
         } catch (e13) {}
       } catch (eAll) {}
       /* v17.62 · Lote B (P11/P15): una corrección resuelta es canon y
@@ -10495,6 +10614,26 @@
     /* La puerta: true cuando la entrada puede emitirse como línea por
        canal. (a) declaración, (b) rol canónico, (c) corrección vigente,
        (d) canal propio — en ese orden. */
+    /* v17.70 · Lote F4 (fallo 4): ¿el canon veta esta cifra como CAC?
+       El registro es primer-gana: un valor registrado con otro rol
+       (neto, precio propio, costo…) antes que como «cac» no deja de
+       ser un CAC por canal cuando la declaración vive en otra
+       pregunta. Devuelve true (vetar) solo si el canon registra el
+       valor con otro rol Y ese rol viene del mismo contexto (misma
+       «Módulo:pregunta») que la declaración, o si no hay procedencia
+       conocida (cifra derivada, corrección): en esos casos se
+       mantiene el veto. Vale para cualquier negocio y cualquier cifra. */
+    function cacRoleVetoByContext64(v, reg, src) {
+      var r64 = reg;
+      if (!r64) { try { r64 = figureRoleRegistry58(); } catch (e64r) { r64 = null; } }
+      var role64 = null;
+      try { role64 = canonRoleOfValue58(v, r64); } catch (e64c) { role64 = null; }
+      if (!role64 || role64 === "cac") return false;
+      var ctx64 = (r64 && r64[v] && r64[v].ctx) || null;
+      if (!ctx64) return true;
+      if (src && ctx64 === String(src)) return true;
+      return false;
+    }
     function cacGatePass64(c, reg, corr) {
       if (!c || c.v == null) return false;
       var vetoed = (corr && corr.vetoed) || {};
@@ -10506,9 +10645,11 @@
          declaración; solo se comprueban el canon y las correcciones. */
       if (c.computed) {
         if (vetoed[c.v]) return false;
-        var roleC = null;
-        try { roleC = canonRoleOfValue58(c.v, reg); } catch (e) { roleC = null; }
-        if (roleC && roleC !== "cac") return false;
+        /* v17.70 · Lote F4: la misma colisión del primer-gana vale
+           para el CAC calculado: solo veta si el otro rol viene del
+           mismo contexto que la derivación (M4:7) o no tiene
+           procedencia conocida. */
+        if (cacRoleVetoByContext64(c.v, reg, c.src)) return false;
         return true;
       }
       var m = /^M(\d+):(\d+)$/.exec(String(c.src || ""));
@@ -10575,9 +10716,15 @@
          canon no puede distinguir esta cifra de la otra con el mismo
          número, y la frase que gobierna ESTA cifra ya se comprueba
          abajo (cacFigureIsPriceOrNet61, total de periodo, resta). */
-      var roleB = null;
-      try { roleB = canonRoleOfValue58(c.v, reg); } catch (e2) { roleB = null; }
-      if (roleB && roleB !== "cac" && (declKind === "a2" || declKind === "a3")) return false;
+      /* v17.70 · Lote F4 (fallo 4): el veto por valor del canon solo
+         vale cuando el otro rol viene del MISMO contexto (misma
+         pregunta) que esta declaración de CAC. Si el canon registró
+         el valor con otro rol en OTRA pregunta, el canal declarado
+         en esta frase manda y la línea se emite: un mismo importe
+         puede ser el neto de una pregunta y el CAC por canal de
+         otra (B46: $17.000 neto en M0:7 y CAC de Instagram en M6:5).
+         Sin procedencia conocida se mantiene el veto. */
+      if ((declKind === "a2" || declKind === "a3") && cacRoleVetoByContext64(c.v, reg, c.src)) return false;
       try {
         var beforePartB = step.text.slice(0, li);
         var afterPartB = step.text.slice(li + (c.len || 0)).split(/[.!?;]/)[0];
@@ -10766,6 +10913,8 @@
       /* v17.52 · F3: el costo por venta también vive en C6 Q3 (el desglose
          «en total $16.000 por pizza»): en C10 Q1 vive la meta, no el costo. */
       if (!figs.costo) figs.costo = totalUnitCostFromText(combinedAnswer("M6", 2));
+      /* v17.70 · Lote F6 (fallo 6): el costo por venta también vive en C0 Q8 («$20.000 menos $9.000 de costo»): con solo C0 contestado, sin C10 Q1 ni C6 Q3, el Retar no tenía costo y la resta explícita ($P − $C = $M) no podía imprimirse. Solo vale si C10 Q1 y C6 Q3 no lo dieron. */
+      if (!figs.costo) figs.costo = totalUnitCostFromText(combinedAnswer("M0", 7));
       /* v17.63 · Lote D (ítem 4): el costo fijo mensual es canon aquí
          también (misma fuente única que el registro): sin él, una
          burbuja que dice «Yo cobro $X» etiqueta los fijos como precio
@@ -11229,6 +11378,31 @@
         var n = contradictionNote(skip);
         if (!n) return null;
         var suppressed = false;
+        /* v17.70 · Lote F3 (prueba 46, punto 17, falla 2 — C0-68 Q6):
+           la nota «oferta-corregida-distinta» NO se suprime por
+           registro resuelto. Su condición de disparo
+           (contradictionNote: liveOfferFigureAfter68 contra
+           correctedOfferMemory68) YA ES la comparación que la
+           supresión debería hacer: la cifra RE-CONTESTADA en
+           bruto contra la corrección registrada en memoria. La
+           supresión por figuras comparaba en cambio la cifra
+           canonizada (contradictionFigures sobrescribe con la
+           corrección resuelta, v17.61 Lote 1a) contra la foto —
+           corregida contra corregida — así que «nada cambió»
+           era verdad por construcción y la nota no podía aflorar
+           nunca, aunque el dueño volviera a contestar con la
+           cifra vieja tras un rehacer. El hash tampoco vale
+           aquí: una re-respuesta con el mismo texto que la
+           original reproduce el hash aunque su fecha sea
+           posterior a la corrección. Si la nota dispara, es
+           porque una respuesta posterior a la corrección repite
+           la cifra vieja, y eso es exactamente lo que hay que
+           preguntar. Si re-contesta con la cifra CORRECTA, la
+           nota ni dispara (el detector no la genera): la
+           supresión WS4 no pierde nada. El canon v17.61 no se
+           toca y la supresión WS4 sigue intacta para todas las
+           demás claves. */
+        var skipSuppressionF3 = (n.key === "oferta-corregida-distinta");
         for (var i = 0; i < list.length; i++) {
           var rec = list[i];
           if (rec.status !== "resolved") continue;
@@ -11236,11 +11410,11 @@
           /* v17.55 · F6b: un registro con needsRole NO suprime la nota:
              la nota sigue abierta hasta que el rol llegue. */
           if (rec.needsRole === true) continue;
-          if (rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
+          if (!skipSuppressionF3 && rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
           /* v17.29 (WS4) · La supresión sobrevive a respuestas posteriores
              en las preguntas de origen: solo se levanta si una cifra
              cambió de valor. */
-          if (rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
+          if (!skipSuppressionF3 && rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
         }
         if (!suppressed) {
           /* v17.54 · A3: la nota lleva el ancla del registro congelado: el
@@ -11272,6 +11446,11 @@
         var n = contradictionNote(skip);
         if (!n) break;
         var suppressed = false;
+        /* v17.70 · Lote F3: ver el comentario en openContradiction —
+           la clave «oferta-corregida-distinta» no se suprime por
+           registro resuelto (la comparación cruda contra memoria
+           ya la hace contradictionNote al disparar). */
+        var skipSuppressionF3 = (n.key === "oferta-corregida-distinta");
         for (var i = 0; i < list.length; i++) {
           var rec = list[i];
           if (rec.status !== "resolved") continue;
@@ -11279,8 +11458,8 @@
           /* v17.55 · F6b: un registro con needsRole NO suprime la nota:
              la nota sigue abierta hasta que el rol llegue. */
           if (rec.needsRole === true) continue;
-          if (rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
-          if (rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
+          if (!skipSuppressionF3 && rec.sourceHash === contradictionSourceHash()) { suppressed = true; break; }
+          if (!skipSuppressionF3 && rec.figures && figuresMatchSnapshot(rec.figures, n.key)) { suppressed = true; break; }
         }
         if (!suppressed) {
           /* v17.53 · F8-scope: la brecha de ingresos («ingresos-fuentes-vs-total») NO se congela en registro: es una nota calculada de las respuestas de ingresos y, si nunca se aclara, no deja registro (phase3 S2a/S2b) — su aclaración, cuando se da, crea el registro resuelto por la vía normal. Las demás notas (CAC…) sí se congelan al detectarse. */
@@ -14376,6 +14555,12 @@
          al día y en espera ...... «En espera»
        Se llama al final de renderSaveStatus() (cada guardado) y en
        renderChat() (cada repintado del hilo). */
+    /* v17.70 · Lote H: la píldora ya no vive en la cabecera
+       (elemento retirado); esta función queda como guarda —si no hay
+       píldora, retorna— y el aviso de almacén lleno sigue en los 6
+       espejos con el texto completo (#saveStatus, [data-save-status]
+       ×4 y #welcomeSaveCopy); #saveNote se oculta con el almacén
+       lleno, como antes. */
     function renderChatStatusPill68() {
       var pill = $("chatStatusPill68");
       if (!pill) return;
@@ -15348,7 +15533,6 @@
     function renderPaywall(m) {
       ensureAnswers();
       $("chatEmpty").hidden = true;
-      $("chatTop").style.display = "";
       $("chatGrid").style.display = "";
       /* v17.69 · Lote 3: la cabecera del componente ya no vive en la
          conversación: estos dos escritos van guardados. */
@@ -18191,22 +18375,36 @@
            listas (rangeList66). */
         var groups66 = [], byKey66 = {};
         allMarks61.forEach(function (mk) {
-          var txt66 = cleanMissJoin(mk.miss);
+          /* v17.70 · Lote FUS (FUS-68a): la línea «Para subirla» cita
+             SOLO los elementos de partes exigidas del miss (los que
+             empiezan por BRAIN_PARTS_MISS_PREFIX61): los diagnósticos
+             («desarrollo:…», «es un supuesto sin probar…», la fecha…)
+             siguen vivos en el veredicto y en la auditoría de cierre,
+             pero no pertenecen a esta línea. Sin partes, la marca no
+             produce línea aquí. */
+          var partsMiss68 = (mk.miss || []).filter(function (mm) { return String(mm || "").indexOf(BRAIN_PARTS_MISS_PREFIX61) === 0; });
+          if (!partsMiss68.length) return;
+          var txt66 = cleanMissJoin(partsMiss68);
           var key66 = mk.mi + "\u0001" + txt66;
           var g66 = byKey66[key66];
           if (!g66) {
-            g66 = { m: mk.m, txt: txt66, qis: [] };
+            /* v17.70 · Lote FUS (FUS-68d): el grupo guarda su destino
+               (módulo + primera pregunta) para el botón «Responder». */
+            g66 = { m: mk.m, txt: txt66, qis: [], dest68: mk.m.id + ":" + mk.qi };
             byKey66[key66] = g66;
             groups66.push(g66);
           }
           g66.qis.push(mk.qi + 1);
         });
         groups66.forEach(function (g) {
-          if (g.qis.length === 1) acts.push("En " + codeOf(g.m.id) + " · " + g.m.name + ", pregunta " + g.qis[0] + ": todavía falta " + g.txt);
-          else acts.push("En " + codeOf(g.m.id) + " · " + g.m.name + ", preguntas " + rangeList66(g.qis) + ": todavía falta " + g.txt);
+          if (g.qis.length === 1) acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", pregunta " + g.qis[0] + ": todavía falta " + g.txt, dest: g.dest68 });
+          else acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", preguntas " + rangeList66(g.qis) + ": todavía falta " + g.txt, dest: g.dest68 });
         });
       } catch (e) {}
-      var actsHtml = acts.length ? "<br><strong>Para subirla:</strong><br>· " + acts.map(function (a) { return esc(a); }).join("<br>· ") : "";
+      /* v17.70 · Lote FUS (FUS-68d): cada línea de marca lleva su botón
+         «Responder» con destino explícito (módulo:pregunta) en
+         data-answer-contra; el texto sigue escapado como antes. */
+      var actsHtml = acts.length ? "<br><strong>Para subirla:</strong><br>· " + acts.map(function (a) { return esc(a.text) + ' <button class="btn small" type="button" data-answer-contra="' + esc(a.dest) + '">Responder</button>'; }).join("<br>· ") : "";
       return '<div class="na-note"><strong>Qué significa tu solidez (' + (num == null ? "—" : num + " / 100") + " — " + esc(band) + '):</strong> ' + esc(meaning) + actsHtml + "</div>";
     }
     /* Auditoría de cierre en tres apartados (punto 18): integridad
@@ -20235,10 +20433,25 @@
     var cerebroEnVuelo61 = {};
     var cerebroVueloN61 = 0;
     var cerebroLlamadas61 = 0;
+    /* v17.70 · Lote F1 (punto 16, B8/IA): reintento acotado y cola de
+       re-juicio. El cerebro fallaba en silencio y sin reintento (sin
+       token, fetch no-ok, juicio inválido o «no cubierto» no dejan
+       rastro), y una repetición idéntica mientras el vuelo seguía vivo
+       se tragaba el segundo disparo (dedup en pedirJuicioCerebro61).
+       BRAIN_RETRY_MAX61 acota los re-disparos por cadena (2 reintentos,
+       3 vuelos como mucho); BRAIN_RETRY_DELAYS_MS61 es la espera antes
+       de cada re-disparo. cerebroRejuicio61 guarda la repetición
+       idéntica que llegó durante un vuelo vivo (clave -> texto): al
+       resolver el vuelo se re-juzga. Nunca se escribe `.ai` aquí: solo
+       el juicio lo hace (aplicarJuicioCerebro61). */
+    var BRAIN_RETRY_MAX61 = 2;
+    var BRAIN_RETRY_DELAYS_MS61 = [1000, 2000];
+    var cerebroRejuicio61 = {};
     /* Superficie de pruebas: cuántas consultas se dispararon y
        cuántas siguen en vuelo. Solo la leen los repros. */
     window.__cerebroLlamadas61 = function () { return cerebroLlamadas61; };
     window.__cerebroPendiente61 = function () { return cerebroVueloN61; };
+    window.__cerebroEncolados61 = function () { return Object.keys(cerebroRejuicio61).length; };
     function normCita61(s) {
       return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zñ0-9\s]/g, " ").replace(/\s+/g, " ").trim();
     }
@@ -20554,7 +20767,9 @@
          tiempo límite de 30 s. Sin sesión (demo, o sin token),
          sin fetch o con cualquier fallo, devuelve null: las reglas
          mandan en silencio. El Worker ya reintenta una vez ante
-         503/429; la página no reintenta. */
+         503/429; la página reintenta de forma acotada (v17.70 · Lote F1:
+         pedirJuicioCerebro61 re-dispara como mucho 2 veces, con espera,
+         solo mientras la marca siga puesta). */
       var tokenP = null;
       try {
         tokenP = (typeof window.__analiaIdToken61 === "function") ? window.__analiaIdToken61() : Promise.resolve(null);
@@ -20584,14 +20799,76 @@
         }).catch(function () { return null; });
       }).catch(function () { return null; });
     }
-    function pedirJuicioCerebro61(mid, qi) {
+    /* v17.70 · Lote F1 (punto 16, B8/IA): cierre de un vuelo del
+       cerebro. Antes, cualquier fallo silencioso (sin token, fetch
+       no-ok, juicio inválido o «no cubierto») moría sin rastro y sin
+       reintento, y una repetición idéntica durante el vuelo se tragaba
+       el segundo disparo (dedup en pedirJuicioCerebro61): un solo punto
+       de fallo. Ahora:
+       (a) si el vuelo NO cambió nada (mismo miss, sin `.ai` nuevo) y la
+       marca sigue puesta con el mismo texto, se re-dispara UNA vez por
+       resolución, como mucho 2 reintentos por cadena, con espera
+       (BRAIN_RETRY_DELAYS_MS61). Un juicio que limpió algo o dejó rastro
+       `.ai` no se reintenta: el cerebro sí actuó. Un juicio válido que
+       dice «no cubierto» tampoco deja rastro, así que se reintenta
+       igual: desde la página es indistinguible de un fallo técnico, y
+       el tope de 2 reintentos acota el coste.
+       (b) si llegó una repetición idéntica mientras el vuelo seguía vivo
+       (cerebroRejuicio61), se re-juzga al resolver, aunque el primer
+       vuelo sí progresara: la repetición es un segundo disparo, no un
+       duplicado. Si el primer vuelo ya limpió la marca, no hay nada que
+       re-juzgar y no se dispara nada: la repetición quedó satisfecha por
+       ese juicio.
+       El re-disparo vuelve a pedirJuicioCerebro61, así que revalida
+       puertas, dedup y texto vigente; si el texto cambió, arranca una
+       cadena nueva. Nunca escribe `.ai`: solo el juicio lo hace. */
+    function terminarVueloCerebro61(mid, qi, texto, juicio, intento, missAntes, aiAntes) {
+      var key = mid + ":" + qi;
+      intento = (typeof intento === "number" && intento >= 0) ? intento : 0;
+      cerebroVueloN61--;
+      if (cerebroEnVuelo61[key] === texto) delete cerebroEnVuelo61[key];
+      if (juicio) { try { aplicarJuicioCerebro61(mid, qi, juicio, texto); } catch (e) { } }
+      var reDisparar = false;
+      var espera = 1000;
+      try {
+        var meta = state && state.answerMeta && state.answerMeta[key];
+        if (meta && meta.verdict) {
+          var missAhora = JSON.stringify(meta.verdict.miss || []);
+          var aiAhora = !!(meta.verdictProvenance59 && meta.verdictProvenance59.ai);
+          var hayMarca = (meta.verdict.miss && meta.verdict.miss.length > 0) || meta.verdict.label === "Por validar" || meta.verdict.label === "Débil";
+          var textoAhora = "";
+          try { textoAhora = combinedAnswerEvidence(mid, qi); } catch (e) { textoAhora = ""; }
+          var encolado = (cerebroRejuicio61[key] === texto);
+          if (encolado) delete cerebroRejuicio61[key];
+          var progreso = (missAhora !== missAntes) || (aiAhora && !aiAntes);
+          if (textoAhora === texto && hayMarca && (encolado || (!progreso && intento < BRAIN_RETRY_MAX61))) {
+            reDisparar = true;
+            espera = BRAIN_RETRY_DELAYS_MS61[Math.min(intento, BRAIN_RETRY_DELAYS_MS61.length - 1)] || 1000;
+          }
+        }
+      } catch (e) { }
+      if (!reDisparar) return;
+      setTimeout(function () {
+        try {
+          var textoLuego = "";
+          try { textoLuego = combinedAnswerEvidence(mid, qi); } catch (e) { textoLuego = ""; }
+          if (textoLuego === texto) pedirJuicioCerebro61(mid, qi, intento + 1);
+          else pedirJuicioCerebro61(mid, qi);
+        } catch (e) { }
+      }, espera);
+    }
+    function pedirJuicioCerebro61(mid, qi, intento61) {
       /* Dispara el juicio en segundo plano, sin bloquear la
          respuesta del usuario. Solo cuando las reglas dejan marca
          (miss no vacío, o «Por validar»/«Débil») y hay partes de
          exige que juzgar. Un veredicto limpio no llama al cerebro.
          Sin sesión no hay llamada. Nunca se muestra nada mientras
          el juicio viaja: la burbuja ya muestra el veredicto por
-         reglas. */
+         reglas.
+         v17.70 · Lote F1: si el vuelo no cambia nada y la marca sigue
+         puesta, se re-dispara como mucho 2 veces, con espera; una
+         repetición idéntica durante el vuelo se encola y se re-juzga
+         al resolver (terminarVueloCerebro61). */
       try {
         if (!state || !state.answerMeta) return;
         var key = mid + ":" + qi;
@@ -20620,21 +20897,29 @@
         /* Misma pregunta, mismo texto: la consulta ya va en camino.
            Otro texto: la anterior es vieja y se descarta al llegar;
            esta sí se pide. */
-        if (cerebroEnVuelo61[key] === texto) return;
+        if (cerebroEnVuelo61[key] === texto) {
+          /* v17.70 · Lote F1 (b): la repetición idéntica NO se traga:
+             queda encolada y se re-juzga al resolver el vuelo vivo
+             (terminarVueloCerebro61). */
+          cerebroRejuicio61[key] = texto;
+          return;
+        }
         var payload = null;
         try { payload = payloadCerebro61(mid, qi, q); } catch (e) { payload = null; }
         if (!payload || !payload.parts || !payload.parts.length) return;
+        var missAntes61 = "";
+        var aiAntes61 = false;
+        try { missAntes61 = JSON.stringify((meta.verdict.miss || [])); aiAntes61 = !!(meta.verdictProvenance59 && meta.verdictProvenance59.ai); } catch (e) { }
+        /* Una repetición encolada queda servida por este vuelo: se
+           consume la cola para que no re-dispare después sin motivo. */
+        delete cerebroRejuicio61[key];
         cerebroEnVuelo61[key] = texto;
         cerebroVueloN61++;
         cerebroLlamadas61++;
         llamarCerebro61(payload).then(function (juicio) {
-          cerebroVueloN61--;
-          if (cerebroEnVuelo61[key] === texto) delete cerebroEnVuelo61[key];
-          if (!juicio) return;
-          try { aplicarJuicioCerebro61(mid, qi, juicio, texto); } catch (e) { }
+          try { terminarVueloCerebro61(mid, qi, texto, juicio, intento61, missAntes61, aiAntes61); } catch (e) { }
         }).catch(function () {
-          cerebroVueloN61--;
-          if (cerebroEnVuelo61[key] === texto) delete cerebroEnVuelo61[key];
+          try { terminarVueloCerebro61(mid, qi, texto, null, intento61, missAntes61, aiAntes61); } catch (e) { }
         });
       } catch (e) { }
     }
@@ -22643,12 +22928,69 @@
        está, la búsqueda es de mercado, no de precio. Sin palabras
        de producto no hay consulta que armar — tampoco de solo sector:
        devuelve null. */
+    /* v17.70 · Lote F2 (fallo 2): la afirmación de mercado que el dueño
+       dio al contestar la sonda de contexto de Investigar. Es la
+       respuesta del paso sonda (kind "probe") del hilo que consumió el
+       modo Investigar (rec.probeMode === "investigar"). Se lee del
+       estado, no de ui: sobrevive a la recarga y un segundo clic
+       reproduce la misma consulta, así que la deduplicación por
+       consulta + precio impide la segunda búsqueda. Si hay varias,
+       manda la más reciente por fecha del paso. */
+    function investigarAffirmationText() {
+      if (!state || !state.followups) return "";
+      var best = "", bestAt = "";
+      Object.keys(state.followups).forEach(function (mid) {
+        var qs = state.followups[mid] || {};
+        Object.keys(qs).forEach(function (qi) {
+          var rec = qs[qi];
+          if (!rec || rec.probeMode !== "investigar" || !Array.isArray(rec.steps)) return;
+          rec.steps.forEach(function (st) {
+            if (!st || st.kind !== "probe" || !st.answer) return;
+            var at = st.at || "";
+            if (!best || at >= bestAt) { best = st.answer; bestAt = at; }
+          });
+        });
+      });
+      return best;
+    }
+    /* v17.70 · Lote F2: palabras con contenido de esa afirmación, con
+       los mismos filtros que productKeywords (sin cifras, sin moneda,
+       sin narrativa, sin palabras del sector, sin nombre del fundador
+       y sin artículos): son la base de la consulta, nunca la respuesta
+       entera pegada en el buscador. */
+    var AFFIRM_STOP71 = { "las": 1, "los": 1, "del": 1, "con": 1, "sin": 1, "por": 1, "una": 1, "uno": 1, "esa": 1, "ese": 1, "eso": 1, "esta": 1, "este": 1, "esto": 1, "sus": 1, "son": 1, "fue": 1, "era": 1, "hay": 1, "más": 1, "mas": 1, "muy": 1, "tan": 1, "como": 1, "cuando": 1, "donde": 1, "porque": 1, "para": 1, "sobre": 1, "entre": 1, "desde": 1, "hasta": 1, "todo": 1, "toda": 1, "todos": 1, "todas": 1, "vende": 1, "venden": 1 };
+    function investigarAffirmationKeywords() {
+      var t = investigarAffirmationText();
+      if (!t) return [];
+      var founder = founderTokens();
+      var out = [], seen = {};
+      String(t).toLowerCase()
+        .replace(/\$?\s*\d[\d.,]*/g, " ")
+        .replace(/(pesos|cop|usd|dólares?|euros?)/g, " ")
+        .replace(/[^a-záéíóúñü0-9\s]/g, " ")
+        .split(/\s+/).forEach(function (w) {
+          if (!w || w.length < 3 || RESEARCH_STOP[w] || NARRATIVE_STOP[w] || AFFIRM_STOP71[w] || seen[w]) return;
+          if (founder.indexOf(w) >= 0) return;
+          if (isSectorWord59(w)) return;
+          seen[w] = 1;
+          if (out.length < 6) out.push(w);
+        });
+      return out;
+    }
     function buildResearchQuery() {
       if (!state) return null;
       /* v17.58 · F10: reintento con la consulta reformulada (ver runExternalResearch): la consulta con el año se sirve aquí, una sola vez por consulta. */
       if (typeof ui !== "undefined" && ui && ui.researchRetryQuery58) return ui.researchRetryQuery58;
       var parts = [];
       var kw = productKeywords(5);
+      /* v17.70 · Lote F2: la afirmación de mercado que el dueño dio al
+         contestar la sonda de contexto de Investigar es la BASE de la
+         consulta: sus palabras van primero, junto a las palabras de
+         producto y el sector. La puerta no cambia: sin palabras de
+         producto sigue sin haber consulta (ver el comentario v17.59
+         de abajo). Sin duplicar las palabras que ya trae el producto. */
+      var affKw71 = investigarAffirmationKeywords().filter(function (w) { return kw.indexOf(w) < 0; });
+      affKw71.forEach(function (w) { parts.push(w); });
       /* v17.59 · F6 (lote 3): sin palabras de producto no hay consulta: una consulta de solo sector es degenerada — su única «palabra de producto» sería del sector y la puerta de relevancia no la puede pasar nunca. Se devuelve null y runExternalResearch lo dice con honestidad (puerta «no-product» / «no-keywords»), sin gastar cupo. */
       if (!kw.length) return null;
       parts.push(kw.join(" "));
@@ -24071,12 +24413,27 @@
            falta solo el producto («no-product»); sin sector, faltan
            los dos («no-keywords»). */
         var sectorKnown59 = !!((state.project && state.project.sector) || "").trim();
+        /* v17.70 · Lote F2: el clic cayó en la puerta honesta sin
+           palabras de producto, pero el modo Investigar QUEDA armado:
+           la búsqueda queda pendiente y se dispara cuando se conteste
+           la sonda de contexto con la afirmación de mercado (ver
+           commitAnswer, rama de repregunta). La negativa no cambia:
+           no se gasta cupo ni se llama al buscador aquí. Solo vale
+           cuando el modo está armado en este mismo toque: los
+           reintentos internos no re-arman la espera. */
+        if (ui.activeMode === "investigar") ui.researchPendingInvestigate = true;
         ui.researchGate = sectorKnown59 ? "no-product" : "no-keywords";
         ui.researchError = true;
         renderChat(); renderSidebar();
         toastOwned(sectorKnown59 ? "Todav\u00eda no me contaste qu\u00e9 vendes: resp\u00f3ndeme qu\u00e9 vendes y yo busco despu\u00e9s." : "Todav\u00eda no me contaste qu\u00e9 vendes ni tu sector: resp\u00f3ndeme eso primero y yo busco despu\u00e9s.", "research");
         return;
       }
+      /* v17.70 · Lote F2: hay consulta — la búsqueda pendiente del clic
+         que cayó en la puerta queda satisfecha con este disparo (o con
+         la deduplicación de abajo, que muestra la ya guardada sin
+         gastar cupo): se limpia para que la respuesta a la sonda no
+         vuelva a dispararla. */
+      ui.researchPendingInvestigate = false;
       var last = done.length ? done[done.length - 1] : null;
       /* v17.26 (WS3) · La deduplicación mira la consulta Y el precio:
          dar solo el precio propio mientras la alternativa sigue sin
@@ -24604,6 +24961,7 @@
          en C5). En el mismo componente no se toca: la confirmación del
          cierre debe verse. */
       if (lastChatModule !== null && lastChatModule !== ui.module) {
+        stopDictation70(); /* v17.70 · Lote V1: al cambiar de componente se detiene la escucha */
         hideToast();
         /* v17.36 (WS6) · D1(a): el compositor es un único textarea
            persistente: al cambiar de componente se vacía siempre, para
@@ -24616,13 +24974,11 @@
       lastChatModule = ui.module;
       if (!state) {
         $("chatEmpty").hidden = false;
-        $("chatTop").style.display = "none";
         $("chatGrid").style.display = "none";
         bindCreateButtons($("view-chat"));
         return;
       }
       $("chatEmpty").hidden = true;
-      $("chatTop").style.display = "";
       $("chatGrid").style.display = "";
       var comp0 = $("composer"); if (comp0) comp0.style.display = "";
       var m = mod(ui.module);
@@ -24730,6 +25086,8 @@
            de la pregunta: cuando la repregunta trae el dato, el veredicto
            sube aquí mismo, igual que en la solidez del componente. */
         t += microDiagBubble(m, i, combinedAnswer(m.id, i), state.answers[m.id][i]);
+        /* v17.70 · Lote C11M: la propuesta de redacción por pieza, con aprobación palabra por palabra, vive aquí, bajo su pieza. */
+        try { t += propuestaC11MBubble(m, i, isLocked); } catch (e68p) {}
         coachNotesFor(m.id, i).forEach(function (nt) { t += analiaBubble(esc(nt.text), nt.at); });
         fuSteps(m.id, i).forEach(function (st, sj) {
           /* v17.25 · Un reto sin responder se RECONSTRUYE en cada
@@ -24980,6 +25338,10 @@
            del cierre en commitAnswer): mismo estado, mismo
            diagnóstico en cada cierre. */
         try { reevaluateStaleVerdicts58(m.id); } catch (e58r) {}
+        /* v17.70 · Lote FUS (FUS-68b): al cerrar el componente, la
+           marca se re-deriva con la unión de toda su evidencia, no
+           solo con la propia. */
+        try { reevaluateOriginVerdictsAll64(m.id); } catch (e68o) {}
         freezeDiagnosis();
         /* v17.68 · Lote C0-68: al cerrar el C0 se congela la cita de
            investigación que entra al Brief: la nota del Retar se
@@ -25451,6 +25813,7 @@
       var execOff = tabStale || isLocked || isNA || (moduleComplete(m.id) && !pendingStep(m.id) && !taskWait && !(ui.clarAnswerKey && ui.clarAnswerModule === m.id));
       $("answerBox").disabled = execOff;
       $("btnSend").disabled = execOff;
+      if (execOff) stopDictation70(); /* v17.70 · Lote V1: con el compositor en pausa no hay escucha */
       /* v17.36 (WS6) · D1(a): al completar un componente, el compositor
          queda vacío: nada de lo escrito antes sobrevive al cierre. */
       if (moduleComplete(m.id) && !pendingStep(m.id) && !taskWait && !(ui.clarAnswerKey && ui.clarAnswerModule === m.id)) { var abDone = $("answerBox"); if (abDone) abDone.value = ""; }
@@ -25717,6 +26080,10 @@
          mientras queden principales. */
       if (typeof ui !== "undefined" && ui && ui.answerTarget && ui.answerTarget.module === mid) {
         var at68 = ui.answerTarget;
+        /* v17.70 · Lote FUS (FUS-68d): destino de MARCA (idx null): la
+           pregunta misma es el pendiente — el compositor se habilita
+           aunque el componente esté completo y no haya paso debido. */
+        if (at68.idx == null) return { qi: at68.qi, idx: null };
         var st68 = null;
         try { st68 = fuSteps(mid, at68.qi)[at68.idx]; } catch (e68p) { st68 = null; }
         if (st68 && !st68.answer && !st68.skipped) return { qi: at68.qi, idx: at68.idx };
@@ -25881,6 +26248,11 @@
          aplazaría mientras queden principales. Si el paso ya se
          contestó o se saltó, el destino caduca y se ignora. */
       if (ui && ui.answerTarget && ui.answerTarget.module === mid) {
+        /* v17.70 · Lote FUS (FUS-68d): destino de MARCA (idx null): el
+           turno es la pregunta misma como principal, aunque ya esté
+           respondida — currentPrompt la muestra y commitAnswer la
+           re-responde. */
+        if (ui.answerTarget.idx == null) return { kind: "main", qi: ui.answerTarget.qi };
         var atSteps68 = null;
         try { atSteps68 = fuStepsFor(p, mid, ui.answerTarget.qi); } catch (e68a) { atSteps68 = []; }
         var atStep68 = atSteps68 && atSteps68[ui.answerTarget.idx];
@@ -27385,6 +27757,213 @@
         return declared >= genuineOnly;
       } catch (e) { return false; }
     }
+    /* v17.70 · Lote F6 (fallo 6, prueba 46): el volumen de hoy desde
+       C0 solo, sin depender de C10. La vía preferente sigue siendo la
+       lectura directa de C10 Q2 (okrVolumeNow) y la elección por
+       niveles de retarFigures: esta función solo corre cuando esas dos
+       no dieron volumen. Deriva el volumen actual con las cifras
+       declaradas en C0, por cuatro vías independientes, y solo lo
+       devuelve cuando todas las vías que derivan algo coinciden en un
+       único valor: si dos vías dan volúmenes distintos, la derivación
+       es ambigua y no hay volumen antes que inventar uno. Vías:
+       (1) venta directa «N <unidad> al mes» con la unidad del propio
+       negocio (del precio o del valor de vida), enmarcada como hoy;
+       (2) cabezas × frecuencia («N clientes» × «M veces al mes»);
+       (3) objetivo de C0 Q10 ÷ su factor («triplicar: 540» → 180
+       actuales); (4) facturación del mes ÷ precio («este mes
+       ($8.100.000)» ÷ $45.000 → 180). El objetivo triplicado NUNCA
+       es el volumen: es la meta, y solo su división por el factor da
+       el volumen actual. */
+    function c0VolumeNow(price) {
+      var saleSg = null;
+      try { saleSg = perSaleNounEarly(); } catch (e71a) { saleSg = null; }
+      if (!saleSg) { try { var _li71 = extractLtvInfo(); if (_li71 && _li71.perSaleNoun) saleSg = _li71.perSaleNoun; } catch (e71b) {} }
+      if (!saleSg) return null;
+      saleSg = String(saleSg).toLowerCase();
+      var salePl = saleSg;
+      try { salePl = okrPluralNoun(saleSg); } catch (e71c) { salePl = saleSg + "s"; }
+      var c0 = [];
+      for (var qi71 = 0; qi71 < 10; qi71++) {
+        var t71 = "";
+        try { t71 = combinedAnswer("M0", qi71) || ""; } catch (e71d) { t71 = ""; }
+        if (t71 && t71.trim()) c0.push({ t: t71, src: "C0 Q" + (qi71 + 1) });
+      }
+      if (!c0.length) return null;
+      function num71(s) { var n = parseInt(String(s || "").replace(/[.,]/g, ""), 10); return isNaN(n) ? null : n; }
+      function esc71(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+      /* El plural tal como el dueño lo escribe («kits», no «kites»):
+         si la unidad en plural aparece en C0, esa es la forma. */
+      for (var pi71 = 0; pi71 < c0.length; pi71++) {
+        var pm71 = new RegExp("\\b" + esc71(saleSg) + "s\\b", "i").exec(c0[pi71].t);
+        if (pm71) { salePl = pm71[0].toLowerCase(); break; }
+      }
+      /* La cláusula que contiene el índice: el punto de miles no corta
+         («$8.100.000» no parte la frase), la coma sí. Ahí se decide si
+         la cifra es de hoy, pasada o meta, sin que la cláusula vecina
+         contamine (misma regla que figureClause). */
+      function clauseOf71(t, idx) {
+        var s = String(t || "");
+        var b = -1;
+        for (var bi = idx - 1; bi >= 0; bi--) {
+          var bc = s[bi];
+          if (bc === "." && /\d/.test(s[bi - 1] || "") && /\d/.test(s[bi + 1] || "")) continue;
+          if (/[.!?;:,]/.test(bc)) { b = bi; break; }
+        }
+        var a = s.length;
+        for (var ai = idx; ai < s.length; ai++) {
+          var ac = s[ai];
+          if (ac === "." && /\d/.test(s[ai - 1] || "") && /\d/.test(s[ai + 1] || "")) continue;
+          if (/[.!?;:,]/.test(ac)) { a = ai; break; }
+        }
+        return s.slice(b + 1, a);
+      }
+      /* El marco anterior a la cifra dentro de su frase (corta en
+         «.» «!» «?» «;»): ahí vive la etiqueta de meta («Quiero
+         triplicar: 540…»). */
+      function frameBefore71(t, idx) {
+        var s = String(t || "");
+        var b = -1;
+        for (var bi = idx - 1; bi >= 0; bi--) {
+          var bc = s[bi];
+          if (bc === "." && /\d/.test(s[bi - 1] || "") && /\d/.test(s[bi + 1] || "")) continue;
+          if (/[.!?;]/.test(bc)) { b = bi; break; }
+        }
+        return s.slice(b + 1, idx);
+      }
+      var GOAL71 = /(quiero|meta|objetivo|proyecci[oó]n|espero|triplicar|duplicar|cuadruplicar|necesit|equilibrio|escenario|pesimista|optimista|capacidad|adquirir|adquisici[oó]n|pierd|perd[ií]|si\s+la\s+demanda)/i;
+      var PAST71 = /hace\s+(\d+|un|una|dos|tres|cuatro|cinco)\s+mes(es)?|el mes pasado|mes(es)?\s+pasado(s)?|hace\s+\d+\s+(semana|año)/i;
+      var CUR71 = /(este mes|hoy|ahora|actualmente|en este momento)\b/i;
+      var SALEVERB71 = /(vendo|vendemos|atiendo|atendemos|entrego|entregamos|hago|hacemos|sirvo|servimos|tengo|tenemos|realizo|realizamos|muevo|movemos)\b/i;
+      var LOSS71 = /(pierd[oaes]?|perd[ií]|se pierden|no llegan|dej[eé] de|no alcanzo|se me escapan)/i;
+      var results71 = [];
+      function add71(v, noun, src, headcount) {
+        if (v == null || v <= 0 || v >= 100000) return;
+        results71.push({ v: v, noun: noun, src: src, headcount: headcount || null });
+      }
+      /* --- Vía 1: venta directa «N <unidad> al mes» --- */
+      var nounAlt71 = esc71(saleSg) + "|" + esc71(salePl);
+      var directRe71 = new RegExp("(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi");
+      var curVals71 = {}, plainVals71 = {}, curSrc71 = null, plainSrc71 = null;
+      c0.forEach(function (entry) {
+        var m71;
+        directRe71.lastIndex = 0;
+        while ((m71 = directRe71.exec(entry.t)) !== null) {
+          var vv71 = num71(m71[1]);
+          if (vv71 == null) continue;
+          var cl71 = clauseOf71(entry.t, m71.index);
+          var fr71 = frameBefore71(entry.t, m71.index);
+          if (GOAL71.test(fr71) || GOAL71.test(cl71) || LOSS71.test(cl71)) continue;
+          /* El «cuándo» se lee en la CLÁUSULA, no en el marco: en la serie «Hace 3 meses vendía 120…, hace 2 meses 150…, y este mes 180…», el marco de la frase entera trae el «Hace 3 meses» de la primera cláusula y mataría también el 180 de hoy. La etiqueta de meta sí vive en el marco («Quiero triplicar: 540…») y esa se mira ahí. */
+          if (PAST71.test(cl71)) continue;
+          if (CUR71.test(cl71) || CUR71.test(fr71) || SALEVERB71.test(cl71) || SALEVERB71.test(fr71)) { curVals71[vv71] = true; curSrc71 = entry.src; }
+          else { plainVals71[vv71] = true; plainSrc71 = entry.src; }
+        }
+      });
+      var curKeys71 = Object.keys(curVals71);
+      if (curKeys71.length === 1) add71(parseInt(curKeys71[0], 10), salePl, curSrc71);
+      else if (curKeys71.length === 0) {
+        var plainKeys71 = Object.keys(plainVals71);
+        if (plainKeys71.length === 1) add71(parseInt(plainKeys71[0], 10), salePl, plainSrc71);
+      }
+      /* --- Vía 2: cabezas × frecuencia --- */
+      var freq71 = null;
+      try { freq71 = extractPurchasesPerMonth(); } catch (e71e) { freq71 = null; }
+      var headVals71 = {};
+      if (freq71 != null && freq71 > 0) {
+        var headRe71 = /(\d[\d.,]*)\s*(clientes?|clientas?|alumnos?|alumnas?|personas?)\b/gi;
+        c0.forEach(function (entry) {
+          var m71h;
+          headRe71.lastIndex = 0;
+          while ((m71h = headRe71.exec(entry.t)) !== null) {
+            var hv71 = num71(m71h[1]);
+            if (hv71 == null) continue;
+            var cl71h = clauseOf71(entry.t, m71h.index);
+            var fr71h = frameBefore71(entry.t, m71h.index);
+            if (GOAL71.test(fr71h) || GOAL71.test(cl71h) || LOSS71.test(cl71h)) continue;
+            if (PAST71.test(cl71h)) continue;
+            if (/nuevos?|nuevas/i.test(cl71h)) continue;
+            if (/\b(mi|la|el|un|una|mis)\s+(ayudante|esposa|esposo|emplead[oa]s?|soci[oa]s?|herman[oa]s?|prim[oa]s?|hij[oa]s?)\b/i.test(cl71h)) continue;
+            if (/por\s+(instagram|facebook|whatsapp|tiktok|google|ferias|alianzas|recomendaci[oó]n|volantes|redes\s+sociales)\b/i.test(cl71h)) continue;
+            if (/adquirir|adquisici[oó]n|\bCAC\b/i.test(cl71h)) continue;
+            if (/capacidad/i.test(cl71h)) continue;
+            headVals71[hv71] = { noun: m71h[2].toLowerCase(), src: entry.src };
+          }
+        });
+        var headKeys71 = Object.keys(headVals71);
+        if (headKeys71.length === 1) {
+          var hv71b = parseInt(headKeys71[0], 10);
+          add71(hv71b * freq71, salePl, headVals71[headKeys71[0]].src, { v: hv71b, noun: headVals71[headKeys71[0]].noun });
+        }
+      }
+      /* --- Vía 3: objetivo ÷ factor («triplicar: 540» → 180) --- */
+      var FACTOR71 = { duplicar: 2, doble: 2, triplicar: 3, triple: 3, cuadruplicar: 4, "cuádruple": 4, cuadruple: 4 };
+      var goalVals71 = {}, goalSrc71 = null;
+      function goalScan71(re, factorGroup) {
+        c0.forEach(function (entry) {
+          var m71g;
+          re.lastIndex = 0;
+          while ((m71g = re.exec(entry.t)) !== null) {
+            var fac71;
+            if (factorGroup === 0) fac71 = num71(m71g[1]);
+            else fac71 = FACTOR71[String(m71g[factorGroup] || "").toLowerCase()];
+            var gv71 = num71(m71g[m71g.length - 2]);
+            if (fac71 == null || fac71 < 2 || fac71 > 100 || gv71 == null) continue;
+            if (gv71 % fac71 !== 0) continue;
+            var q71 = gv71 / fac71;
+            if (q71 <= 0 || q71 >= 100000) continue;
+            goalVals71[q71] = true; goalSrc71 = entry.src;
+          }
+        });
+      }
+      goalScan71(new RegExp("(duplicar|triplicar|cuadruplicar)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 1);
+      goalScan71(new RegExp("\\b(el\\s+)?(doble|triple|cu[aá]druple)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 2);
+      goalScan71(new RegExp("multiplicar\\s+por\\s+(\\d+)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 0);
+      var goalKeys71 = Object.keys(goalVals71);
+      if (goalKeys71.length === 1) add71(parseInt(goalKeys71[0], 10), salePl, goalSrc71);
+      /* --- Vía 4: facturación del mes ÷ precio --- */
+      if (price != null && price > 0) {
+        var revVals71 = {}, revSrc71 = null;
+        c0.forEach(function (entry) {
+          var figs71 = [];
+          try { figs71 = moneyFigures(entry.t); } catch (e71f) { figs71 = []; }
+          for (var k71 = 0; k71 < figs71.length; k71++) {
+            var fg71 = figs71[k71];
+            if (fg71.v === price) continue;
+            if (fg71.label === "alternativa" || fg71.label === "costo" || fg71.label === "cac") continue;
+            if (fg71.kind === "neto") continue;
+            var cl71r = "";
+            try { cl71r = figureClause(entry.t, fg71.i, fg71.len || 0); } catch (e71g) { cl71r = ""; }
+            if (!CUR71.test(cl71r) && !/(al mes|por mes|mensual)/i.test(cl71r)) continue;
+            if (PAST71.test(cl71r)) continue;
+            if (GOAL71.test(cl71r)) continue;
+            try { if (isGoalFramedFigure(cl71r) || figureIsPeriodTotal(cl71r)) continue; } catch (e71h) {}
+            if (fg71.v % price !== 0) continue;
+            var q71r = fg71.v / price;
+            if (q71r <= 0 || q71r >= 100000) continue;
+            revVals71[q71r] = true; revSrc71 = entry.src;
+          }
+        });
+        var revKeys71 = Object.keys(revVals71);
+        if (revKeys71.length === 1) add71(parseInt(revKeys71[0], 10), salePl, revSrc71);
+      }
+      /* --- Acuerdo entre vías: un solo volumen o ninguno --- */
+      var byVal71 = {};
+      results71.forEach(function (r71) { (byVal71[r71.v] = byVal71[r71.v] || []).push(r71); });
+      var vals71 = Object.keys(byVal71);
+      if (vals71.length !== 1) return null;
+      var v71 = parseInt(vals71[0], 10);
+      var reps71 = byVal71[v71];
+      var head71 = null;
+      for (var h71 = 0; h71 < reps71.length; h71++) { if (reps71[h71].headcount) { head71 = reps71[h71].headcount; break; } }
+      if (!head71 && freq71 != null && freq71 > 1) {
+        var hk71 = Object.keys(headVals71);
+        for (var h71b = 0; h71b < hk71.length; h71b++) {
+          var hv71c = parseInt(hk71[h71b], 10);
+          if (hv71c * freq71 === v71) { head71 = { v: hv71c, noun: headVals71[hk71[h71b]].noun }; break; }
+        }
+      }
+      return { v: v71, noun: salePl, unit: "mes", src: reps71[0].src, headcount: head71, saleNoun: salePl };
+    }
     function retarFigures() {
       var f = { price: null, cost: null, volume: null, volumeLost: null, volumePeriod: null, volumeLostPeriod: null, volumeSales: null, monthly: null, monthlyAvg: null, headcount: null, conversion: null, zeroSales: null, falling: null, priceSrc: null, costSrc: null, monthlySrc: null, monthlyAvgSrc: null, volumeSrc: null, volumeLostSrc: null, volumePeriodSrc: null, volumeLostPeriodSrc: null, neto: null, volumeScenario: false, volumeHeadcount: null, saleNoun: null };
       var cf = contradictionFigures();
@@ -27706,6 +28285,18 @@
         f.volume = { v: pick54.v, noun: pick54.noun, unit: pick54.unit };
         f.volumeSrc = pick54.src;
         f.volumeScenario = !!pick54.scenario;
+      }
+      /* v17.70 · Lote F6 (fallo 6, prueba 46): con solo C0 contestado no hay lectura directa de C10 Q2 ni sustantivo de la lista cerrada, y el Retar quedaba sin volumen aunque las cifras estuvieran todas en C0. Vía de respaldo, nunca preferente: solo corre si ni la lectura directa ni la elección por niveles dieron volumen. c0VolumeNow deriva el volumen actual desde C0 y solo lo devuelve cuando todas sus vías coinciden en un único valor; si dos vías dan volúmenes distintos, no hay volumen antes que inventar uno. */
+      if (!f.volume) {
+        var c0v71 = null;
+        try { c0v71 = c0VolumeNow(f.price); } catch (e71v) { c0v71 = null; }
+        if (c0v71 && c0v71.v > 0) {
+          f.volume = { v: c0v71.v, noun: c0v71.noun, unit: "mes" };
+          f.volumeSrc = c0v71.src;
+          f.volumeScenario = false;
+          if (c0v71.headcount) f.volumeHeadcount = c0v71.headcount;
+          if (!f.saleNoun && c0v71.saleNoun) f.saleNoun = c0v71.saleNoun;
+        }
       }
       /* v17.61 · Lote 1b (B): la base de cabezas del volumen de
          ventas, para enunciar el factor de duplicación en la nota
@@ -28909,6 +29500,14 @@
       if (key === "neto-mayor-precio") return { cobrado: ["por venta"], neto: ["por venta"] };
       if (key === "precio-5x-alternativa") return { cobrado: ["por venta"], alternativa: ["por venta"] };
       if (key === "alternativa-distinta") return { cobrado: ["por venta"], alternativa: ["por venta"] };
+      /* v17.70 · Lote F3B (§8): la clave «oferta-corregida-distinta»
+         NO estaba en esta tabla y caía en `return null`, con lo que
+         correctionBelongsToFamily devolvía true para CUALQUIER texto,
+         incluso sin una sola cifra (corr = {}), y P68 se tragaba
+         respuestas principales como resoluciones basura. Misma
+         familia que «alternativa-distinta» (y que la que ya usa
+         contradictionKeyRoles para esta clave): cobrado/alternativa. */
+      if (key === "oferta-corregida-distinta") return { cobrado: ["por venta"], alternativa: ["por venta"] };
       if (key === "ingresos-fuentes-vs-total") return { ingresoTotal: ["mensual"] };
       if (key.indexOf("unidad-") === 0) return null;
       return null;
@@ -28999,6 +29598,59 @@
       });
       return n;
     }
+    /* v17.70 · Lote FUS (FUS-68b): marca de suciedad de los veredictos
+       congelados. Nace sucia (la primera renderización del Resumen tras
+       cargar re-deriva una vez); la fusión remota la limpia al
+       re-derivar en el acto. Sin ella, una recarga mostraría el
+       congelado viejo aunque la nube ya trajera todas las respuestas. */
+    var verdictsDirtyFUS68 = true;
+    /* v17.70 · Lote FUS (FUS-68b): la evidencia aterrizada de un
+       componente es la UNIÓN de todas sus respuestas (principal +
+       pasos de cada pregunta, menos la propia): un dato que aterrizó
+       bajo otra pregunta cubre el hueco de su pregunta de origen
+       aunque después aterricen más textos — el estrechamiento no se
+       deshace con el siguiente evento. */
+    function originUnionEvidence64(mid, skipQi) {
+      var out = [];
+      var m = null;
+      try { m = mod(mid); } catch (e) { m = null; }
+      if (!m) return "";
+      m.questions.forEach(function (q, j) {
+        if (j === skipQi) return;
+        var c = "";
+        try { c = combinedAnswerEvidence(mid, j) || ""; } catch (e) { c = ""; }
+        if (c && String(c).trim()) out.push(c);
+      });
+      return out.join(" ");
+    }
+    /* v17.70 · Lote FUS (FUS-68b): re-derivación por origen para TODAS
+       las preguntas con marca de un componente (o de todos): la misma
+       evidencia de unión que reevaluateOriginVerdicts64, pero sin
+       esperar a que aterrice un texto nuevo. Se corre tras adoptar
+       una fusión remota (cloudLiveOnSnapshot,
+       __cloudLiveMergeIntoTab), al cerrar un componente y al
+       renderizar el Resumen con la marca de suciedad puesta. Solo
+       mejora, nunca degrada (las guardas viven en
+       reevaluateOriginVerdicts64); al final pasa la re-derivación de
+       obsoletos, que usa solo la evidencia propia. */
+    function reevaluateOriginVerdictsAll64(midFilter) {
+      if (!state || !state.answerMeta) return;
+      var mids = [];
+      if (midFilter) mids = [midFilter];
+      else { try { MODULES.forEach(function (mm) { mids.push(mm.id); }); } catch (e) { mids = []; } }
+      mids.forEach(function (mid) {
+        var m = null;
+        try { m = mod(mid); } catch (e) { m = null; }
+        if (!m) return;
+        m.questions.forEach(function (q, qi) {
+          var comb = "";
+          try { comb = combinedAnswerEvidence(mid, qi) || ""; } catch (e) { comb = ""; }
+          if (!comb || !String(comb).trim()) return;
+          try { reevaluateOriginVerdicts64(mid, qi, comb); } catch (e) {}
+        });
+      });
+      try { reevaluateStaleVerdicts58(midFilter); } catch (e) {}
+    }
     function reevaluateStaleVerdicts58(midFilter) {
       if (!state || !state.answerMeta) return;
       Object.keys(state.answerMeta).forEach(function (key) {
@@ -29051,16 +29703,22 @@
        de origen no puede seguir marcándolo como faltante cuando el dato
        ya está en el hilo. Al guardar cualquier respuesta, cada pregunta
        del mismo componente con un veredicto congelado que todavía tenga
-       huecos se re-evalúa con su evidencia propia MÁS el texto que
-       acaba de aterrizar: si algún hueco se cubre y la valoración
-       mejora, el veredicto congelado se actualiza (mismas guardas que
-       reevaluateStaleVerdicts58: solo mejora, nunca degrada). El texto
-       que aterrizó se cita como evidencia solo si cubre el hueco; nada
+       huecos se re-evalúa con su evidencia propia MÁS TODOS los textos
+       aterrizados del componente (la unión, ver originUnionEvidence64
+       — v17.70 · Lote FUS (FUS-68b): con solo el último texto, el
+       estrechamiento se deshacía en cuanto aterrizaba otro texto sin
+       ese dato): si algún hueco se cubre y la valoración mejora, el
+       veredicto congelado se actualiza (mismas guardas que
+       reevaluateStaleVerdicts58: solo mejora, nunca degrada). Un texto
+       aterrizado se cita como evidencia solo si cubre el hueco; nada
        se inventa. */
     function reevaluateOriginVerdicts64(mid, landedQi, text) {
       if (!state || !state.answerMeta || !text || !String(text).trim()) return;
       var m = mod(mid); if (!m) return;
-      var landed = String(text);
+      /* v17.70 · Lote FUS (FUS-68b): `landed` ya no es el último texto:
+         la evidencia es la unión de todos los textos aterrizados del
+         componente (menos la evidencia propia, que se suma aparte en
+         cada pregunta). `text` sigue siendo el disparador. */
       Object.keys(state.answerMeta).forEach(function (key) {
         var parts = key.split(":");
         if (parts.length !== 2 || parts[0] !== mid) return;
@@ -29073,7 +29731,7 @@
         try {
           var qq = questionFor(m, qi);
           try { st55o = structuredEvidenceFor55(mid, qi); } catch (e) { st55o = null; }
-          live = assessEvidence((combinedAnswerEvidence(mid, qi) || "") + " " + landed, qq, currentStage(), st55o, evidenceMetaFor(mid, qi));
+          live = assessEvidence((combinedAnswerEvidence(mid, qi) || "") + " " + originUnionEvidence64(mid, qi), qq, currentStage(), st55o, evidenceMetaFor(mid, qi));
         } catch (e) { live = null; }
         if (!live) return;
         var liveMiss = live.miss || [];
@@ -29096,7 +29754,7 @@
         try { var n59o = exigeNeeds(questionFor(m, qi)); needsDate = !!(n59o && n59o.date); } catch (e) { needsDate = false; }
         if (needsDate && !newDateMiss && (prevDateMiss || meta.verdictProvenance59)) {
           var covers = [];
-          try { covers = dateCoveringEvidence59(st55o, questionFor(m, qi), (combinedAnswerEvidence(mid, qi) || "") + " " + landed) || []; } catch (e59o) { covers = []; }
+          try { covers = dateCoveringEvidence59(st55o, questionFor(m, qi), (combinedAnswerEvidence(mid, qi) || "") + " " + originUnionEvidence64(mid, qi)) || []; } catch (e59o) { covers = []; }
           if (covers.length) { meta.verdictProvenance59 = meta.verdictProvenance59 || {}; meta.verdictProvenance59.date = { at: new Date().toISOString(), covers: covers }; }
           else if (meta.verdictProvenance59) { delete meta.verdictProvenance59.date; if (!Object.keys(meta.verdictProvenance59).length) delete meta.verdictProvenance59; }
         } else if (newDateMiss) {
@@ -29476,7 +30134,14 @@
       try {
         if (openContra && hasFreshQuestion && !pendFirst) {
           var corr68 = parseCorrectedFigures(text, openContra.key);
-          if (correctionBelongsToFamily(corr68, openContra.key)) {
+          /* v17.70 · Lote F3B (§8): P68 exige cifras de verdad. Sin
+             al menos un rol corregido, no hay «cifras corregidas de
+             la familia del aviso» que derivar: un texto sin cifras
+             de dinero (corr68 = {}) pasaba la guarda porque
+             correctionBelongsToFamily es true con familia null, y
+             la respuesta principal se registraba como resolución
+             basura sin aterrizar nunca. Vale para cualquier nota. */
+          if (Object.keys(corr68).length > 0 && correctionBelongsToFamily(corr68, openContra.key)) {
             var qNext68 = null;
             try { var turn68 = (typeof currentPrompt === "function") ? currentPrompt() : null; if (turn68 && turn68.q) qNext68 = turn68.q; } catch (e68t) { qNext68 = null; }
             var parts68 = qNext68 ? exigeParts(qNext68) : null;
@@ -29646,9 +30311,13 @@
            limpiar la marca que dejaron las reglas: el juicio se
            pide en segundo plano, sin bloquear la respuesta. */
         try { pedirJuicioCerebro61(m.id, pend.qi); } catch (e61b) {}
+        /* v17.70 · Lote C11M: la repregunta también puede completar la pieza: si ya pasó, se pide su propuesta de redacción. */
+        try { pedirPropuestaC11M(m.id, pend.qi); } catch (e68p) {}
         try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
         try { reevaluateStaleVerdicts58(m.id); } catch (e58r) {}
         try { reevaluateOriginVerdicts64(m.id, pend.qi, text); } catch (e64o) {} /* v17.64 · Lote A: la respuesta también re-evalúa la pregunta de origen del dato (OBS-A) */
+        /* v17.70 · Lote FUS (FUS-68b): este texto aterrizado puede cubrir partes de otros veredictos (unión de origen): marcar sucio. */
+        try { verdictsDirtyFUS68 = true; } catch (e68d) {}
         /* v17.20 · El modo se consume con ESTA respuesta, como prometía
            el aviso: si se activó Retar o Investigar mientras había una
            repregunta pendiente, la sonda queda anotada en este registro
@@ -29678,6 +30347,21 @@
            «Responder», el destino se consume aquí: el texto siguiente
            vuelve a ser el turno normal, nunca este paso. */
         if (ui && ui.answerTarget && ui.answerTarget.module === m.id && ui.answerTarget.qi === pend.qi && ui.answerTarget.idx === pend.idx) ui.answerTarget = null;
+        /* v17.70 · Lote F2 (fallo 2): la búsqueda diferida. El modo
+           Investigar se armó antes de Q1, el clic cayó en la puerta
+           honesta sin palabras de producto, la respuesta de Q1 consumió
+           el modo y empujó esta sonda de contexto — y la afirmación de
+           mercado llegó aquí, con el modo ya muerto y sin ninguna vía
+           que re-disparara la búsqueda. Si esa espera sigue armada y
+           esta respuesta ES la sonda de contexto de Investigar, la
+           búsqueda se dispara AHORA, con la afirmación como base de la
+           consulta (ver buildResearchQuery). Un solo disparo por
+           afirmación: la espera se consume antes de disparar y la
+           deduplicación por consulta + precio cubre el segundo clic. */
+        if (ui.researchPendingInvestigate && rec.probeMode === "investigar" && pendStep && pendStep.kind === "probe" && !isGradeStep(pendStep) && pendStep.answer) {
+          ui.researchPendingInvestigate = false;
+          try { runExternalResearch(); } catch (e71) {}
+        }
         persist();
         renderSidebar(); renderChat();
         return true;
@@ -29705,6 +30389,15 @@
         return true;
       }
       var step = answeredCount(m.id);
+      /* v17.70 · Lote FUS (FUS-68d): destino de MARCA (idx null): el
+         texto re-responde ESA pregunta (su principal), no la siguiente
+         sin contestar. Solo vale si la pregunta ya tiene respuesta
+         (re-escritura con historial, como en v17.69 Lote 4); si no la
+         tiene, el flujo normal ya la pediría como siguiente. */
+      if (ui && ui.answerTarget && ui.answerTarget.module === m.id && ui.answerTarget.idx == null && typeof ui.answerTarget.qi === "number") {
+        var atQi68 = ui.answerTarget.qi;
+        if (atQi68 >= 0 && atQi68 < m.questions.length && state.answers[m.id] && String(state.answers[m.id][atQi68] || "").trim()) step = atQi68;
+      }
       /* v17.38 WS2 · G2: el doble uso de la aclaración responde a la
          pregunta del propio aviso, no al hueco duplicado: un hueco
          cubierto por un duplicado completo (M6[1], cubierto por M0:7)
@@ -29862,9 +30555,13 @@
          guardado y mostrado; si dejó marca, el juicio se pide en
          segundo plano, sin bloquear la respuesta. */
       try { pedirJuicioCerebro61(m.id, step); } catch (e61b) {}
+      /* v17.70 · Lote C11M: la respuesta principal también puede completar la pieza: si ya pasó, se pide su propuesta de redacción. */
+      try { pedirPropuestaC11M(m.id, step); } catch (e68p) {}
       try { reevaluateSupuestoVerdicts57(); } catch (e57r) {}
       try { reevaluateStaleVerdicts58(m.id); } catch (e58r) {}
       try { reevaluateOriginVerdicts64(m.id, step, text); } catch (e64o) {} /* v17.64 · Lote A: la respuesta también re-evalúa la pregunta de origen del dato (OBS-A) */
+      /* v17.70 · Lote FUS (FUS-68b): este texto aterrizado puede cubrir partes de otros veredictos (unión de origen): marcar sucio. */
+      try { verdictsDirtyFUS68 = true; } catch (e68d) {}
       var q = questionFor(m, step);
       /* Cadena condicional: la pregunta de seguimiento aparece cuando la
          respuesta no trae el dato que la pregunta pide (frecuencia, precio,
@@ -29955,6 +30652,10 @@
       /* v17.32 (WS6) · Congelar las confirmaciones de este
          componente con la respuesta recién guardada, antes de
          persistir y de pintar: el registro es lo que lee el chat. */
+      /* v17.70 · Lote FUS (FUS-68d): destino de marca de un solo uso —
+         si esta respuesta era la pregunta marcada, el destino se consume
+         aquí: el texto siguiente vuelve a ser el turno normal. */
+      if (ui && ui.answerTarget && ui.answerTarget.module === m.id && ui.answerTarget.idx == null && ui.answerTarget.qi === step) ui.answerTarget = null;
       freezeObjectiveConfirmations(m, step);
       persist();
       renderSidebar(); renderChat();
@@ -30207,6 +30908,7 @@
        no dispara dos commitAnswer seguidos. */
     var sendingAnswer = false;
     function sendAnswer() {
+      stopDictation70(); /* v17.70 · Lote V1: al enviar se detiene la escucha; el texto queda en la caja y se envía como siempre */
       var box = $("answerBox");
       var sendMod = ui.module; /* v17.36 (WS6) · D1(a): el módulo del envío, para no restaurar el texto en otro compositor */
       if (state && paymentGateApplies(ui.module)) { clearActiveMode(); toast("Para responder aquí yo necesito que actives tu acceso con el pago por PSE, Nequi, Daviplata o tarjeta."); renderChat(); return; }
@@ -30277,12 +30979,415 @@
       box.focus();
     }
     $("btnSend").addEventListener("click", sendAnswer);
+    /* ---------- v17.70 · Lote V1: entrada por voz (dictado) en el compositor ----------
+       El micrófono del compositor usa el reconocimiento de voz del propio
+       navegador, sin claves ni servidor propio: lo dictado aparece en el
+       campo «Mensaje» y el usuario lo revisa y lo envía como siempre.
+       Reglas: el dictado NUNCA envía solo (no llama a sendAnswer ni a
+       commitAnswer); lo final se AÑADE a lo ya escrito, nunca lo reemplaza;
+       el segundo toque al micrófono detiene la escucha; al enviar o al
+       cambiar de componente la escucha se detiene sin borrar la caja.
+       v17.70 · Lote V2: cada manejador (onresult/onerror/onend) solo
+       atiende a la instancia vigente (rec === dictRec70): un evento
+       tardío de una instancia ya parada — onend tras el alto del
+       usuario, resultado o error que llega después de arrancar otra
+       sesión — se ignora y nunca resucita la escucha, nunca mata la
+       sesión nueva ni pinta en la caja. */
+    /* v17.70 · Lote VOZPUNT: dictado con puntuación por palabras.
+       El reconocimiento del navegador en español no puntúa de forma
+       fiable, así que la puntuación la pone el código sobre la
+       transcripción, en local y SOLO POR REGLAS (límite decidido el
+       10 dic 05:45: sin puntuación automática con el cerebro;
+       el dictado no llama a ningún juicio ni propone puntuación).
+       Tabla exacta: «coma» -> «,», «punto» -> «.», «punto y coma» ->
+       «;», «dos puntos» -> «:», «punto y aparte» -> «.» + salto de
+       párrafo, «signo de interrogación» / «interrogación» -> «?»,
+       «abrir interrogación» -> «¿», «cerrar interrogación» -> «?»,
+       «signo de exclamación» -> «!», «abrir exclamación» -> «¡»,
+       «cerrar exclamación» -> «!», «abrir/cerrar comillas» -> «"»,
+       «puntos suspensivos» -> «…», «guion» -> «-», «nueva línea» ->
+       salto de línea, «nuevo párrafo» -> salto de párrafo. Con
+       mayúscula tras punto, interrogación y exclamación, y al inicio
+       de párrafo. Salto de párrafo en la caja: «\n\n»; salto de
+       línea: «\n».
+       REGLA DE RAÍZ (no corromper contenido): «punto» SOLO se
+       convierte cuando va solo o al final del segmento, nunca dentro
+       de una frase donde es contenido («punto de venta», «punto de
+       equilibrio» quedan intactos). Los comandos de varias palabras
+       son inequívocos y convierten siempre como frase completa.
+       La conversión es incremental sobre la transcripción a medida
+       que crece (parciales en vivo): un «punto» convertido al final
+       de un parcial SE QUEDA convertido cuando llegan más palabras
+       («hola punto» -> «Hola.» y al llegar «mundo» queda «Hola.
+       Mundo»). Un «punto» en medio de un segmento entregado de una
+       sola vez queda literal (limitación documentada en el informe).
+       Es una función pura sobre el texto en bruto (nunca se
+       re-convierte texto ya convertido): los tokens ya convertidos se
+       bloquean (dictLockCount70 / dictLockConv70) y solo la cola
+       pendiente — el prefijo incompleto de un comando de varias
+       palabras al final del parcial («signo», «signo de», «punto y»,
+       «abrir», «dos», «nuevo», «puntos») — se muestra literal y se
+       re-evalúa al crecer el parcial; al cerrar el segmento (final)
+       esa cola se vacía literal. «coma» como verbo («que coma
+       temprano») y otros casos ambiguos se implementan según la
+       tabla y quedan como decisión pendiente en el informe. */
+    var dictInterimRaw70 = ""; /* texto en bruto del parcial en curso */
+    var dictLockCount70 = 0;   /* nº de tokens en bruto ya convertidos y bloqueados */
+    var dictLockConv70 = "";   /* texto convertido de los tokens bloqueados */
+    function dictNorm70(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+    function dictTokens70(s) { var t = String(s || "").trim(); return t ? t.split(/\s+/) : []; }
+    function dictCapFirst70(w) { return w ? w.charAt(0).toUpperCase() + w.slice(1) : w; }
+    function dictCapNext70(ctx) {
+      var c = String(ctx || "");
+      if (/(\n\n)$/.test(c)) return true; /* inicio de párrafo */
+      c = c.replace(/\s+$/, "");
+      if (!c) return true; /* caja vacía: primera letra en mayúscula */
+      var last = c.charAt(c.length - 1);
+      return last === "." || last === "?" || last === "!" || last === "¿" || last === "¡";
+    }
+    /* Comandos de varias palabras, en orden: los de 3 tokens primero. */
+    var DICT_MULTI70 = [
+      { w: ["punto", "y", "aparte"], out: "PARA" },
+      { w: ["punto", "y", "coma"], out: ";" },
+      { w: ["signo", "de", "interrogacion"], out: "?" },
+      { w: ["signo", "de", "exclamacion"], out: "!" },
+      { w: ["abrir", "interrogacion"], out: "OPEN_Q" },
+      { w: ["cerrar", "interrogacion"], out: "?" },
+      { w: ["abrir", "exclamacion"], out: "OPEN_E" },
+      { w: ["cerrar", "exclamacion"], out: "!" },
+      { w: ["abrir", "comillas"], out: "OPEN_QUOTE" },
+      { w: ["cerrar", "comillas"], out: "CLOSE_QUOTE" },
+      { w: ["puntos", "suspensivos"], out: "…" },
+      { w: ["dos", "puntos"], out: ":" },
+      { w: ["nueva", "linea"], out: "NL" },
+      { w: ["nuevo", "parrafo"], out: "PARA2" }
+    ];
+    var DICT_SINGLE70 = { "coma": ",", "interrogacion": "?", "guion": "GUION" };
+    /* «exclamación» sola NO está en la tabla (solo «signo de
+       exclamación» y «abrir/cerrar exclamación»): queda literal. */
+    function dictPendingLen70(toks, i) {
+      /* Longitud de la cola pendiente que empieza en i: los tokens
+         restantes forman el prefijo estricto de un comando de varias
+         palabras (p. ej. «signo de» a la espera de «interrogación»).
+         0 si no hay cola pendiente. */
+      for (var k = 0; k < DICT_MULTI70.length; k++) {
+        var w = DICT_MULTI70[k].w;
+        var rem = toks.length - i;
+        if (rem < w.length) {
+          var ok = true;
+          for (var j = 0; j < rem; j++) if (dictNorm70(toks[i + j]) !== w[j]) { ok = false; break; }
+          if (ok) return rem;
+        }
+      }
+      return 0;
+    }
+    function dictConvertTail70(toks, ctx) {
+      /* Convierte una cola de tokens con el contexto convertido que la
+         precede (para la mayúscula inicial). Devuelve { text, locked,
+         lockedText }: `locked` es cuántos tokens quedaron bloqueados
+         (convertidos o palabra de contenido); la cola pendiente final
+         va en `text` literal y NO cuenta como bloqueada. */
+      var out = "";
+      var cap = dictCapNext70(ctx);
+      var afterOpen = false; /* tras «¿», «¡» o comilla de apertura, la palabra se pega */
+      var locked = 0, lockedText = "";
+      function addWord(w) {
+        if (cap) w = dictCapFirst70(w);
+        cap = false;
+        if (!out) out = w;
+        else if (afterOpen) out += w;
+        else {
+          var last = out.charAt(out.length - 1);
+          if (last === "\n" || last === " " || last === "-") out += w;
+          else out += " " + w;
+        }
+        afterOpen = false;
+      }
+      function addClose(mark) {
+        out = out.replace(/\s+$/, "");
+        out += mark;
+        afterOpen = false;
+        if (mark === "." || mark === "?" || mark === "!") cap = true;
+      }
+      function addOpen(mark) {
+        if (out && !/[\s\n]$/.test(out)) out += " ";
+        out += mark;
+        afterOpen = true;
+        cap = true;
+      }
+      function addOpenQuote() {
+        if (out && !/[\s\n]$/.test(out)) out += " ";
+        out += '"';
+        afterOpen = true; /* tras la comilla de apertura la palabra se pega; la mayúscula no cambia */
+      }
+      function addCloseQuote() { out += '"'; afterOpen = false; }
+      function addBreak(nl) { out += nl; afterOpen = false; if (nl === "\n\n") cap = true; }
+      function addGuion() {
+        if (out && !/[\s\n]$/.test(out)) out += " ";
+        out += "- ";
+        afterOpen = false;
+      }
+      function emitMark(m) {
+        if (m === "PARA") { addClose("."); addBreak("\n\n"); }
+        else if (m === "PARA2") { addBreak("\n\n"); }
+        else if (m === "NL") { addBreak("\n"); }
+        else if (m === "OPEN_Q") { addOpen("¿"); }
+        else if (m === "OPEN_E") { addOpen("¡"); }
+        else if (m === "OPEN_QUOTE") { addOpenQuote(); }
+        else if (m === "CLOSE_QUOTE") { addCloseQuote(); }
+        else addClose(m); /* , ; : ? ! … */
+      }
+      var i = 0;
+      while (i < toks.length) {
+        var norm = dictNorm70(toks[i]);
+        var matched = null, mlen = 0;
+        for (var k = 0; k < DICT_MULTI70.length; k++) {
+          var w = DICT_MULTI70[k].w;
+          if (i + w.length > toks.length) continue;
+          var ok = true;
+          for (var j = 0; j < w.length; j++) if (dictNorm70(toks[i + j]) !== w[j]) { ok = false; break; }
+          if (ok) { matched = DICT_MULTI70[k]; mlen = w.length; break; }
+        }
+        if (matched) {
+          emitMark(matched.out);
+          i += mlen;
+          locked = i; lockedText = out;
+          continue;
+        }
+        /* «punto»: solo al final de la entrega (regla de raíz). */
+        if (norm === "punto" && i === toks.length - 1) {
+          addClose(".");
+          i++;
+          locked = i; lockedText = out;
+          continue;
+        }
+        if (Object.prototype.hasOwnProperty.call(DICT_SINGLE70, norm)) {
+          var s = DICT_SINGLE70[norm];
+          if (s === "GUION") addGuion(); else addClose(s);
+          i++;
+          locked = i; lockedText = out;
+          continue;
+        }
+        var pend = dictPendingLen70(toks, i);
+        if (pend > 0) {
+          for (var p = 0; p < pend; p++) addWord(toks[i + p]);
+          i += pend;
+          break; /* la cola pendiente siempre llega al final */
+        }
+        addWord(toks[i]);
+        i++;
+        locked = i; lockedText = out;
+      }
+      return { text: out.replace(/ +$/, ""), locked: locked, lockedText: lockedText.replace(/ +$/, "") };
+    }
+    function dictConvertChunk70(raw, ctx) {
+      /* Conversión sin estado de un segmento completo: «punto» solo
+         convierte al final del segmento. Gancho de pruebas. */
+      return dictConvertTail70(dictTokens70(raw), ctx || "").text;
+    }
+    function dictJoinConv70(a, b) {
+      /* Une texto convertido con texto convertido: el signo de cierre
+         («.», «,», «;», «:», «?», «!», «…») se pega sin espacio; la
+         comilla se pega si cierra una abierta (nº impar de comillas
+         en `a`) y lleva espacio si abre una nueva; tras «¿»/«¡» la
+         palabra se pega; en lo demás, un espacio. */
+      if (!a) return b || "";
+      if (!b) return a;
+      if (/[\s\n]$/.test(a) || /^[\s\n]/.test(b)) return a + b;
+      var firstB = b.charAt(0);
+      if (firstB === "." || firstB === "," || firstB === ";" || firstB === ":" || firstB === "?" || firstB === "!" || firstB === "…") return a + b;
+      if (firstB === '"') {
+        var nq = (a.match(/"/g) || []).length;
+        return (nq % 2 === 1) ? a + b : a + " " + b;
+      }
+      var lastA = a.charAt(a.length - 1);
+      if (lastA === "¿" || lastA === "¡") return a + b;
+      if (lastA === '"') {
+        var nq2 = (a.match(/"/g) || []).length;
+        if (nq2 % 2 === 1) return a + b;
+      }
+      return a + " " + b;
+    }
+    function dictAdvanceSeg70(raw, isFinal) {
+      /* Avance incremental de un segmento: si el parcial creció sobre
+         el anterior, solo se convierte la cola nueva (y la pendiente
+         anterior) con el contexto de lo ya bloqueado; un «punto» ya
+         convertido al final de un parcial anterior se queda (su token
+         está bloqueado). Si el texto no continúa el parcial anterior,
+         se empieza de cero con el contexto de la base. Con isFinal el
+         segmento se cierra: la cola pendiente se vacía literal y todo
+         queda bloqueado. Devuelve el segmento convertido completo. */
+      var toks = dictTokens70(raw);
+      var oldToks = dictTokens70(dictInterimRaw70);
+      var same = toks.length >= dictLockCount70;
+      if (same) {
+        for (var k = 0; k < dictLockCount70; k++) {
+          if (dictNorm70(toks[k]) !== dictNorm70(oldToks[k])) { same = false; break; }
+        }
+      }
+      if (!same) { dictLockCount70 = 0; dictLockConv70 = ""; }
+      var ctx = dictLockConv70 || dictBase70;
+      var tail = toks.slice(dictLockCount70);
+      var res = dictConvertTail70(tail, ctx);
+      var full = dictJoinConv70(dictLockConv70, res.text);
+      if (isFinal) {
+        dictLockCount70 = toks.length;
+        dictLockConv70 = full;
+      } else {
+        dictLockCount70 = dictLockCount70 + res.locked;
+        dictLockConv70 = dictJoinConv70(dictLockConv70, res.lockedText);
+      }
+      return full;
+    }
+    var dictRec70 = null;        /* reconocimiento activo (null si no hay escucha) */
+    var dictListening70 = false; /* el usuario quiere escuchar (segundo toque = parar) */
+    var dictBase70 = "";         /* texto ya fijado: lo escrito antes + finales dictados */
+    var dictInterim70 = "";      /* parcial en curso, visible en vivo, aún no fijado */
+    var dictRestarts70 = 0;      /* reintentos tras un cierre natural (tope: 3) */
+    function dictSpeech70() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+    function dictJoin70(a, b) {
+      if (!a) return b || "";
+      if (!b) return a;
+      return a + ((/\s$/.test(a) || /^\s/.test(b)) ? "" : " ") + b;
+    }
+    function dictPaint70() {
+      var box = $("answerBox");
+      if (box) box.value = dictJoinConv70(dictBase70, dictInterim70);
+    }
+    function dictSetUi70(on) {
+      var mic = $("btnMic68");
+      if (!mic) return;
+      mic.classList.toggle("listening", !!on);
+      mic.setAttribute("aria-label", on ? "Detener la escucha" : "Entrada por voz");
+      mic.setAttribute("title", on ? "Detener la escucha" : "Entrada por voz");
+    }
+    function stopDictation70() {
+      dictListening70 = false;
+      dictInterim70 = "";
+      dictInterimRaw70 = "";
+      dictLockCount70 = 0;
+      dictLockConv70 = "";
+      var box = $("answerBox");
+      if (box) dictBase70 = box.value; /* lo parcial que quedó a la vista ya es texto de la caja */
+      dictSetUi70(false);
+      if (dictRec70) { var rec = dictRec70; dictRec70 = null; try { rec.stop(); } catch (e70) {} }
+    }
+    function startDictation70() {
+      var box = $("answerBox");
+      if (!box || box.disabled) { toast("La entrada por voz no está disponible mientras el compositor está en pausa."); return; }
+      var SR = dictSpeech70();
+      if (!SR) { toast("Tu navegador no permite dictar por voz aquí: escribe tu respuesta en el campo «Mensaje»."); return; }
+      var rec;
+      try { rec = new SR(); } catch (e70a) { toast("No pude abrir la entrada por voz: escribe tu respuesta en el campo «Mensaje»."); return; }
+      dictBase70 = box.value;
+      dictInterim70 = "";
+      dictInterimRaw70 = "";
+      dictLockCount70 = 0;
+      dictLockConv70 = "";
+      dictRestarts70 = 0;
+      rec.lang = "es-ES";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = function (ev) {
+        if (rec !== dictRec70) return; /* v17.70 · Lote V2: resultado tardío de una instancia ya parada: se ignora */
+        var finals = "", interim = "";
+        for (var i = (ev && ev.resultIndex) || 0; i < ev.results.length; i++) {
+          var res = ev.results[i];
+          var txt = "";
+          try { txt = (res[0] && res[0].transcript) || ""; } catch (e70b) { txt = ""; }
+          if (!txt) continue;
+          if (res.isFinal) finals = dictJoin70(finals, txt);
+          else interim = dictJoin70(interim, txt);
+        }
+        /* v17.70 · Lote VOZPUNT: la conversión se aplica al parcial
+           en vivo y al final, siempre sobre el texto en bruto del
+           reconocimiento y nunca sobre texto ya convertido. Un final
+           que continúa el parcial en curso reutiliza su conversión
+           bloqueada (dictAdvanceSeg70 con isFinal); un final nuevo se
+           convierte con el contexto de la base (la mayúscula inicial
+           depende de lo que ya hay en la caja). Sin cerebro. */
+        if (finals) {
+          var convFinal = "";
+          var oldToks70 = dictTokens70(dictInterimRaw70);
+          var finToks70 = dictTokens70(finals);
+          var continues70 = dictInterimRaw70 !== "" && finToks70.length >= oldToks70.length;
+          if (continues70) {
+            for (var c70 = 0; c70 < oldToks70.length; c70++) {
+              if (dictNorm70(finToks70[c70]) !== dictNorm70(oldToks70[c70])) { continues70 = false; break; }
+            }
+          }
+          if (continues70) convFinal = dictAdvanceSeg70(finals, true);
+          else convFinal = dictConvertChunk70(finals, dictBase70);
+          dictBase70 = dictJoinConv70(dictBase70, convFinal);
+          dictInterim70 = "";
+          dictInterimRaw70 = "";
+          dictLockCount70 = 0;
+          dictLockConv70 = "";
+        }
+        if (interim) {
+          dictInterim70 = dictAdvanceSeg70(interim, false);
+          dictInterimRaw70 = interim;
+        } else if (!finals) {
+          dictInterim70 = "";
+          dictInterimRaw70 = "";
+          dictLockCount70 = 0;
+          dictLockConv70 = "";
+        }
+        dictPaint70();
+      };
+      rec.onerror = function (ev) {
+        if (rec !== dictRec70) return; /* v17.70 · Lote V2: error tardío de una instancia ya parada: se ignora */
+        var code = (ev && ev.error) || "";
+        dictListening70 = false;
+        dictRec70 = null;
+        dictSetUi70(false);
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          toast("No pude escuchar: revisa el permiso del micrófono y vuelve a intentarlo.");
+        } else if (code === "network") {
+          toast("No pude escuchar ahora: revisa tu conexión y vuelve a intentarlo.");
+        }
+        /* «no-speech» y «aborted» no avisan: solo se detiene la escucha. */
+      };
+      rec.onend = function () {
+        if (rec !== dictRec70) return; /* v17.70 · Lote V2: onend tardío de una instancia ya parada: nunca reintenta */
+        if (!dictListening70) { dictSetUi70(false); return; }
+        if (dictRestarts70 < 3) {
+          dictRestarts70++;
+          try { rec.start(); return; } catch (e70c) {}
+        }
+        dictListening70 = false;
+        dictRec70 = null;
+        dictSetUi70(false);
+      };
+      dictRec70 = rec;
+      dictListening70 = true;
+      try { rec.start(); } catch (e70d) {
+        dictListening70 = false; dictRec70 = null; dictSetUi70(false);
+        toast("No pude abrir la entrada por voz: escribe tu respuesta en el campo «Mensaje».");
+        return;
+      }
+      dictSetUi70(true);
+      toast("Te escucho: habla y yo escribo lo que dices. Toca el micrófono para parar.");
+    }
+    function toggleDictation70() {
+      if (dictListening70) stopDictation70();
+      else startDictation70();
+    }
+    /* Gancho de pruebas: solo lectura del estado de la escucha. */
+    window.__analiaDictation70 = {
+      isListening: function () { return dictListening70; },
+      stop: stopDictation70,
+      start: startDictation70,
+      punct: dictConvertChunk70 /* v17.70 · Lote VOZPUNT: conversión pura (texto en bruto, contexto) — solo lectura, para pruebas */
+    };
     /* v17.68 · Lote UI-CHAT-68: cabecera, compositor y salto al final.
        Atrás va al inicio; el menú colapsa/expande la barra lateral con
        la misma clave («analia-sidebar») que el botón lateral. La
-       llamada, el adjunto (+) y el micrófono NO existen hoy en Analía:
+       llamada y el adjunto (+) NO existen hoy en Analía:
        no se inventa la función; cada botón avisa con honestidad que
-       todavía no existe y su comportamiento queda PENDIENTE de decisión. */
+       todavía no existe y su comportamiento queda PENDIENTE de decisión.
+       El micrófono SÍ existe desde la v17.70 (Lote V1): dicta en el campo
+       «Mensaje» con el reconocimiento de voz del propio navegador. */
     (function () {
       var back = $("btnChatBack68");
       if (back) back.addEventListener("click", function () { showView("welcome"); });
@@ -30301,7 +31406,7 @@
       var att = $("btnAttach68");
       if (att) att.addEventListener("click", function () { toast("Todavía no se pueden adjuntar archivos en Analía: cuéntame el dato con tus palabras."); });
       var mic = $("btnMic68");
-      if (mic) mic.addEventListener("click", function () { toast("Todavía no hay entrada por voz en Analía: escribe tu respuesta en el campo «Mensaje»."); });
+      if (mic) mic.addEventListener("click", toggleDictation70);
       var pill = $("scrollPill68");
       if (pill) pill.addEventListener("click", scrollChatToBottom68);
       var jump = $("btnScrollBottom68");
@@ -30504,6 +31609,8 @@
            marca: el juicio se pide en segundo plano, como al
            responder. */
         try { pedirJuicioCerebro61(mid, qi); } catch (e61b) {}
+        /* v17.70 · Lote C11M: la edición también revalora la pieza: si ya pasó, se pide su propuesta de redacción. */
+        try { pedirPropuestaC11M(mid, qi); } catch (e68p) {}
         /* v17.36 (WS6) · (g): editar C13 reconstruye el texto de la tarea con la brújula editada. */
         if (mid === "M13") refreshTask13Text();
         canvasAfterAnswer([mid + ":" + qi]); /* v17.9: editar una respuesta también puede cambiar el lienzo */
@@ -31005,6 +32112,15 @@
           ]);
         bindCreateButtons($("resumenBody"));
         return;
+      }
+      /* v17.70 · Lote FUS (FUS-68b): con la marca de suciedad puesta
+         (al cargar, o si una fusión no re-derivó en el acto), el Resumen
+         re-deriva una vez antes de leer los congelados: todas las
+         pestañas muestran la misma marca sin re-derivar en cada render. */
+      if (verdictsDirtyFUS68) {
+        try { reevaluateOriginVerdictsAll64(); } catch (e68r) {}
+        verdictsDirtyFUS68 = false;
+        try { persistLocalOnly(true, true); } catch (e68p) {}
       }
       var html = '<div class="stat-row">' +
         '<div class="stat"><div class="big">' + overallProgress() + '%</div><div class="lbl"> del diagnóstico completado</div></div>' +
@@ -31889,7 +33005,11 @@
         var m1 = p1.match(/^para\s+(.+?)(?:,?\s+ofrecemos\s+)(.+)$/i);
         if (m1) {
           var head = m1[1];
-          var mq = head.match(/^(.+?)(?:,?\s+que quiere\s+|,?\s+quieren\s+|\s+y\s+quieren\s+)(.+)$/i);
+          /* v17.70 · Lote C11M: en el formato libre, el Quiere es la
+             frase completa («que quieren…», «que quiere…» o «y
+             quieren…» cuando el Para termina en «y»): el corte guarda
+             la frase entera en el hueco, sin quitarle el «que». */
+          var mq = head.match(/^(.+?)\s+((?:que\s+)?quieren?\s+.+)$/i);
           if (mq) { slots.para = mq[1].trim(); slots.quiere = mq[2].trim(); }
           else slots.para = head.trim();
           slots.ofrecemos = m1[2].trim();
@@ -32123,12 +33243,28 @@
     }
     function assemblePresentation68(draftOverride) {
       var missing = [];
-      var draft = draftOverride != null ? draftOverride : combinedAnswerEvidence("M11", 7);
+      /* v17.70 · Lote C11M: el borrador se lee como pieza EFECTIVA
+         (piezaEfectiva68): si el usuario aprobó una redacción
+         propuesta para el formato, esa es la pieza que se ensambla;
+         sin aprobación, el borrador es la respuesta tal como se dio. */
+      var draft = draftOverride != null ? draftOverride : piezaEfectiva68(7);
       var slots = parseSlots68(draft);
       var need = [["para", "el hueco Para: el cliente específico"], ["quiere", "el hueco Quiere: el resultado social o emocional"], ["ofrecemos", "el hueco Ofrecemos: la solución"], ["permite", "el hueco Permite: el resultado visible superior"], ["diferencia", "el hueco A diferencia de: las alternativas"], ["porque", "el hueco Porque: la ventaja única"]];
       need.forEach(function (nd) { if (!slots[nd[0]]) missing.push(nd[1]); });
+      /* v17.70 · Lote C11M: el hueco Quiere es una frase completa que
+         empieza por «que quieren» (o «que quiere» si el cliente es
+         uno solo), o que continúa con «y quieren» cuando el Para ya
+         termina en «y». Sin esa unión, el ensamblado no puede armar
+         la primera frase sin inventar el verbo: se pide la frase
+         completa en vez de anteponer «que quiere» (los textos
+         ensamblados viejos, con «que quiere necesitan…», quedan como
+         evidencia, no se reescriben). */
+      if (slots.quiere && !/(\bque\s+quieren?\b|\by\s+quieren?\b)/i.test(slots.para + " " + slots.quiere)) missing.push("el hueco Quiere: escríbelo como frase completa que empieza por «que quieren» (o «que quiere» si tu cliente es uno solo), por ejemplo «que quieren que los demás noten el cambio»");
       var corpus = "";
-      try { corpus = [0, 1, 2, 3, 4, 5, 6].map(function (qi) { return combinedAnswerEvidence("M11", qi); }).join(" "); } catch (e) { corpus = ""; }
+      /* v17.70 · Lote C11M: el corpus también se lee como piezas
+         EFECTIVAS: un hueco escrito con palabras de una redacción
+         aprobada viene de una pieza aprobada. */
+      try { corpus = [0, 1, 2, 3, 4, 5, 6].map(function (qi) { return piezaEfectiva68(qi); }).join(" "); } catch (e) { corpus = ""; }
       ["para", "quiere", "ofrecemos", "permite", "diferencia", "aqui", "porque"].forEach(function (k) {
         var v = slots[k];
         if (!v) return;
@@ -32146,14 +33282,425 @@
       var aqui = slots.aqui ? stripLead68(cleanSlot68(slots.aqui), "aqu[ií]") : "";
       var porque = stripLead68(cleanSlot68(slots.porque), "porque");
       var para = stripLead68(cleanSlot68(slots.para), "para");
-      var quiere = stripLead68(cleanSlot68(slots.quiere), "que");
+      /* v17.70 · Lote C11M: el Quiere va tal como el usuario lo dio,
+         frase completa con su «que quieren» (o su «y quieren»): el
+         ensamblador ya NO antepone «que quiere». */
+      var quiere = cleanSlot68(slots.quiere);
       var ofrecemos = stripLead68(cleanSlot68(slots.ofrecemos), "ofrecemos");
       var permite = stripLead68(cleanSlot68(slots.permite), "esto");
       var diferencia = stripLead68(cleanSlot68(slots.diferencia), "a diferencia de");
-      var p1t = "Para " + para + ", que quiere " + quiere + ", ofrecemos " + ofrecemos + ".";
+      var p1t = "Para " + para + " " + quiere + ", ofrecemos " + ofrecemos + ".";
       var p2t = "Esto " + permite + ".";
       var p3t = "A diferencia de " + diferencia + ", " + (aqui ? "aquí " + aqui + ". Porque " + porque + "." : porque + ".");
       return { complete: true, text: p1t + "\n\n" + p2t + "\n\n" + p3t, missing: [], slots: slots };
+    }
+    /* v17.70 · Lote C11M (camino intermedio, aprobado 10 dic 05:27):
+       cuando el usuario da una pieza del C11, el cerebro puede
+       proponer una mejor redacción de ESA pieza; el usuario la ve
+       junto a su versión y aprueba palabra por palabra; solo las
+       palabras aprobadas componen la pieza y entran al ensamblado
+       por código. REGLAS DURAS: (1) el cerebro propone, NUNCA
+       escribe en el texto final; (2) la propuesta solo reordena o
+       redacta el mismo contenido, sin añadir afirmaciones, cifras
+       ni promesas que el usuario no dio; (3) el cerebro nunca toca
+       números; (4) el ensamblado sigue determinista por código;
+       (5) el cerebro ve solo pregunta, respuesta y cifras
+       declaradas. La propuesta se pide con la infraestructura de
+       llamada al cerebro YA EXISTENTE (llamarCerebro61, sin tocar
+       sus internals): el Worker hoy solo habla el contrato de
+       juicio, así que una respuesta que no traiga la propuesta se
+       descarta en silencio y la pieza queda con las palabras del
+       usuario (la modalidad de propuesta del Worker es integración
+       pendiente, ver informe-lote-C11M.md). La elegancia es el
+       estándar (10 dic 2026): la propuesta apunta a una
+       redacción elegante, sin añadir contenido. */
+    var C11M_ELEMENTOS68 = ["Segmento", "Necesidad", "Solución", "Beneficio", "Diferenciación", "Conexión emocional"];
+    var C11M_ETIQUETAS68 = {
+      0: ["Nombre", "Qué hace", "Etapa", "Problema", "Cliente", "Cómo llega", "Cómo gana"],
+      1: [],
+      2: ["Segmento", "Trabajo", "Dolor", "Ganancia", "Cómo decide", "Evidencia"],
+      3: ["Paga", "Usa", "Influye", "Modelo"],
+      4: [],
+      5: [],
+      6: ["Trabajo", "Dolor", "Ganancia", "Alternativa", "Por qué elegirte"],
+      7: ["Para", "Quiere", "Ofrecemos", "Permite", "A diferencia de", "Aquí", "Porque"]
+    };
+    /* Qué es cada pieza, para el cerebro (nombres aprobados donde
+       aplican: los seis elementos de la presentación). */
+    var C11M_ELEMENTO_PIEZA68 = {
+      0: "Foto inicial del negocio",
+      1: "Ruta elegida",
+      2: "Ficha del segmento",
+      3: "Quién paga",
+      4: "Detonante de compra",
+      5: "Objeción real escuchada",
+      6: "Propuesta en cinco puntos",
+      7: "Presentación en formato exacto: Segmento, Necesidad, Solución, Beneficio, Diferenciación y Conexión emocional"
+    };
+    /* Palabras funcionales de redacción (normalizadas, sin tildes):
+       artículos, preposiciones, conjunciones, pronombres y formas de
+       ser/estar/haber. Una palabra de la propuesta que no está en el
+       contenido del usuario solo se puede aprobar si es una de estas;
+       cualquier otra palabra nueva (un adjetivo, un verbo, un adverbio
+       como «mejor» o «siempre», o una negación como «no») no es
+       redacción: es contenido nuevo y no se puede aprobar. */
+    var C11M_FUNC68 = {
+      el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, unos: 1, unas: 1,
+      de: 1, del: 1, en: 1, a: 1, con: 1, por: 1, para: 1, sin: 1, sobre: 1,
+      entre: 1, hasta: 1, desde: 1, ante: 1, bajo: 1, contra: 1, hacia: 1,
+      segun: 1, durante: 1, mediante: 1, tras: 1,
+      y: 1, e: 1, ni: 1, o: 1, u: 1, pero: 1, aunque: 1, si: 1, que: 1,
+      como: 1, porque: 1, pues: 1, cuando: 1, donde: 1, mientras: 1,
+      se: 1, su: 1, sus: 1, mi: 1, mis: 1, tu: 1, tus: 1, este: 1, esta: 1,
+      estos: 1, estas: 1, eso: 1, esa: 1, ese: 1, lo: 1, le: 1, les: 1,
+      me: 1, te: 1, nos: 1, os: 1, quien: 1, quienes: 1, cual: 1, cuales: 1,
+      cada: 1, todo: 1, todos: 1, toda: 1, todas: 1, otro: 1, otra: 1,
+      otros: 1, otras: 1, alguno: 1, alguna: 1, algunos: 1, algunas: 1,
+      es: 1, son: 1, fue: 1, fueron: 1, era: 1, eran: 1, sea: 1, sean: 1,
+      estar: 1, ser: 1, estan: 1, ha: 1, han: 1, habia: 1, haber: 1,
+      he: 1, has: 1, hemos: 1, al: 1
+    };
+    /* Raíz conservadora de una palabra española: quita UNA terminación
+       flexiva (y la -s del plural) para que «llega» case con «llegue»,
+       «fresco» con «fresca» y «lápiz» con «lápices». Es solo un
+       emparejamiento, no una prueba de significado: dos palabras
+       distintas con la misma raíz («casa» / «casar») casarían, y la
+       última palabra la tiene siempre el usuario, que aprueba palabra
+       por palabra. Una palabra nueva que no casa por raíz ni por
+       token exacto no se puede aprobar. */
+    function stem68(w) {
+      var t = norm68(w);
+      if (!t) return "";
+      var suf = ["ando", "iendo", "ados", "adas", "idos", "idas", "ado", "ada", "ido", "ida", "amos", "ais", "emos", "ar", "er", "ir", "an", "en", "as", "es", "os", "a", "o", "e"];
+      for (var i = 0; i < suf.length; i++) {
+        var s = suf[i];
+        if (t.length - s.length >= 3 && t.slice(-s.length) === s) { t = t.slice(0, -s.length); break; }
+      }
+      if (t.length > 3 && t.slice(-1) === "s") t = t.slice(0, -1);
+      if (t.length > 3 && t.slice(-1) === "z") t = t.slice(0, -1) + "c";
+      return t;
+    }
+    function tokenizar68(s) {
+      return String(s || "").split(/\s+/).filter(function (x) { return !!x; }).map(function (x) { return { display: x, norm: norm68(x) }; });
+    }
+    /* Valor numérico de un token, solo con sus dígitos (sin separadores
+       ni moneda): «$90.000» y «90000» son el mismo valor; «12,5» y
+       «12.5» también. La comparación es por valor, nunca por forma. */
+    function valorNumero68(tok) {
+      var d = String(tok || "").replace(/[^0-9]/g, "");
+      return d ? d : null;
+    }
+    function extraerNumeros68(s) {
+      var out = {};
+      String(s || "").split(/\s+/).forEach(function (x) {
+        if (/[\d$%]/.test(x)) { var v = valorNumero68(x); if (v) out[v] = true; }
+      });
+      return out;
+    }
+    function conjuntosUsuario68(original) {
+      var tokens = {}, stems = {}, nums = {};
+      words68(original).forEach(function (w) {
+        tokens[w] = true;
+        var st = stem68(w);
+        if (st && st.length >= 3) stems[st] = true;
+      });
+      nums = extraerNumeros68(original);
+      return { tokens: tokens, stems: stems, nums: nums };
+    }
+    /* Parte la propuesta en segmentos: rótulos (estructura, siempre se
+       conservan) y corridas de palabras. Si la pieza tiene rótulos y la
+       propuesta no trae ninguno, conRotulos es falso y la propuesta se
+       rechaza entera: una pieza con rótulos no se puede componer sin
+       ellos. */
+    function segmentarPropuesta68(texto, qi) {
+      var etiquetas = C11M_ETIQUETAS68[qi] || [];
+      var campos = etiquetas.length ? parseFields68(texto, etiquetas) : {};
+      var conRotulos = false;
+      etiquetas.forEach(function (l) { if (campos[l]) conRotulos = true; });
+      var segmentos = [];
+      if (!conRotulos) {
+        segmentos.push({ tipo: "texto", rotulo: "", palabras: tokenizar68(texto).map(function (p) { return { display: p.display, norm: p.norm, valida: true, aprobada: false }; }) });
+        return { segmentos: segmentos, conRotulos: false };
+      }
+      etiquetas.forEach(function (l) {
+        if (!campos[l]) return;
+        segmentos.push({ tipo: "rotulo", texto: l });
+        segmentos.push({ tipo: "texto", rotulo: l, palabras: tokenizar68(campos[l]).map(function (p) { return { display: p.display, norm: p.norm, valida: true, aprobada: false }; }) });
+      });
+      return { segmentos: segmentos, conRotulos: true };
+    }
+    /* Marca cada palabra de la propuesta: válida si es funcional, si
+       está en el contenido del usuario (token exacto o raíz) o si es
+       una cifra que el usuario ya dio con el mismo valor. Una cifra
+       nueva o una palabra de contenido nueva queda marcada no válida:
+       no se puede aprobar y nunca entra a la pieza. Devuelve también
+       las novedades, las cifras nuevas y las cifras del usuario que
+       la propuesta deja fuera (aviso, no bloqueo). */
+    function marcarValidez68(segmentos, original) {
+      var cj = conjuntosUsuario68(original);
+      var novedades = [], cifrasNuevas = [], cifrasFaltantes = [];
+      var propNums = {}, hayContenidoValido = false;
+      segmentos.forEach(function (seg) {
+        if (seg.tipo !== "texto") return;
+        seg.palabras.forEach(function (p) {
+          var n = p.norm || norm68(p.display);
+          p.norm = n;
+          if (!n) { p.valida = true; return; }
+          if (/[\d$%]/.test(p.display)) {
+            var v = valorNumero68(p.display);
+            propNums[v] = true;
+            p.valida = (v != null && !!cj.nums[v]);
+            if (!p.valida) cifrasNuevas.push(p.display);
+            return;
+          }
+          if (C11M_FUNC68[n]) { p.valida = true; return; }
+          if (cj.tokens[n]) { p.valida = true; hayContenidoValido = true; return; }
+          var st = stem68(n);
+          if (st && st.length >= 3 && cj.stems[st]) { p.valida = true; hayContenidoValido = true; return; }
+          p.valida = false;
+          novedades.push(p.display);
+        });
+      });
+      Object.keys(cj.nums).forEach(function (v) { if (!propNums[v]) cifrasFaltantes.push(v); });
+      return { novedades: novedades, cifrasNuevas: cifrasNuevas, cifrasFaltantes: cifrasFaltantes, hayContenidoValido: hayContenidoValido };
+    }
+    /* Validación pura de una propuesta contra el texto del usuario
+       (superficie de pruebas): token por token, sin efectos. */
+    function validarPropuesta68(propuesta, original, qi) {
+      var seg = segmentarPropuesta68(propuesta, qi);
+      var val = marcarValidez68(seg.segmentos, original);
+      var total = 0, validas = 0, invalidas = 0;
+      seg.segmentos.forEach(function (s) {
+        if (s.tipo !== "texto") return;
+        s.palabras.forEach(function (p) { total++; if (p.valida) validas++; else invalidas++; });
+      });
+      return { total: total, validas: validas, invalidas: invalidas, novedades: val.novedades, cifrasNuevas: val.cifrasNuevas, cifrasFaltantes: val.cifrasFaltantes, hayContenidoValido: val.hayContenidoValido, conRotulos: seg.conRotulos, segmentos: seg.segmentos };
+    }
+    function c11Propuestas68Store() {
+      if (!state) return null;
+      if (!state.c11Propuestas68 || typeof state.c11Propuestas68 !== "object") state.c11Propuestas68 = {};
+      return state.c11Propuestas68;
+    }
+    function c11Propuesta68(qi) {
+      try {
+        var st = c11Propuestas68Store();
+        if (!st) return null;
+        return st["M11:" + qi] || null;
+      } catch (e) { return null; }
+    }
+    /* La pieza tal como quedó tras la aprobación: palabras aprobadas
+       por rótulo, en el orden de la propuesta; un rótulo sin palabras
+       aprobadas conserva las palabras originales del usuario (sin
+       aprobación, la pieza queda con sus palabras). Sin aprobación
+       vigente, la pieza es la respuesta tal como se dio. */
+    function componerDesdeRegistro68(rec, qi) {
+      var original = combinedAnswerEvidence("M11", qi);
+      var etiquetas = C11M_ETIQUETAS68[qi] || [];
+      var camposOrig = etiquetas.length ? parseFields68(original, etiquetas) : {};
+      var porRotulo = {};
+      (rec.segmentos || []).forEach(function (seg) {
+        if (seg.tipo !== "texto") return;
+        var ap = [];
+        (seg.palabras || []).forEach(function (p) { if (p.aprobada && p.valida) ap.push(p.display); });
+        porRotulo[seg.rotulo || ""] = ap;
+      });
+      if (!etiquetas.length) {
+        var todas = porRotulo[""] || [];
+        return todas.length ? todas.join(" ").replace(/[,;]+$/, "") : original;
+      }
+      var lineas = [];
+      etiquetas.forEach(function (l) {
+        var ap = porRotulo[l];
+        var txt = (ap && ap.length) ? ap.join(" ").replace(/[,;]+$/, "") : (camposOrig[l] || "");
+        if (txt) lineas.push(l + ": " + txt);
+      });
+      return lineas.length ? lineas.join("\n") : original;
+    }
+    function componerPiezaAprobada68(qi) {
+      try {
+        var rec = c11Propuesta68(qi);
+        if (!rec || rec.estado !== "aplicada") return null;
+        if (rec.original !== combinedAnswerEvidence("M11", qi)) return null;
+        return componerDesdeRegistro68(rec, qi);
+      } catch (e) { return null; }
+    }
+    function piezaEfectiva68(qi) {
+      try {
+        var comp = componerPiezaAprobada68(qi);
+        if (comp) return comp;
+      } catch (e) {}
+      return combinedAnswerEvidence("M11", qi);
+    }
+    function payloadPropuesta68(mid, qi) {
+      var q = null;
+      try { q = questionFor(mod(mid), qi); } catch (e) { q = null; }
+      var pieza = "";
+      try { pieza = combinedAnswerEvidence(mid, qi); } catch (e) { pieza = ""; }
+      return {
+        mode: "propuesta-redaccion",
+        question: String((q && q.q) || ""),
+        exige: String((q && q.exige) || ""),
+        elemento: C11M_ELEMENTO_PIEZA68[qi] || "",
+        pieza: pieza.slice(0, 6000),
+        figures: figurasParaCerebro61(mid, qi),
+        instruccion: "Reordena y redacta con elegancia esta pieza, sin añadir afirmaciones, cifras ni promesas nuevas, sin tocar los números y manteniendo los rótulos en su lugar. Devuelve solo el texto propuesto, con los mismos rótulos."
+      };
+    }
+    var c11mEnVuelo68 = {};
+    var c11mVueloN68 = 0;
+    var c11mLlamadas68 = 0;
+    /* Superficie de pruebas: cuántas propuestas se pidieron y cuántas
+       siguen en vuelo. Solo la leen los repros. */
+    window.__c11mLlamadas68 = function () { return c11mLlamadas68; };
+    window.__c11mPendiente68 = function () { return c11mVueloN68; };
+    window.__c11mPropuestas68 = function () { try { var st = c11Propuestas68Store(); return st ? Object.keys(st).length : 0; } catch (e) { return 0; } };
+    /* Aplica una respuesta del cerebro como propuesta de redacción.
+       La respuesta que vale es el contrato de propuesta: { propuesta:
+       "<texto>", model, decidedAt } dentro del sobre `juicio` que ya
+       devuelve llamarCerebro61. Un juicio de completitud, un nulo o
+       cualquier cosa fuera de esquema se descarta en silencio: la
+       pieza queda con las palabras del usuario. La propuesta se
+       valida token por token contra el texto que se propuso; si no
+       trae ninguna palabra válida de contenido, no se guarda. */
+    function aplicarPropuestaC11M(mid, qi, resp, textoPedido) {
+      try {
+        if (!state || mid !== "M11") return false;
+        if (!resp || typeof resp !== "object" || Array.isArray(resp)) return false;
+        var texto = resp.propuesta;
+        if (typeof texto !== "string" || !texto.trim()) return false;
+        var ahora = "";
+        try { ahora = combinedAnswerEvidence(mid, qi); } catch (e) { ahora = ""; }
+        if (ahora !== textoPedido) return false;
+        var etiquetas = C11M_ETIQUETAS68[qi] || [];
+        var seg = segmentarPropuesta68(texto, qi);
+        if (etiquetas.length && !seg.conRotulos) return false;
+        var val = marcarValidez68(seg.segmentos, textoPedido);
+        if (!val.hayContenidoValido) return false;
+        var st = c11Propuestas68Store();
+        if (!st) return false;
+        st["M11:" + qi] = { original: textoPedido, propuesta: texto, estado: "pendiente", segmentos: seg.segmentos, novedades: val.novedades, cifrasNuevas: val.cifrasNuevas, cifrasFaltantes: val.cifrasFaltantes, at: new Date().toISOString() };
+        try { persist(); } catch (e2) {}
+        try { renderChat(); } catch (e3) {}
+        return true;
+      } catch (e) { return false; }
+    }
+    function pedirPropuestaC11M(mid, qi) {
+      /* Dispara la propuesta en segundo plano, sin bloquear la
+         respuesta del usuario. Solo para una pieza del C11 que YA
+         PASÓ por reglas (sin hueco): la propuesta es una mejor
+         redacción de algo completo, no un arreglo de algo que falta.
+         Una sola llamada por texto de pieza; si el cerebro falla, no
+         responde o responde fuera de contrato, no pasa nada: la pieza
+         queda con las palabras del usuario. */
+      try {
+        if (mid !== "M11" || !state || !state.answerMeta) return;
+        var key = mid + ":" + qi;
+        var meta = state.answerMeta[key];
+        if (!meta || !meta.verdict) return;
+        var v = meta.verdict;
+        /* v17.70 · Lote C11M (corrección tras el repro del 10 dic):
+           el veredicto congelado que deja storeVerdict se valora
+           contra la pregunta REDUCIDA (verdictQ) y assessEvidence
+           ahí es más estricto: marca huecos de partes que la
+           pregunta viva no marca, y reevaluateStaleVerdicts58 los
+           limpia en el mismo commitAnswer, DESPUÉS de este disparo.
+           Leer solo el congelado frenaba la propuesta en 6 de 8
+           piezas aunque la pieza ya había pasado por reglas. Se
+           re-deriva en vivo con la pregunta viva (los mismos
+           insumos de la re-evaluación de obsoletos), sin escribir
+           nada: la puerta es el veredicto que el usuario verá en
+           la burbuja. Si la re-derivación falla, manda el
+           congelado. */
+        var missVacia = !(v.miss && v.miss.length);
+        try {
+          var textoPrevio = "";
+          try { textoPrevio = combinedAnswerEvidence(mid, qi); } catch (e68tp) { textoPrevio = ""; }
+          if (textoPrevio && String(textoPrevio).trim()) {
+            var live68 = assessEvidence(textoPrevio, questionFor(mod(mid), qi), currentStage(), structuredEvidenceFor55(mid, qi), evidenceMetaFor(mid, qi));
+            if (live68) missVacia = !(live68.miss && live68.miss.length);
+          }
+        } catch (e68lv) {}
+        if (!missVacia) return;
+        var texto = "";
+        try { texto = combinedAnswerEvidence(mid, qi); } catch (e) { texto = ""; }
+        if (!texto || !String(texto).trim()) return;
+        var rec = c11Propuesta68(qi);
+        if (rec && rec.original === texto && (rec.estado === "pendiente" || rec.estado === "aplicada")) return;
+        if (c11mEnVuelo68[key] === texto) return;
+        var payload = null;
+        try { payload = payloadPropuesta68(mid, qi); } catch (e) { payload = null; }
+        if (!payload) return;
+        c11mEnVuelo68[key] = texto;
+        c11mVueloN68++;
+        c11mLlamadas68++;
+        llamarCerebro61(payload).then(function (resp) {
+          c11mVueloN68--;
+          if (c11mEnVuelo68[key] === texto) delete c11mEnVuelo68[key];
+          if (!resp) return;
+          try { aplicarPropuestaC11M(mid, qi, resp, texto); } catch (e) {}
+        }).catch(function () {
+          c11mVueloN68--;
+          if (c11mEnVuelo68[key] === texto) delete c11mEnVuelo68[key];
+        });
+      } catch (e) {}
+    }
+    /* La burbuja de la propuesta, bajo su pieza: la versión del
+       usuario, la propuesta palabra por palabra (cada palabra es un
+       botón que se aprueba o se quita), lo que quedaría si se aplica
+       lo aprobado, y los botones de aplicar o quedarse con la versión
+       propia. Las palabras que no estaban en la versión del usuario
+       salen deshabilitadas: no se pueden aprobar. Sin mención a
+       maquinaria: Analía propone una redacción mejor, sin más. */
+    function propuestaC11MBubble(m, qi, bloqueado) {
+      if (!m || m.id !== "M11" || !state) return "";
+      var rec = null;
+      try { rec = c11Propuesta68(qi); } catch (e) { rec = null; }
+      var textoAhora = "";
+      try { textoAhora = combinedAnswerEvidence("M11", qi); } catch (e) { textoAhora = ""; }
+      if (rec && rec.original !== textoAhora) rec = null;
+      if (!rec) {
+        var meta = null;
+        try { meta = state.answerMeta && state.answerMeta["M11:" + qi]; } catch (e2) { meta = null; }
+        var pasa = !!(meta && meta.verdict && !(meta.verdict.miss && meta.verdict.miss.length));
+        if (!pasa || !String(textoAhora || "").trim() || bloqueado) return "";
+        return analiaBubbleCls('<span class="qtag">Una mejor redacción</span>Esta pieza ya está completa. Si quieres, te propongo una redacción mejor con tus mismas ideas, y tú apruebas palabra por palabra lo que quieras quedarte. &nbsp;<button class="btn small" type="button" data-c11m="pedir" data-c11m-key="M11:' + qi + '">Propónmela</button>', "micro");
+      }
+      if (rec.estado === "descartada") {
+        if (bloqueado) return "";
+        return analiaBubbleCls('<span class="qtag">Tu versión</span>Te quedaste con tu versión de esta pieza. &nbsp;<button class="btn small" type="button" data-c11m="pedir" data-c11m-key="M11:' + qi + '">Propónmela de nuevo</button>', "micro");
+      }
+      if (rec.estado === "aplicada") {
+        var comp = "";
+        try { comp = componerPiezaAprobada68(qi) || ""; } catch (e) { comp = ""; }
+        if (!comp) return "";
+        var btnsAp = bloqueado ? "" : ' &nbsp;<button class="btn small" type="button" data-c11m="reabrir" data-c11m-key="M11:' + qi + '">Cambiar lo aprobado</button> <button class="btn small" type="button" data-c11m="revertir" data-c11m-key="M11:' + qi + '">Volver a mi versión</button>';
+        return analiaBubbleCls('<span class="qtag">Tu versión aprobada</span>Quedó así, con las palabras que aprobaste: «' + esc(comp) + '»' + btnsAp, "micro");
+      }
+      if (bloqueado) return "";
+      var noAprobables = (rec.novedades || []).concat(rec.cifrasNuevas || []);
+      var notas = "";
+      if (noAprobables.length) notas += "<br>No se pueden aprobar: «" + esc(noAprobables.join(", ")) + "» — no estaban en tu versión, así que no entran a tu pieza.";
+      if (rec.cifrasFaltantes && rec.cifrasFaltantes.length) notas += "<br>La propuesta deja fuera estas cifras tuyas: " + esc(rec.cifrasFaltantes.join(", ")) + ".";
+      var chips = "";
+      (rec.segmentos || []).forEach(function (seg, si) {
+        if (seg.tipo === "rotulo") { chips += '<div style="margin:8px 0 2px"><strong>' + esc(seg.texto) + ':</strong></div>'; return; }
+        chips += '<div class="mode-chips">' + (seg.palabras || []).map(function (p, wi) {
+          var cls = "chip" + ((p.aprobada && p.valida) ? " on" : "");
+          var dis = p.valida ? "" : ' disabled title="Esta palabra no estaba en tu versión, así que no se puede aprobar"';
+          return '<button class="' + cls + '" type="button"' + dis + ' data-c11m="palabra" data-c11m-key="M11:' + qi + ':' + si + ':' + wi + '">' + esc(p.display) + '</button>';
+        }).join("") + '</div>';
+      });
+      var nAprobadas = 0;
+      (rec.segmentos || []).forEach(function (seg) {
+        if (seg.tipo !== "texto") return;
+        (seg.palabras || []).forEach(function (p) { if (p.aprobada && p.valida) nAprobadas++; });
+      });
+      var vistaPrevia = "";
+      try { vistaPrevia = componerDesdeRegistro68(rec, qi) || ""; } catch (e) { vistaPrevia = ""; }
+      var previoTxt = nAprobadas === 0
+        ? "Todavía no aprobaste ninguna palabra: la pieza seguiría con tu versión."
+        : "Si aplicas lo aprobado, tu pieza queda así: «" + esc(vistaPrevia) + "»";
+      return analiaBubbleCls('<span class="qtag">Una mejor redacción · palabra por palabra</span>Te propongo esta redacción con tus mismas ideas, sin nada nuevo. Toca cada palabra que quieras quedarte; solo esas entran a tu pieza.<br><br><strong>Tu versión:</strong> «' + esc(sentenceExcerpt(rec.original, 400)) + '»<br><br><strong>Mi propuesta:</strong>' + chips + notas + '<br><br>' + previoTxt + '<br><br><button class="btn small" type="button" data-c11m="todas" data-c11m-key="M11:' + qi + '">Aprobar todas las palabras</button> <button class="btn small primary" type="button" data-c11m="aplicar" data-c11m-key="M11:' + qi + '">Aplicar lo aprobado</button> <button class="btn small" type="button" data-c11m="descartar" data-c11m-key="M11:' + qi + '">Quedarme con mi versión</button>', "micro");
     }
     function pitchPlanHtml68() {
       var asm = null;
@@ -37126,6 +38673,13 @@
         try {
           if (store && store.projects) store.projects[id] = merged.proj;
           if (state && state.id === id) { state = merged.proj; ensureAnswers(); }
+          /* v17.70 · Lote FUS (FUS-68b): la fusión adoptó respuestas (y
+             sus congelados) del otro lado: re-derivar con la unión de
+             toda la evidencia antes de persistir, para que las dos
+             pestañas converjan a la misma marca y el veredicto
+             estrechado suba a la nube con el resto. */
+          verdictsDirtyFUS68 = true;
+          try { reevaluateOriginVerdictsAll64(); verdictsDirtyFUS68 = false; } catch (e68f) {}
           persistLocalOnly(true, true);
         } catch (e) {}
         var newN = (merged.fromB || 0) + cloudLiveAdoptedFollowupCount(localProj, merged.proj);
@@ -37162,6 +38716,11 @@
           try {
             if (store && store.projects) store.projects[id] = merged.proj;
             state = merged.proj; ensureAnswers();
+            /* v17.70 · Lote FUS (FUS-68b): igual que en
+               cloudLiveOnSnapshot — re-derivar con la unión tras
+               adoptar la fusión, antes de persistir. */
+            verdictsDirtyFUS68 = true;
+            try { reevaluateOriginVerdictsAll64(); verdictsDirtyFUS68 = false; } catch (e68f) {}
           } catch (e) { return false; }
           window.__cloudLiveRemoteStale = false;
           window.__cloudLiveRemoteStaleId = null;
@@ -38779,12 +40338,12 @@
       /* ---------- Registro propio (v17) + recuperación de clave ---------- */
       $("linkRegister").addEventListener("click", function (e) {
         e.preventDefault();
-        $("formLogin").hidden = true; $("formRegister").hidden = false;
+        $("formLogin").hidden = true; $("formRegister").hidden = false; $("formReset").hidden = true;
         $("authError").classList.remove("show");
       });
       $("linkBackLogin").addEventListener("click", function (e) {
         e.preventDefault();
-        $("formRegister").hidden = true; $("formLogin").hidden = false;
+        $("formRegister").hidden = true; $("formLogin").hidden = false; $("formReset").hidden = true;
       });
       /* v17.61 · Lote 1b (L-8): las validaciones de acceso hablan
          en español, en el propio #authError: nunca la burbuja nativa
@@ -38823,15 +40382,50 @@
         if (reg && !reg.hidden) return $("regEmail").value.trim();
         return $("loginEmail").value.trim();
       }
+      /* v17.70 · Lote F5 (punto 20, S7-53): formulario general de
+         restablecimiento. El enlace «¿Olvidaste tu clave?» ya no
+         envía nada: solo abre formReset, pre-rellena el correo del
+         formulario visible y pone el foco en el campo. El envío
+         ocurre solo en el submit de formReset, con validación de
+         formato y mensaje neutro (éxito y user-not-found dicen lo
+         mismo: no se revela si la cuenta existe). */
+      var RESET_NEUTRAL_MSG = "Si ese correo tiene cuenta en Analía, te envié un correo para crear una clave nueva. Revisa también la carpeta de spam. El enlace caduca en una hora.";
       $("linkForgot").addEventListener("click", function (e) {
         e.preventDefault();
         var email = visibleAuthEmail();
+        $("formLogin").hidden = true;
+        $("formRegister").hidden = true;
+        $("formReset").hidden = false;
+        /* v17.70 · Lote F3B (F14): pre-relleno SIEMPRE con el correo
+           del formulario visible. El condicional conservaba el valor
+           de la primera apertura en la segunda (login -> olvido ->
+           registro -> olvido mostraba el correo de login). */
+        $("resetEmail").value = email;
+        $("forgotMsg").textContent = "";
+        $("resetEmail").focus();
+      });
+      $("linkBackReset").addEventListener("click", function (e) {
+        e.preventDefault();
+        $("formReset").hidden = true;
+        $("formLogin").hidden = false;
+        $("forgotMsg").textContent = "";
+      });
+      $("formReset").addEventListener("submit", function (e) {
+        e.preventDefault();
         var msg = $("forgotMsg");
-        if (!email) { msg.textContent = "Escríbeme tu correo en el campo de arriba y toca de nuevo «¿Olvidaste tu clave?»."; return; }
+        var btn = $("btnReset");
+        var email = $("resetEmail").value.trim().toLowerCase();
+        if (!email) { msg.textContent = "Escríbeme tu correo para enviarte el enlace."; return; }
+        if (!isValidEmail61(email)) { msg.textContent = "Ese correo no parece válido: revisa que tenga «@» y un dominio, como tucorreo@ejemplo.com."; return; }
+        if (btn.disabled) return;
+        btn.disabled = true; btn.textContent = "Enviando…";
         msg.textContent = "Enviando…";
         auth.sendPasswordResetEmail(email).then(function () {
-          msg.textContent = "✓ Te envié un correo a " + email + " para crear una clave nueva. Revisa también la carpeta de spam. El enlace caduca en una hora: si caduca, pide otro tocando de nuevo «¿Olvidaste tu clave?».";
-        }).catch(function (err) { msg.textContent = friendlyError(err); });
+          msg.textContent = RESET_NEUTRAL_MSG;
+        }).catch(function (err) {
+          if (err && err.code === "auth/user-not-found") msg.textContent = RESET_NEUTRAL_MSG;
+          else msg.textContent = friendlyError(err);
+        }).then(function () { btn.disabled = false; btn.textContent = "Enviar correo para crear una clave nueva"; });
       });
 
       /* ---------- Política de privacidad y uso de datos (v17.58 · Lote E, punto 36) ----------
