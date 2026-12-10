@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.68 -->
+    <!-- Analía v17.69 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -297,7 +297,7 @@
       /* ---------- Conversation ---------- */
       #view-chat { max-width: none; padding: 0; display: none; height: 100dvh; flex-direction: column; }
       #view-chat.active { display: flex; }
-      .chat-top { padding: 20px 30px 0; max-width: 1440px; width: 100%; margin: 0 auto; }
+      .chat-top { padding: 8px 30px 0; max-width: 1440px; width: 100%; margin: 0 auto; } /* v17.69 · Lote 3: fila fina, menos aire superior */
       .module-select-row { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; flex-wrap: wrap; }
       .module-select-row label { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
       .module-select { flex: 1; min-width: 0; max-width: 480px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 700; font-family: inherit; }
@@ -319,6 +319,8 @@
       .msg .bubble .why { display: block; margin-top: 9px; font-size: 14px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 8px; }
       .msg.user { align-self: flex-end; flex-direction: row-reverse; }
       .msg.user .bubble { background: var(--green-soft); border-color: var(--user-bubble-line); border-radius: 14px 4px 14px 14px; color: var(--ink); white-space: pre-wrap; }
+      /* v17.69 · Lote 4: la versión anterior de una respuesta rehecha o editada se ve bajo la vigente, atenuada y con su fecha. */
+      .msg.user .bubble.prev-answer { opacity: .72; font-size: 15px; }
       .msg.system { align-self: center; max-width: 100%; }
       .msg.system .bubble { background: transparent; border-style: dashed; text-align: center; font-size: 14.5px; color: var(--muted); border-radius: 12px; }
       .msg .bubble.micro { background: var(--panel-2); font-size: 16px; }
@@ -1062,7 +1064,7 @@
            (ver el script de la barra lateral, WS7 móvil). */
         .view { padding: 22px 16px 50px; }
         #view-chat { height: auto; min-height: 100dvh; }
-        .chat-top { padding: 16px 16px 0; }
+        .chat-top { padding: 8px 16px 0; } /* v17.69 · Lote 3: fila fina, menos aire superior */
         .chat-grid { grid-template-columns: 1fr; grid-template-rows: none; padding: 0 16px; }
         .chat-col { padding-right: 0; min-height: 52dvh; }
         .progress-panel { border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 26px; }
@@ -1095,7 +1097,80 @@
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
       }
-    </style>
+          /* ---------- v17.69 · Lote 2: negrilla solo en el texto que se lee ----------
+         Decisión (9 dic 16:15): el texto de lectura se veía sin
+         cuerpo y desgastaba la vista. Solo el texto que se lee va en
+         negrilla (font-weight 700): preguntas, respuestas, burbujas,
+         fichas y resúmenes. Títulos (h1–h3, cabeceras de panel), botones y
+         etiquetas quedan como están, para no perder jerarquía. Solo
+         peso: sin cambios de tamaño, color ni espaciado. */
+      /* --- Conversación: burbujas de pregunta, respuesta y tarea --- */
+      .msg .bubble { font-weight: 700; }
+      .msg .bubble .why { font-weight: 700; }
+      /* Dentro de la burbuja viven piezas que NO son texto de lectura y
+         conservan su peso: la hora/leído (.mmeta), el área de edición,
+         los campos del formulario de pago y la pastilla de respuesta
+         rápida. */
+      .msg .mmeta { font-weight: 400; }
+      .msg .bubble .edit-area { font-weight: 400; }
+      .msg .bubble .pay-form input, .msg .bubble .pay-form select { font-weight: 400; }
+      .msg .bubble .pay-form label { font-weight: 400; }
+      .msg .bubble .pay-amount .pa-label { font-weight: 400; }
+      .msg .bubble .field input, .msg .bubble .field select, .msg .bubble .field textarea { font-weight: 400; }
+      .msg .bubble .qr-chip { font-weight: 600; }
+      /* --- Panel de objetivos y avisos de la conversación --- */
+      .obj { font-weight: 700; }
+      .progress-panel .pp-sub { font-weight: 700; }
+      .nudge { font-weight: 700; }
+      .tab-notice { font-weight: 700; }
+      .evidence-panel p { font-weight: 700; }
+      .pp-time { font-weight: 700; }
+      .na-note { font-weight: 700; }
+      .locked-banner { font-weight: 700; }
+      .follow-board .frow { font-weight: 700; }
+      .pay-note, .pay-admin, .pay-reg-msg { font-weight: 700; }
+      .plan-opt .pd { font-weight: 700; }
+      .pay-hist td { font-weight: 700; }
+      .demo-banner { font-weight: 700; }
+      .courtesy-line { font-weight: 700; }
+      .side-note { font-weight: 700; }
+      .auth-error { font-weight: 700; }
+      .admin-msg { font-weight: 700; }
+      .pw-guide, .pw-strength { font-weight: 700; }
+      .pdf-hint { font-weight: 700; }
+      /* --- Fichas, lienzo y notas --- */
+      .ficha-field .fval { font-weight: 700; }
+      .cblock p { font-weight: 700; }
+      .cblock .cb-guide { font-weight: 700; }
+      #canvasSide .cs-text { font-weight: 700; }
+      #canvasSide .cs-guide { font-weight: 700; }
+      .cnote .cnote-text { font-weight: 700; }
+      /* --- Tarjetas de resumen y de ficha --- */
+      .card p { font-weight: 700; }
+      .deliv p { font-weight: 700; }
+      .maestro-card p { font-weight: 700; }
+      .maestro .maestro-sub { font-weight: 700; }
+      /* --- Documento / Plan: preguntas, respuestas y resúmenes --- */
+      .doc-body p, .doc-body li { font-weight: 700; }
+      .doc-body .qa .a { font-weight: 700; }
+      .exec-summary p { font-weight: 700; }
+      .legend { font-weight: 700; }
+      .action-table td { font-weight: 700; }
+      .privacy-body p, .privacy-body li { font-weight: 700; }
+      .privacy-body td { font-weight: 700; }
+      /* --- Bienvenida y vistas: texto de lectura, no títulos --- */
+      .welcome-hero p.lede { font-weight: 700; }
+      .analia-card p { font-weight: 700; }
+      .view-head p { font-weight: 700; }
+      .form-card > p { font-weight: 700; }
+      .admin-card > p { font-weight: 700; }
+      .route-step p { font-weight: 700; }
+      .empty-state p, .empty-state ul { font-weight: 700; }
+      .empty-state .empty-hint { font-weight: 700; }
+      .auth-card .auth-sub { font-weight: 700; }
+      .auth-note { font-weight: 700; }
+      .mod-row .s { font-weight: 700; }
+</style>
   </head>
   <body class="locked">
     <!-- ================= ACCESO (Firebase Auth) ================= -->
@@ -1380,16 +1455,20 @@
               <p class="empty-hint">Son seis datos breves — el negocio, tu nombre, el sector, la etapa, el tamaño y cuánto lleva operando — y arrancas en el componente Brief.</p>
             </div>
           </div>
+          <!-- v17.69 · Lote 3: el bloque superior de la conversación ya no
+               lleva la cabecera del componente (avatar, título, subtítulo)
+               ni el aviso de guardado (#saveStatusChat): el hilo gana ese
+               alto. Queda solo la fila fina con los dos interruptores
+               funcionales (Objetivos/Ficha de contexto y Lienzo), que no
+               son cabecera. El aviso de almacén lleno sigue vivo en la
+               barra lateral (#saveStatus), en Resumen/Modelo/Informes/Plan
+               ([data-save-status]), en la bienvenida (#welcomeSaveCopy) y
+               en la píldora de la cabecera (#chatStatusPill68). -->
           <div class="chat-top" id="chatTop">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <video class="chat-avatar" id="chatAvatarVideo" muted loop playsinline preload="none" poster="assets/analia-verde.webp" aria-label="Analía" width="64" height="64"><source src="assets/analia-verde.mp4" type="video/mp4"></video>
-              <img class="chat-avatar" id="chatAvatarImg" src="assets/analia-verde.webp" alt="Analía" width="64" height="64" hidden>
-              <h1 style="font-size:23px;margin:0" id="chatTitle">Trabaja con Analía</h1>
-              <span style="color:var(--muted);font-size:13.5px" id="chatSubtitle"></span>
               <button class="btn small obj-toggle" id="btnObjectives" type="button" aria-expanded="false" title="Mostrar u ocultar los objetivos del componente">Objetivos <span class="chev">▾</span></button>
               <button class="btn small" id="btnCanvasSide" type="button" aria-expanded="false" title="Mostrar u ocultar el bloque del lienzo junto al chat">Lienzo <span class="chev">▾</span></button>
             </div>
-            <div class="save-status" id="saveStatusChat" role="status"></div>
           </div>
           <div class="chat-grid" id="chatGrid">
             <div class="chat-col">
@@ -11940,9 +12019,9 @@
        nada nuevo que guardar: se salta la escritura. Si otra pestaña
        re-escribió la copia guardada, o se borró, la cadena difiere y se
        escribe normal. */
-    function persistWouldRepeat() {
+    function persistWouldRepeat(preKey) {
       if (lastPersistedKey == null || lastPersistedRaw == null) return false;
-      var key = storeContentKey();
+      var key = (preKey === undefined || preKey === null) ? storeContentKey() : preKey;
       if (key == null || key !== lastPersistedKey) return false;
       var storedRaw = null;
       try { storedRaw = window.localStorage.getItem(lsKey()); } catch (e) { return false; }
@@ -11964,7 +12043,15 @@
       try {
         ensureStore();
         var slim = { app: "analia", version: 3, activeProjectId: state.id, projects: {}, deleted: {} };
-        slim.projects[state.id] = state;
+        /* v17.69 · Lote 4: la copia reducida NO lleva el historial de
+           versiones (el historial vive en la nube como verdad y en la
+           copia local completa): así un historial largo no engorda la
+           copia de emergencia ni la deja fuera por tamaño. Al volver a
+           cargar sin historial, la fusión con la nube lo restaura. */
+        var slimState69 = null;
+        try { slimState69 = JSON.parse(JSON.stringify(state)); } catch (e69s) { slimState69 = null; }
+        if (slimState69) { delete slimState69.answerHistory; slim.projects[state.id] = slimState69; }
+        else slim.projects[state.id] = state;
         var rawSlim = JSON.stringify(slim);
         window.localStorage.setItem(lsKey(), rawSlim);
         storageOK = true;
@@ -12032,7 +12119,11 @@
       ensureStore();
       store.projects[state.id] = state;
       store.activeProjectId = state.id;
-      if (persistWouldRepeat()) { lastPersistSkipped = true; return true; }
+      /* v17.69 · Lote 1: la huella del contenido se calcula UNA vez por
+         guardado (sin savedAt, así el re-estampado no la invalida) y se
+         reusa en la comprobación de repetición y en el registro. */
+      var pKey69 = storeContentKey();
+      if (persistWouldRepeat(pKey69)) { lastPersistSkipped = true; return true; }
       try {
         state.savedAt = new Date().toISOString();
         ensureStore();
@@ -12041,7 +12132,7 @@
         var raw = JSON.stringify(store);
         window.localStorage.setItem(lsKey(), raw);
         storageOK = true; storageFull = false;
-        notePersisted(raw, storeContentKey());
+        notePersisted(raw, pKey69);
       } catch (e) { markStorageWriteError(e); if (storageFull) persistSlimActive56(); }
       /* v17.28 · El proyecto activo cambió en local: su documento por
          proyecto (items/{id}) queda marcado para subir, y el documento
@@ -12073,12 +12164,17 @@
         /* v17.32 (WS5) · Sin cambios no se escribe (ver persist()): una
            adopción sin cambios no re-estampa savedAt ni toca el
            indicador. Con force (adopción de fusión) siempre se escribe. */
-        if (!force && persistWouldRepeat()) { lastPersistSkipped = true; return; }
+        /* v17.69 · Lote 1: la huella se calcula una vez (ver persist()). */
+        var pKey69b = null;
+        if (!force) {
+          pKey69b = storeContentKey();
+          if (persistWouldRepeat(pKey69b)) { lastPersistSkipped = true; return; }
+        }
         if (!keepStamp) state.savedAt = new Date().toISOString();
         var raw = JSON.stringify(store);
         window.localStorage.setItem(lsKey(), raw);
         storageOK = true; storageFull = false;
-        notePersisted(raw, storeContentKey());
+        notePersisted(raw, pKey69b != null ? pKey69b : storeContentKey());
       } catch (e) { markStorageWriteError(e); if (storageFull) persistSlimActive56(); }
       /* v17.28 · Igual que en persist(): lo que cambió en local queda
          marcado para subir a su documento por proyecto (y al meta). */
@@ -12123,21 +12219,11 @@
          objetivo, la revisión de cierre y la solidez; aquí solo se
          cuenta cuántas respuestas traen evidencia, para desempatar
          fusiones. */
-      var answered = 0, evidence = 0;
+      /* v17.69 · Lote 1: el conteo de respuestas es barato (solo texto
+         no vacío) y nunca necesitó el análisis de evidencia; la evidencia
+         se calcula aparte y se cachea por huella de contenido. */
       if (!proj || !proj.answers) return { answered: 0, evidence: 0 };
-      var pcStage = stageOverride || (proj.project && proj.project.stage) || "";
-      var pcSize = sizeOverride || (proj.project && proj.project.size) || "";
-      MODULES.forEach(function (m) {
-        var arr = proj.answers[m.id] || [];
-        for (var qi = 0; qi < m.questions.length; qi++) {
-          var t = (arr[qi] || "").trim();
-          if (!t) continue;
-          answered++;
-          var q = questionFor(m, qi, pcStage, pcSize);
-          if (!isUncertain(t) && evidenceMissing(t, q, pcStage).length === 0) evidence++;
-        }
-      });
-      return { answered: answered, evidence: evidence };
+      return { answered: projectAnswerCount(proj), evidence: projectEvidenceCount(proj, stageOverride, sizeOverride) };
     }
     /* Cuántas respuestas con dato real tiene `other` que `mine` no tiene
        (vacías o «no lo sé» en mine). Es la medida de «me falta contenido». */
@@ -12213,6 +12299,463 @@
       var keys = Object.keys(v).sort();
       return "{" + keys.map(function (k) { return JSON.stringify(k) + ":" + stableStringify(v[k]); }).join(",") + "}";
     }
+    /* ---------- v17.69 · Lote 1 (raíz del congelamiento) ----------
+       La entrada y cada guardado recorrían TODA la tienda (12 MB, 56
+       proyectos) con fusión pregunta por pregunta y puntaje de contenido
+       con análisis de evidencia, 6–8 veces por entrada. Nada de eso era
+       necesario cuando las copias ya coinciden. Tres piezas baratas:
+       - projectFingerprint: huella canónica de un proyecto (JSON con
+         claves en orden de inserción y sin savedAt, que se re-estampa en
+         cada guardado y no es contenido). Dos huellas iguales = mismo
+         contenido; dos distintas = fusión completa, como siempre.
+       - projectAnswerCount: el conteo de respuestas (lo que usan la
+         guarda de no-pérdida, las lápidas y los avisos) no necesita el
+         análisis de evidencia: es solo texto no vacío. La evidencia
+         (projectEvidenceCount) se calcula solo donde decide algo y se
+         cachea por huella de contenido.
+       - mergeAnswerWinnerCheap / storedAheadCheck: espejo barato de
+         mergeAnswer para decidir si una copia trae respuestas que la
+         otra no tiene, por texto, incertidumbre, fecha y longitud. Si
+         solo la evidencia desempataría, se vuelve a la fusión completa. */
+    window.__lote1Stats = { mergeProjects: 0, noop: 0, full: 0, reasons: {}, storedAheadCheap: 0, storedAheadFull: 0, extCheap: 0, extFull: 0 };
+    function projectFingerprint(p) {
+      if (!p) return null;
+      try { return JSON.stringify(p, function (k, v) { return k === "savedAt" ? undefined : v; }); } catch (e) { return null; }
+    }
+    function projectAnswerCount(p) {
+      if (!p || !p.answers) return 0;
+      var n = 0;
+      MODULES.forEach(function (m) {
+        var arr = p.answers[m.id] || [];
+        for (var qi = 0; qi < m.questions.length; qi++) {
+          if (String(arr[qi] || "").trim()) n++;
+        }
+      });
+      return n;
+    }
+    function projectFollowupAnsweredCount(p) {
+      if (!p || !p.followups) return 0;
+      var n = 0;
+      Object.keys(p.followups).forEach(function (mid) {
+        Object.keys(p.followups[mid] || {}).forEach(function (qi) {
+          stepsOf(p.followups[mid][qi]).forEach(function (s) { if (s && String(s.answer || "").trim()) n++; });
+        });
+      });
+      return n;
+    }
+    function projectHasContentCheap(p) {
+      if (!p) return false;
+      if (projectAnswerCount(p) > 0) return true;
+      return projectFollowupAnsweredCount(p) > 0;
+    }
+    var __evidenceCache69 = { keys: [], map: {} };
+    function projectEvidenceCount(p, stageOverride, sizeOverride) {
+      if (!p || !p.answers) return 0;
+      var stg = stageOverride || (p.project && p.project.stage) || "";
+      var sz = sizeOverride || (p.project && p.project.size) || "";
+      var fp = null;
+      try { fp = projectFingerprint(p); } catch (e) { fp = null; }
+      var ck = (fp == null ? "?" : fp) + "\n" + stg + "\n" + sz;
+      if (Object.prototype.hasOwnProperty.call(__evidenceCache69.map, ck)) return __evidenceCache69.map[ck];
+      var ev = 0;
+      MODULES.forEach(function (m) {
+        var arr = p.answers[m.id] || [];
+        for (var qi = 0; qi < m.questions.length; qi++) {
+          var t = (arr[qi] || "").trim();
+          if (!t) continue;
+          var q = questionFor(m, qi, stg, sz);
+          if (!isUncertain(t) && evidenceMissing(t, q, stg).length === 0) ev++;
+        }
+      });
+      __evidenceCache69.map[ck] = ev;
+      __evidenceCache69.keys.push(ck);
+      if (__evidenceCache69.keys.length > 24) {
+        var old = __evidenceCache69.keys.shift();
+        delete __evidenceCache69.map[old];
+      }
+      return ev;
+    }
+    /* ¿Vive una lápida diminuta de rehacer para este proyecto en algún
+       almacén? La fusión la aplica aunque las copias coincidan. */
+    function hasStoredRedoKeyFor(pid) {
+      if (!pid || typeof window === "undefined") return false;
+      try {
+        var prefix = "analia.redo.";
+        var found = false;
+        [window.localStorage, window.sessionStorage].forEach(function (st) {
+          if (!st || found) return;
+          try {
+            for (var i = 0; i < st.length; i++) {
+              var k = st.key(i);
+              if (!k || k.indexOf(prefix) !== 0) continue;
+              var parts = k.split(".");
+              if (parts.length === 5 && parts[3] === pid) { found = true; return; }
+            }
+          } catch (e) {}
+        });
+        return found;
+      } catch (e) { return false; }
+    }
+    /* ¿Borraría alguna lápida de rehacer de este proyecto contenido que
+       todavía tiene? Si sí, la fusión completa debe correr: es la que
+       aplica el borrado. Si no (lápidas ya aplicadas), son inertes. */
+    function projectHasRedoDroppable(p) {
+      if (!p) return false;
+      var tombs = redoTombstonesOf(p);
+      var mids = Object.keys(tombs);
+      if (!mids.length) return false;
+      var maxTomb = "";
+      for (var mi0 = 0; mi0 < mids.length; mi0++) { var at0 = (tombs[mids[mi0]] && tombs[mids[mi0]].at) || ""; if (at0 > maxTomb) maxTomb = at0; }
+      /* El pico de solidez solo sobrevive si su fecha supera a la lápida
+         más reciente de cualquier módulo. */
+      if (maxTomb && typeof p.solidityPeak === "number") {
+        var pkAt = p.solidityPeakAt || null;
+        if (!pkAt || String(pkAt) <= maxTomb) return true;
+      }
+      for (var i = 0; i < mids.length; i++) {
+        var mid = mids[i], T = tombs[mid];
+        if (!T || !T.at) continue;
+        var m = null;
+        try { m = mod(mid); } catch (e) { m = null; }
+        if (m && p.answers && Array.isArray(p.answers[mid])) {
+          for (var qi = 0; qi < m.questions.length; qi++) {
+            if (String(p.answers[mid][qi] || "").trim()) {
+              var at = answerAtOf(p, mid, qi);
+              if (!at || at <= T.at) return true;
+            }
+          }
+        }
+        var fu = (p.followups && p.followups[mid]) || {};
+        var qis = Object.keys(fu);
+        for (var q = 0; q < qis.length; q++) {
+          var rec = fu[qis[q]];
+          var steps = stepsOf(rec);
+          for (var s = 0; s < steps.length; s++) {
+            var st = steps[s];
+            if (st && (!st.at || st.at <= T.at)) return true;
+          }
+          if (rec && !Array.isArray(rec.steps) && rec.answer && (!rec.at || rec.at <= T.at)) return true;
+        }
+        var cn = p.coachNotes || {};
+        var cnKeys = Object.keys(cn);
+        for (var c = 0; c < cnKeys.length; c++) {
+          if (cnKeys[c].indexOf(mid + ":") !== 0) continue;
+          var notes = cn[cnKeys[c]] || [];
+          for (var n = 0; n < notes.length; n++) {
+            if (notes[n] && (!notes[n].at || notes[n].at <= T.at)) return true;
+          }
+        }
+        var oc = p.objectiveConfirmations || [];
+        for (var o = 0; o < oc.length; o++) {
+          if (oc[o] && oc[o].mid === mid && (!oc[o].at || oc[o].at <= T.at)) return true;
+        }
+        var contra = p.contradictions || [];
+        for (var c2 = 0; c2 < contra.length; c2++) {
+          var rec2 = contra[c2];
+          if (!rec2 || rec2.resolvedModule !== mid) continue;
+          if (rec2.status === "resolved" && rec2.key !== "precio-aclarado" && rec2.key !== "reto-usado") continue;
+          var rat = rec2.resolvedAt || rec2.at || "";
+          if (!rat || rat <= T.at) return true;
+        }
+      }
+      return false;
+    }
+    /* ¿Está este proyecto en su forma canónica, es decir, fusionarlo
+       consigo mismo no lo cambiaría? Devuelve true o el motivo por el
+       que no (la fusión completa debe correr). Cada motivo es una
+       normalización que mergeProjects aplica: topes, órdenes, metas sin
+       fecha, pasos pendientes que se soltarían, lápidas con contenido
+       que borrar. Ante cualquier duda, motivo: la fusión completa es
+       siempre correcta. */
+    function projectMergeNoopShape(p) {
+      if (!p) return "sin-proyecto";
+      try {
+        var ca = p.canvas || {};
+        if (Array.isArray(ca.history) && ca.history.length > 25) return "tope-historial";
+        if (ca.viewing != null) return "lienzo-viendo";
+        var ra = (p.research && Array.isArray(p.research.searches)) ? p.research.searches : [];
+        if (ra.length > 4) return "tope-busquedas";
+        for (var i = 1; i < ra.length; i++) if ((ra[i - 1].at || "") > (ra[i].at || "")) return "busquedas-sin-orden";
+        var at8 = (p.research && Array.isArray(p.research.attempts)) ? p.research.attempts : [];
+        if (at8.length > 8) return "tope-intentos";
+        for (var j = 1; j < at8.length; j++) if ((at8[j - 1].at || "") > (at8[j].at || "")) return "intentos-sin-orden";
+        var rev = (ca.reviewedAt && typeof ca.reviewedAt === "object") ? ca.reviewedAt : {};
+        var pend = (ca.pending && typeof ca.pending === "object") ? ca.pending : {};
+        var pk = Object.keys(pend);
+        for (var k = 0; k < pk.length; k++) {
+          var rv = rev[pk[k]] || "";
+          var pe = pend[pk[k]];
+          if (rv && (!pe || !pe.at || (pe.at || "") <= rv)) return "aviso-cubierto";
+        }
+        var am = p.answerMeta || {};
+        var amKeys = Object.keys(am);
+        for (var m2 = 0; m2 < amKeys.length; m2++) {
+          var key = amKeys[m2], parts = key.split(":");
+          var txt = String((p.answers && p.answers[parts[0]] && p.answers[parts[0]][parseInt(parts[1], 10)]) || "").trim();
+          var mm = am[key];
+          if (!mm) continue;
+          if (txt && mm.at) continue;
+          /* Sin texto real o sin fecha, la fusión deja solo el stub de
+             procedencia (o borra la meta): solo es no-op si la meta YA
+             es exactamente ese stub. */
+          if (Object.keys(mm).length === 1 && mm.verdictProvenance59 != null) continue;
+          return "meta-sin-fecha";
+        }
+        var fu = p.followups || {};
+        var fuMids = Object.keys(fu);
+        for (var f = 0; f < fuMids.length; f++) {
+          var fmid = fuMids[f];
+          var qis = Object.keys(fu[fmid] || {});
+          for (var q = 0; q < qis.length; q++) {
+            var rec = fu[fmid][qis[q]];
+            if (!rec) continue;
+            var rk = Object.keys(rec);
+            for (var r2 = 0; r2 < rk.length; r2++) {
+              if (["steps", "chainSkipped", "probeMode", "probeDone", "probeSnapshot", "probeChallengedQi", "probeChallengedLabel"].indexOf(rk[r2]) < 0) return "registro-seguimiento";
+            }
+            if (!Array.isArray(rec.steps)) return "registro-seguimiento";
+            var mainTxt = String((p.answers && p.answers[fmid] && p.answers[fmid][parseInt(qis[q], 10)]) || "").trim();
+            if (mainTxt && !isUncertain(mainTxt)) {
+              for (var s = 0; s < rec.steps.length; s++) {
+                var st = rec.steps[s];
+                if (st && !String(st.answer || "").trim() && (st.kind || "chain") !== "probe") return "paso-pendiente";
+              }
+            }
+          }
+        }
+        var oc = p.objectiveConfirmations;
+        if (Array.isArray(oc)) {
+          var seenOc = {}, ocOrder = {};
+          MODULES.forEach(function (mm, ii) { ocOrder[mm.id] = ii; });
+          var prevOc = null;
+          for (var o = 0; o < oc.length; o++) {
+            var e = oc[o];
+            if (!e || e.mid == null || e.obj == null) return "confirmaciones";
+            var ok2 = e.mid + ":" + e.obj;
+            if (seenOc[ok2]) return "confirmaciones";
+            seenOc[ok2] = true;
+            var cur = (ocOrder[e.mid] != null ? ocOrder[e.mid] : 99) * 100000 + (e.afterQi || 0);
+            if (prevOc != null && cur < prevOc) return "confirmaciones";
+            prevOc = cur;
+          }
+        }
+        var contra = p.contradictions;
+        if (Array.isArray(contra)) {
+          var seenC = {};
+          for (var c = 0; c < contra.length; c++) {
+            if (!contra[c] || !contra[c].key) return "aclaraciones";
+            if (seenC[contra[c].key]) return "aclaraciones";
+            seenC[contra[c].key] = true;
+          }
+        }
+        var cn = p.coachNotes || {};
+        var cnKeys = Object.keys(cn);
+        for (var cnI = 0; cnI < cnKeys.length; cnI++) {
+          var arr = cn[cnKeys[cnI]] || [], seenN = {};
+          for (var cnJ = 0; cnJ < arr.length; cnJ++) {
+            var nk = (arr[cnJ] && arr[cnJ].at) + "||" + (arr[cnJ] && arr[cnJ].text);
+            if (seenN[nk]) return "notas-coach";
+            seenN[nk] = true;
+          }
+        }
+        var il = p.indicatorLog;
+        if (Array.isArray(il)) {
+          var seenI = {};
+          for (var i2 = 0; i2 < il.length; i2++) {
+            var ik = null;
+            try { ik = JSON.stringify(il[i2]); } catch (e) { return "registro-indicadores"; }
+            if (seenI[ik]) return "registro-indicadores";
+            seenI[ik] = true;
+          }
+        }
+        var ph = p.paymentHistory;
+        if (Array.isArray(ph)) {
+          var seenP = {};
+          for (var p2 = 0; p2 < ph.length; p2++) {
+            var it = ph[p2];
+            var pk2 = (it && (it.transactionId || it.reference || it.reportedAt)) || null;
+            var pk2s = null;
+            if (pk2 != null) pk2s = String(pk2);
+            else { try { pk2s = JSON.stringify(it); } catch (e) { return "historial-pagos"; } }
+            if (seenP[pk2s]) return "historial-pagos";
+            seenP[pk2s] = true;
+          }
+        }
+        if (projectHasRedoDroppable(p)) return "rehacer-pendiente";
+        return true;
+      } catch (e) { return "error-forma"; }
+    }
+    /* ¿Es la fusión de estos dos proyectos un no-op? Devuelve null si
+       sí, o el motivo si la fusión completa debe correr. */
+    function mergeProjectsIsNoop(a, b) {
+      if (!a || !b) return "sin-lado";
+      var fa = null, fb = null;
+      try { fa = projectFingerprint(a); fb = projectFingerprint(b); } catch (e) { return "sin-huella"; }
+      if (!fa || !fb) return "sin-huella";
+      if (fa !== fb) return "huella-distinta";
+      var shape = projectMergeNoopShape(a);
+      if (shape !== true) return shape;
+      try { if (hasStoredRedoKeyFor(a.id)) return "clave-redo"; } catch (e) { return "clave-redo"; }
+      return null;
+    }
+    /* Espejo barato de mergeAnswer: ¿gana el lado B (otro) sobre el lado
+       A (mío) en esta pregunta? Devuelve "a" (gana A: cubierto), "b"
+       (gana B: no cubierto) o null (ambiguo: solo el análisis de
+       evidencia desempataría — se vuelve a la fusión completa). */
+    function mergeAnswerWinnerCheap(aText, bText, aAt, bAt, key) {
+      var ta = String(aText == null ? "" : aText).trim();
+      var tb = String(bText == null ? "" : bText).trim();
+      if (!tb) return "a";
+      if (!ta) return "b";
+      if (ta === tb) return "a";
+      var ua = isUncertain(ta), ub = isUncertain(tb);
+      if (ua && !ub) return "b";
+      if (ub && !ua) return "a";
+      if (dupFullSourceKey(key)) {
+        var covA = !ua && moneySpans(ta).length >= 2, covB = !ub && moneySpans(tb).length >= 2;
+        if (covA && !covB) return "a";
+        if (covB && !covA) return "b";
+      }
+      if (aAt && bAt) {
+        if (bAt > aAt) return "b";
+        if (aAt > bAt) return "a";
+      } else if (bAt && !aAt) return "b";
+      else if (aAt && !bAt) return "a";
+      if (tb.length !== ta.length) return tb.length > ta.length ? "b" : "a";
+      return null;
+    }
+    /* ¿Trae `other` respuestas que `mine` no tiene (las que la fusión
+       adoptaría del otro lado)? Devuelve {ahead, missing} o
+       {ambiguous:true} si solo la evidencia desempataría. `mine` y
+       `other` son proyectos (no tiendas). */
+    function projectAheadCheck(mine, other) {
+      var missing = 0;
+      try {
+        MODULES.forEach(function (m) {
+          var ma = (mine.answers && mine.answers[m.id]) || [];
+          var oa = (other.answers && other.answers[m.id]) || [];
+          var redoT = null;
+          try { redoT = newestRedoTombstone(mine, other, m.id); } catch (e) { redoT = null; }
+          for (var qi = 0; qi < m.questions.length; qi++) {
+            var ot = String(oa[qi] || "").trim();
+            if (!ot) continue;
+            var oAt = answerAtOf(other, m.id, qi);
+            if (redoT && (!oAt || oAt <= redoT.at)) continue;
+            var mt = String(ma[qi] || "").trim();
+            var mAt = answerAtOf(mine, m.id, qi);
+            var w = null;
+            try { w = mergeAnswerWinnerCheap(mt, ot, mAt, oAt, m.id + ":" + qi); } catch (e) { w = null; }
+            if (w === null) throw { ambiguous69: true };
+            if (w === "b") missing++;
+          }
+        });
+        var fu = other.followups || {};
+        var fuMids = Object.keys(fu);
+        for (var f = 0; f < fuMids.length; f++) {
+          var fmid = fuMids[f];
+          var redoTf = null;
+          try { redoTf = newestRedoTombstone(mine, other, fmid); } catch (e) { redoTf = null; }
+          var qis = Object.keys(fu[fmid] || {});
+          for (var q = 0; q < qis.length; q++) {
+            var steps = stepsOf(fu[fmid][qis[q]]);
+            for (var s = 0; s < steps.length; s++) {
+              var st = steps[s];
+              if (!st || !String(st.answer || "").trim()) continue;
+              if (redoTf && (!st.at || st.at <= redoTf.at)) continue;
+              var mSteps = stepsOf(mine.followups && mine.followups[fmid] && mine.followups[fmid][qis[q]]);
+              var found = null;
+              for (var ms = 0; ms < mSteps.length; ms++) {
+                if (String((mSteps[ms] && mSteps[ms].probe) || "") === String(st.probe || "")) { found = mSteps[ms]; break; }
+              }
+              if (!found) { missing++; continue; }
+              var w2 = null;
+              try { w2 = mergeAnswerWinnerCheap(found.answer || "", st.answer || "", found.at || null, st.at || null, undefined); } catch (e) { w2 = null; }
+              if (w2 === null) throw { ambiguous69: true };
+              if (w2 === "b") missing++;
+            }
+          }
+        }
+      } catch (e) {
+        return { ambiguous: true };
+      }
+      return { ahead: missing > 0, missing: missing };
+    }
+    /* Forma tienda solo de lectura, sin copiar: una tienda ya lo es; un
+       proyecto único se envuelve. Nunca muta lo que recibe. */
+    function toStoreShapeLight(shape) {
+      if (!shape) return { projects: {}, deleted: {}, activeProjectId: null };
+      if (shape.projects && typeof shape.projects === "object") return shape;
+      if (shape.project && shape.answers) {
+        var w = { app: "analia", version: 3, activeProjectId: shape.id || null, projects: {}, deleted: {} };
+        if (shape.id) w.projects[shape.id] = shape;
+        return w;
+      }
+      return { projects: {}, deleted: {}, activeProjectId: null };
+    }
+    /* ¿Trae la tienda `other` respuestas que la tienda `mine` no tiene?
+       Devuelve {ahead, missing} o {ambiguous:true}. Solo recorre los
+       proyectos de `other` (lo guardado / lo que llegó), nunca toda la
+       tienda en memoria. */
+    function storedAheadCheck(mineShape, otherShape) {
+      var missing = 0;
+      try {
+        var mine = toStoreShapeLight(mineShape);
+        var other = toStoreShapeLight(otherShape);
+        var mProjs = mine.projects || {}, oProjs = other.projects || {};
+        var mDel = mine.deleted || {};
+        var ids = Object.keys(oProjs);
+        for (var i = 0; i < ids.length; i++) {
+          var id = ids[i];
+          var op = oProjs[id], mp = mProjs[id];
+          if (!mp) {
+            /* Un proyecto que yo no tengo: solo es avance si trae
+               contenido y no lo borré a propósito con lápida. */
+            var tomb = mDel[id];
+            if (tomb) {
+              var drops = false;
+              try { drops = tombstoneDrops(tomb, op); } catch (e) { drops = false; }
+              if (drops) continue;
+            }
+            if (projectHasContentCheap(op)) {
+              missing += projectAnswerCount(op) + projectFollowupAnsweredCount(op);
+            }
+            continue;
+          }
+          var fmp = null, fop = null;
+          try { fmp = projectFingerprint(mp); fop = projectFingerprint(op); } catch (e) { fmp = null; fop = null; }
+          if (fmp && fop && fmp === fop) continue;
+          var r = projectAheadCheck(mp, op);
+          if (r.ambiguous) return { ambiguous: true };
+          if (r.ahead) missing += r.missing;
+        }
+      } catch (e) { return { ambiguous: true }; }
+      return { ahead: missing > 0, missing: missing };
+    }
+    /* ¿Trae la tienda fusionada algo que la nube no tiene? Comparación
+       por huella canónica por proyecto (sin savedAt): si cada proyecto,
+       las lápidas y el proyecto activo coinciden, la nube ya trae todo
+       y no se sube nada. Cualquier diferencia (o duda) sube, como antes. */
+    function storeBringsNewVsCloud(mergedStore, cloudShape) {
+      try {
+        var mProjs = (mergedStore && mergedStore.projects) || {};
+        var cProjs = (cloudShape && cloudShape.projects) || {};
+        var mIds = Object.keys(mProjs), cIds = Object.keys(cProjs);
+        if (mIds.length !== cIds.length) return true;
+        for (var i = 0; i < mIds.length; i++) {
+          var id = mIds[i];
+          if (!cProjs[id]) return true;
+          var fm = projectFingerprint(mProjs[id]), fc = projectFingerprint(cProjs[id]);
+          if (fm == null || fc == null || fm !== fc) return true;
+        }
+        var mDel = null, cDel = null;
+        try { mDel = stableStringify((mergedStore && mergedStore.deleted) || {}); } catch (e) { return true; }
+        try { cDel = stableStringify((cloudShape && cloudShape.deleted) || {}); } catch (e) { return true; }
+        if (mDel !== cDel) return true;
+        if (((mergedStore && mergedStore.activeProjectId) || null) !== ((cloudShape && cloudShape.activeProjectId) || null)) return true;
+        return false;
+      } catch (e) { return true; }
+    }
+
     /* mergedAnswers (opcional) es la copia fusionada de respuestas
        principales: una repregunta pendiente no sobrevive si su
        pregunta ya tiene una respuesta real ahí (v17.27 WS3). */
@@ -12466,7 +13009,7 @@
       return v.at || v.deletedAt || "";
     }
     function makeTombstone(p) {
-      var s = projectContentScore(p);
+      var s = { answered: projectAnswerCount(p) };
       return { at: new Date().toISOString(), contentAt: newestContentAt(p), savedAt: (p && p.savedAt) || null, answered: s.answered };
     }
     function tombstoneDrops(tombVal, proj) {
@@ -12483,7 +13026,7 @@
          restoredAt), así que borrar después de restaurar sigue
          borrando de verdad. */
       if (proj.restoredAt && proj.restoredAt >= tAt) return false;
-      var otherAnswered = projectContentScore(proj).answered;
+      var otherAnswered = projectAnswerCount(proj);
       if (typeof tombVal === "object" && typeof tombVal.answered === "number" && otherAnswered > tombVal.answered) return false;
       var contentAt = newestContentAt(proj);
       if (contentAt && contentAt >= tAt) return false;
@@ -12582,6 +13125,63 @@
       return out;
     }
     function answerAtOf(proj, mid, qi) { var mm = proj && proj.answerMeta && proj.answerMeta[mid + ":" + qi]; return (mm && typeof mm.at === "string") ? mm.at : ""; }
+    /* v17.69 · Lote 4: el rehacer NO borra la conversación. Cada
+       respuesta reemplazada —por rehacer el componente, por editarla
+       o por re-escribirla— pasa al historial de esa pregunta
+       (proj.answerHistory, clave "mid:qi" para la principal y
+       "mid:qi:paso" para la repregunta), con su fecha/hora original.
+       La vigente sigue siendo state.answers / el paso; el historial
+       es solo registro: nada vivo lo lee como respuesta (veredictos,
+       fichas, lienzo y solidez siguen leyendo la vigente). Tope de 10
+       versiones por pregunta: el registro no crece sin límite. */
+    var ANSWER_HISTORY_MAX = 10;
+    function answerHistoryList(proj, key) {
+      if (!proj || !proj.answerHistory || !Array.isArray(proj.answerHistory[key])) return [];
+      return proj.answerHistory[key];
+    }
+    function archiveAnswerVersion(proj, key, text, at) {
+      if (!proj || text == null || String(text).trim() === "") return false;
+      var t = String(text);
+      if (!proj.answerHistory) proj.answerHistory = {};
+      var list = proj.answerHistory[key];
+      if (!Array.isArray(list)) list = proj.answerHistory[key] = [];
+      var entryAt = (typeof at === "string" && at) ? at : new Date().toISOString();
+      var dup = false;
+      list.forEach(function (e) { if (e && e.text === t && e.at === entryAt) dup = true; });
+      if (dup) return false;
+      list.push({ text: t, at: entryAt });
+      list.sort(function (x, y) { return (x.at || "") < (y.at || "") ? -1 : (x.at || "") > (y.at || "") ? 1 : 0; });
+      if (list.length > ANSWER_HISTORY_MAX) list.splice(0, list.length - ANSWER_HISTORY_MAX);
+      return true;
+    }
+    /* v17.69 · Lote 4: fusión del historial: unión por clave, sin
+       duplicar la misma versión (mismo texto y fecha). La lápida de
+       rehacer NO lo toca: la lápida impide resucitar la respuesta
+       como vigente, no borrar su registro — por eso el historial
+       sobrevive a la fusión aunque la respuesta vigente se haya
+       rehecho después. */
+    function mergeAnswerHistory(ha, hb) {
+      var out = {};
+      [ha, hb].forEach(function (h) {
+        if (!h || typeof h !== "object") return;
+        Object.keys(h).forEach(function (k) {
+          var list = h[k];
+          if (!Array.isArray(list)) return;
+          if (!out[k]) out[k] = [];
+          list.forEach(function (e) {
+            if (!e || e.text == null || String(e.text).trim() === "") return;
+            var dup = out[k].some(function (x) { return x.text === e.text && x.at === e.at; });
+            if (!dup) out[k].push({ text: e.text, at: (typeof e.at === "string" && e.at) ? e.at : "" });
+          });
+        });
+      });
+      Object.keys(out).forEach(function (k) {
+        out[k].sort(function (x, y) { return (x.at || "") < (y.at || "") ? -1 : (x.at || "") > (y.at || "") ? 1 : 0; });
+        if (out[k].length > ANSWER_HISTORY_MAX) out[k] = out[k].slice(out[k].length - ANSWER_HISTORY_MAX);
+        if (!out[k].length) delete out[k];
+      });
+      return out;
+    }
     /* Respuestas que una lápida de rehacer borra de verdad, contadas para
        eximir a la guarda de no-pérdida: las de la otra copia que la fusión
        dejó vacías en un módulo con lápida. */
@@ -12612,7 +13212,7 @@
     }
     function projectHasContent(p) {
       if (!p) return false;
-      if (projectContentScore(p).answered > 0) return true;
+      if (projectAnswerCount(p) > 0) return true;
       var fu = p.followups || {}, found = false;
       Object.keys(fu).forEach(function (mid) {
         Object.keys(fu[mid] || {}).forEach(function (qi) {
@@ -12624,11 +13224,13 @@
     /* Claves de preguntas respondidas de una tienda: lo que decide si dos
        copias divergen de verdad en contenido (aviso de fusión). */
     function answeredKeysOfStore(shape) {
+      /* v17.69 · Lote 1: leer la forma tal cual, sin copiarla: el
+         relleno de respuestas no cambia qué claves están respondidas. */
       var keys = {};
       try {
-        var s = toStoreShape(shape);
-        Object.keys(s.projects || {}).forEach(function (id) {
-          var pr = s.projects[id];
+        var projs = (shape && shape.projects) || {};
+        Object.keys(projs).forEach(function (id) {
+          var pr = projs[id];
           MODULES.forEach(function (m) {
             var arr = (pr.answers && pr.answers[m.id]) || [];
             for (var qi = 0; qi < m.questions.length; qi++) {
@@ -12652,11 +13254,15 @@
        baja el total de respuestas— se negaría siempre y la lápida no
        llegaría nunca a la nube. */
     function tombstonedDropsIn(mergedStore, otherShape) {
+      /* v17.69 · Lote 1: leer los proyectos tal cual, sin copiar la
+         tienda entera (la copia solo se hace si no es forma tienda). */
       var out = {};
       try {
-        var o = toStoreShape(otherShape);
+        var oProjs = null;
+        if (otherShape && otherShape.projects && typeof otherShape.projects === "object") oProjs = otherShape.projects;
+        else { try { oProjs = (toStoreShape(otherShape).projects) || {}; } catch (e2) { oProjs = {}; } }
         Object.keys((mergedStore && mergedStore.deleted) || {}).forEach(function (id) {
-          var p = o.projects && o.projects[id];
+          var p = oProjs && oProjs[id];
           if (p && tombstoneDrops(mergedStore.deleted[id], p)) out[id] = true;
         });
       } catch (e) {}
@@ -12672,7 +13278,7 @@
         if (oid === id) return;
         var q = store.projects[oid];
         if (normProjectName(q.project.name) !== n) return;
-        var s = projectContentScore(q).answered;
+        var s = projectAnswerCount(q);
         if (s > bestScore) { bestScore = s; best = q; }
       });
       return best;
@@ -12689,7 +13295,7 @@
       var other = findDuplicateOf(id);
       if (!other) { toast("Este proyecto no tiene duplicado con el mismo nombre."); return false; }
       if (!checkTabFresh()) { markTabStale("la otra ventana tiene respuestas que esta no tiene"); toast("Tienes abierta una versión más reciente en otra ventana. Recarga esta página para trabajar sobre esa versión y no perder nada."); return false; }
-      var ks = projectContentScore(keeper).answered, os = projectContentScore(other).answered;
+      var ks = projectAnswerCount(keeper), os = projectAnswerCount(other);
       var keep = keeper, lose = other;
       if (os > ks || (os === ks && String(other.createdAt || "") < String(keeper.createdAt || ""))) { keep = other; lose = keeper; }
       var snap = null, snapStateId = state ? state.id : null;
@@ -12733,8 +13339,25 @@
     }
     window.__mergeSummaryText = mergeSummaryText;
     function mergeProjects(a, b) {
-      if (!a) { var bHas = projectHasContent(b); return { proj: JSON.parse(JSON.stringify(b)), changed: bHas, fromA: 0, fromB: projectContentScore(b).answered, adoptedFromB: bHas, adoptedAnswersFromB: bHas }; }
-      if (!b) return { proj: JSON.parse(JSON.stringify(a)), changed: false, fromA: projectContentScore(a).answered, fromB: 0, adoptedFromB: false, adoptedAnswersFromB: false };
+      if (window.__lote1Stats) window.__lote1Stats.mergeProjects++;
+      if (!a) { var bHas = projectHasContent(b); return { proj: JSON.parse(JSON.stringify(b)), changed: bHas, fromA: 0, fromB: projectAnswerCount(b), adoptedFromB: bHas, adoptedAnswersFromB: bHas }; }
+      if (!b) return { proj: JSON.parse(JSON.stringify(a)), changed: false, fromA: projectAnswerCount(a), fromB: 0, adoptedFromB: false, adoptedAnswersFromB: false };
+      /* v17.69 · Lote 1 (raíz): atajo de fusión idéntica. Si las dos
+         copias del proyecto son iguales en contenido (misma huella
+         canónica, sin savedAt) y el proyecto ya está en su forma
+         canónica —fusionarlo consigo mismo no lo cambiaría—, la fusión
+         es un no-op: se devuelve una copia de A con savedAt al máximo
+         de ambos lados, sin recorrer preguntas, repreguntas ni puntajes.
+         Si hay CUALQUIER duda, se sigue por la fusión completa de
+         siempre (el motivo queda en window.__lote1Stats.reasons). */
+      var noopWhy69 = mergeProjectsIsNoop(a, b);
+      if (!noopWhy69) {
+        if (window.__lote1Stats) window.__lote1Stats.noop++;
+        var noopOut69 = JSON.parse(JSON.stringify(a));
+        noopOut69.savedAt = (a.savedAt && b.savedAt) ? (a.savedAt > b.savedAt ? a.savedAt : b.savedAt) : (a.savedAt || b.savedAt || null);
+        return { proj: noopOut69, changed: false, fromA: projectAnswerCount(a), fromB: 0, adoptedFromB: false, adoptedAnswersFromB: false };
+      }
+      if (window.__lote1Stats) window.__lote1Stats.reasons[noopWhy69] = (window.__lote1Stats.reasons[noopWhy69] || 0) + 1;
       var out = JSON.parse(JSON.stringify(a));
       var changed = false, fromA = 0, fromB = 0, adoptedFromB = false, adoptedAnsB = false;
       /* v17.25 · Los conteos se calculan bajo UNA sola etapa (la de A,
@@ -12742,7 +13365,10 @@
          propia etapa y el ganador cambiaba con el orden de la fusión. */
       var mgStageAll = (a.project && a.project.stage) || (b.project && b.project.stage) || "";
       var mgSizeAll = (a.project && a.project.size) || (b.project && b.project.size) || "";
-      var scoreA = projectContentScore(a, mgStageAll, mgSizeAll), scoreB = projectContentScore(b, mgStageAll, mgSizeAll);
+      /* v17.69 · Lote 1: el conteo de respuestas es barato; la evidencia
+         solo se calcula si dos campos del proyecto difieren y el conteo
+         empata (ver el bucle de campos abajo). */
+      var ansA69 = projectAnswerCount(a), ansB69 = projectAnswerCount(b);
       if (!out.answerMeta) out.answerMeta = {};
       MODULES.forEach(function (m) {
         if (!Array.isArray(out.answers[m.id])) out.answers[m.id] = [];
@@ -12926,6 +13552,12 @@
         return rat ? rat > T3.at : false;
       });
       out.contradictions = contraArr;
+      /* v17.69 · Lote 4: el historial de versiones rehechas/editadas
+         sobrevive a la fusión (unión por clave, sin duplicados) y la
+         lápida de rehacer no lo borra (ver mergeAnswerHistory). */
+      var ahMerged69 = mergeAnswerHistory(a.answerHistory, b.answerHistory);
+      if (stableStringify(ahMerged69) !== stableStringify(a.answerHistory || {})) { changed = true; adoptedFromB = true; }
+      if (Object.keys(ahMerged69).length || a.answerHistory) out.answerHistory = ahMerged69;
       var notesMerged = mergeCanvasNotes(a.canvasNotes, b.canvasNotes);
       if (stableStringify(notesMerged) !== stableStringify(a.canvasNotes || {})) { changed = true; adoptedFromB = true; }
       out.canvasNotes = notesMerged;
@@ -13156,7 +13788,11 @@
         var va = (a.project && a.project[f]) || "", vb = (b.project && b.project[f]) || "";
         if (!va && vb) { out.project[f] = vb; changed = true; adoptedFromB = true; }
         else if (va && vb && va !== vb) {
-          var winner = (scoreB.answered > scoreA.answered || (scoreB.answered === scoreA.answered && scoreB.evidence > scoreA.evidence)) ? "b" : "a";
+          var winner = (function () {
+            if (ansB69 > ansA69) return "b";
+            if (ansB69 < ansA69) return "a";
+            return projectEvidenceCount(b, mgStageAll, mgSizeAll) > projectEvidenceCount(a, mgStageAll, mgSizeAll) ? "b" : "a";
+          })();
           if (winner === "b") { out.project[f] = vb; changed = true; adoptedFromB = true; }
         }
       });
@@ -13232,6 +13868,7 @@
       var pkFacA = (typeof a.factorPeak === "number") ? a.factorPeak : 0;
       var pkFacB = (typeof b.factorPeak === "number") ? b.factorPeak : 0;
       if (pkFacB > pkFacA) { out.factorPeak = pkFacB; changed = true; adoptedFromB = true; }
+      if (window.__lote1Stats) window.__lote1Stats.full++;
       return { proj: out, changed: changed, fromA: fromA, fromB: fromB, adoptedFromB: adoptedFromB, adoptedAnswersFromB: adoptedAnsB };
     }
     /* v17.27 (WS2) · Lápidas con dientes y fusión sin falsos positivos.
@@ -13274,9 +13911,9 @@
           var only = pa || pb;
           if (tb && tombstoneDrops(tb, only)) return;
           out.projects[id] = JSON.parse(JSON.stringify(only));
-          if (pa) { fromA += projectContentScore(pa).answered; }
+          if (pa) { fromA += projectAnswerCount(pa); }
           else {
-            fromB += projectContentScore(pb).answered;
+            fromB += projectAnswerCount(pb);
             if (projectHasContent(pb)) { changed = true; adoptedFromB = true; adoptedAnswersFromB = true; }
           }
           if (tb) { delete out.deleted[id]; changed = true; }
@@ -13284,7 +13921,7 @@
       });
       if (stableStringify(out.deleted) !== stableStringify(A.deleted || {})) changed = true;
       var actA = A.projects[A.activeProjectId], actB = B.projects[B.activeProjectId];
-      var sA = actA ? projectContentScore(actA).answered : -1, sB = actB ? projectContentScore(actB).answered : -1;
+      var sA = actA ? projectAnswerCount(actA) : -1, sB = actB ? projectAnswerCount(actB) : -1;
       /* v17.55 · OBS-E: el proyecto activo local no lo roba la nube por
          tener más respuestas (tras un rehacer, el local tiene menos y
          la nube apuntaba al proyecto de la prueba anterior). */
@@ -13302,6 +13939,24 @@
       if (!raw) return null;
       var incoming = null;
       try { incoming = JSON.parse(raw); } catch (e) { return null; }
+      /* v17.69 · Lote 1 (raíz): la comprobación ya no es una fusión
+         completa en cada guardado: el espejo barato recorre solo los
+         proyectos de la copia guardada y decide por contenido (texto,
+         incertidumbre, fecha, longitud). Solo las RESPUESTAS marcan la
+         pestaña como vieja, como antes (v17.25). Si el espejo no puede
+         decidir (empate por evidencia), se vuelve a la fusión completa. */
+      var chk = null;
+      try { chk = storedAheadCheck(store || state, incoming); } catch (e) { chk = null; }
+      if (!chk || chk.ambiguous) return storedCopyAheadFull(raw, incoming);
+      if (window.__lote1Stats) window.__lote1Stats.storedAheadCheap++;
+      return chk.ahead ? { missing: chk.missing } : null;
+    }
+    /* La comprobación vieja (fusión completa), solo como respaldo cuando
+       el espejo barato no puede decidir (empate por evidencia). */
+    function storedCopyAheadFull(raw, incoming) {
+      if (window.__lote1Stats) window.__lote1Stats.storedAheadFull++;
+      if (!state) return null;
+      if (!raw) return null;
       var merged = null;
       try { merged = mergeStores(toStoreShape(store || state), toStoreShape(incoming)); } catch (e) { return null; }
       /* v17.25 · Solo las RESPUESTAS (principales o de seguimiento)
@@ -13363,19 +14018,44 @@
        reciente para que la vieja no quede flotando en la nube. */
     function handleExternalStoreChange(incoming) {
       if (!state || !incoming) return;
-      var merged = null;
-      try { merged = mergeStores(toStoreShape(store || state), toStoreShape(incoming)); } catch (e) { return; }
-      if (!merged) return;
-      if (merged.stats.adoptedAnswersFromB) {
-        markTabStale("guardó " + (merged.stats.fromB || "algunas") + " respuesta(s) que esta pestaña no tiene");
+      /* v17.69 · Lote 1 (raíz): el evento storage ya no dispara una
+         fusión completa: el espejo barato decide si lo que llegó trae
+         respuestas que aquí no hay (pestaña vieja) o si, al revés, esta
+         pestaña trae respuestas que lo que llegó no tiene (re-afirmar).
+         Si el espejo no puede decidir, se vuelve a la fusión completa. */
+      var chk = null;
+      try { chk = storedAheadCheck(store || state, incoming); } catch (e) { chk = null; }
+      if (!chk || chk.ambiguous) {
+        if (window.__lote1Stats) window.__lote1Stats.extFull++;
+        var merged = null;
+        try { merged = mergeStores(toStoreShape(store || state), toStoreShape(incoming)); } catch (e) { return; }
+        if (!merged) return;
+        if (merged.stats.adoptedAnswersFromB) {
+          markTabStale("guardó " + (merged.stats.fromB || "algunas") + " respuesta(s) que esta pestaña no tiene");
+          return;
+        }
+        if (merged.stats.fromA > 0 && merged.changed) {
+          /* v17.32 (WS5) · La re-afirmación solo sube si persist() escribió
+             algo nuevo: si la copia ya estaba guardada, no hay ciclo de
+             nube que disparar ni indicador que mover. */
+          var wroteNew = persist();
+          if (wroteNew && !lastPersistSkipped && window.__cloudSaveNow) window.__cloudSaveNow();
+        }
         return;
       }
-      if (merged.stats.fromA > 0 && merged.changed) {
+      if (window.__lote1Stats) window.__lote1Stats.extCheap++;
+      if (chk.ahead) {
+        markTabStale("guardó " + (chk.missing || "algunas") + " respuesta(s) que esta pestaña no tiene");
+        return;
+      }
+      var rev = null;
+      try { rev = storedAheadCheck(incoming, store || state); } catch (e) { rev = null; }
+      if (rev && !rev.ambiguous && rev.ahead) {
         /* v17.32 (WS5) · La re-afirmación solo sube si persist() escribió
            algo nuevo: si la copia ya estaba guardada, no hay ciclo de
            nube que disparar ni indicador que mover. */
-        var wroteNew = persist();
-        if (wroteNew && !lastPersistSkipped && window.__cloudSaveNow) window.__cloudSaveNow();
+        var wroteNew2 = persist();
+        if (wroteNew2 && !lastPersistSkipped && window.__cloudSaveNow) window.__cloudSaveNow();
       }
     }
     /* «Fusionar y seguir aquí»: adopta en esta pestaña todo lo que la copia
@@ -13667,14 +14347,18 @@
       }
     }
 
-    /* v17.34 (WS8) · F12c: el estado de guardado también vive EN
+    /* v17.34 (WS8) · F12c: el estado de guardado también vivía EN
        LA CONVERSACIÓN (#saveStatusChat, en .chat-top): la única
        línea que había vivía en la barra lateral (#projectBox) y
        desaparecía con la barra colapsada (.app.side-collapsed
-       .project-box { display: none }). El mismo texto en los dos
-       sitios: cada persist() ya llama a renderSaveStatus(), así
-       que el indicador del chat se actualiza con cada guardado
-       sin tocar ningún llamador. */
+       .project-box { display: none }).
+       v17.69 · Lote 3: ese espejo del chat se quitó con el bloque
+       superior de la conversación. El aviso sigue vivo en la barra
+       lateral (#saveStatus), en Resumen/Modelo/Informes/Plan
+       ([data-save-status]), en la bienvenida (#welcomeSaveCopy) y
+       en la píldora de la cabecera (#chatStatusPill68), que se
+       actualizan en cada renderSaveStatus() sin tocar ningún
+       llamador. */
     /* v17.68 · Lote UI-CHAT-68: píldora de estado de la cabecera del
        chat. Muestra el estado REAL de Analía, no un texto fijo.
        Mapa estado -> texto (prioridad en este orden):
@@ -13718,8 +14402,7 @@
 
     function renderSaveStatus() {
       renderSaveStatusInner();
-      var el = $("saveStatus"), elChat = $("saveStatusChat");
-      if (el && elChat) { elChat.textContent = el.textContent || ""; elChat.className = el.className; }
+      var el = $("saveStatus"); /* v17.69 · Lote 3: sin espejo en el chat */
       /* v17.58 · Lote A (punto 32): el indicador vive también en
          Resumen, Modelo, Informes y Plan ([data-save-status]): con la
          barra colapsada no hay vista sin señal de guardado. */
@@ -14667,8 +15350,10 @@
       $("chatEmpty").hidden = true;
       $("chatTop").style.display = "";
       $("chatGrid").style.display = "";
-      $("chatTitle").textContent = m.name + " (" + codeOf(m.id) + ")";
-      $("chatSubtitle").textContent = state.project.name + " — Activa tu acceso para seguir";
+      /* v17.69 · Lote 3: la cabecera del componente ya no vive en la
+         conversación: estos dos escritos van guardados. */
+      var ctPay = $("chatTitle"); if (ctPay) ctPay.textContent = m.name + " (" + codeOf(m.id) + ")";
+      var csPay = $("chatSubtitle"); if (csPay) csPay.textContent = state.project.name + " — Activa tu acceso para seguir";
       renderTabs();
       var p = ensurePayment();
       var renewal = renewalDue();
@@ -15116,6 +15801,22 @@
       var edit = (meta && meta.editable) ? '<button class="edit-btn" type="button" data-edit="' + esc(meta.mid) + ":" + meta.qi + stepSuffix + '">Editar</button>' : "";
       var key = (meta && meta.mid) ? ' data-ans="' + esc(meta.mid) + ":" + meta.qi + stepSuffix + '"' : "";
       return '<div class="msg user"' + key + '><div class="bubble">' + edit + esc(text) + mm + "</div></div>";
+    }
+    /* v17.69 · Lote 4: las versiones anteriores de una respuesta (rehacer o
+       editar) se ven bajo la vigente, marcadas como versión anterior con su
+       fecha. La vigente no se toca: misma burbuja, misma marca de guardado. */
+    function answerHistoryHtml(mid, qi, stepIdx) {
+      var key = mid + ":" + qi + ((stepIdx != null) ? ":" + stepIdx : "");
+      var list = answerHistoryList(state, key);
+      if (!list.length) return "";
+      var html = "";
+      list.forEach(function (e) {
+        if (!e || e.text == null || String(e.text).trim() === "") return;
+        var when = "";
+        try { when = fmtDateISO(e.at) + " · " + timeStr(e.at); } catch (e69f) { when = e.at || ""; }
+        html += '<div class="msg user"><div class="bubble prev-answer"><span class="mmeta">Versión anterior · ' + esc(when) + '</span>' + esc(e.text) + "</div></div>";
+      });
+      return html;
     }
     function ansMetaAt(mid, qi) {
       if (!state || !state.answerMeta) return "";
@@ -23931,8 +24632,10 @@
          originó. Antes, el mero hecho de abrirlo lo borraba. */
       var blocker = executionBlocker(m.id);
       var isLocked = !!blocker && !moduleFullyComplete(m.id);
-      $("chatTitle").textContent = m.name + " (" + codeOf(m.id) + ")";
-      $("chatSubtitle").textContent = state.project.name + " — " + answeredCount(m.id) + " de " + m.questions.length + " preguntas respondidas" + (isLocked ? " · En pausa" : "") + (m.id === "M13" && taskPendingReport() ? " · Tarea de cierre asignada: falta el reporte del resultado" : "") + (m.id === "M13" && taskReported() ? (taskExecutionState() === "verified" ? " · Tarea de cierre verificada" : taskExecutionState() === "noexec" ? " · Tarea reportada: sin ejecución" : " · Tarea reportada: falta verificar la ejecución") : "");
+      /* v17.69 · Lote 3: la cabecera del componente ya no vive en la
+         conversación: estos dos escritos van guardados. */
+      var ctChat = $("chatTitle"); if (ctChat) ctChat.textContent = m.name + " (" + codeOf(m.id) + ")";
+      var csChat = $("chatSubtitle"); if (csChat) csChat.textContent = state.project.name + " — " + answeredCount(m.id) + " de " + m.questions.length + " preguntas respondidas" + (isLocked ? " · En pausa" : "") + (m.id === "M13" && taskPendingReport() ? " · Tarea de cierre asignada: falta el reporte del resultado" : "") + (m.id === "M13" && taskReported() ? (taskExecutionState() === "verified" ? " · Tarea de cierre verificada" : taskExecutionState() === "noexec" ? " · Tarea reportada: sin ejecución" : " · Tarea reportada: falta verificar la ejecución") : "");
       renderTabs();
       if (paymentGateApplies(m.id)) { renderPaywall(m); return; }
       /* v17.33 (WS1c) · H1: la invalidación del cero va ANTES de pintar nada: el aviso del modo armado se pinta antes que el hilo, así que invalidar dentro del bucle llegaba tarde para ese renderizado. */
@@ -24022,6 +24725,7 @@
         t += analiaBubble("<strong>Por qué te lo pregunto:</strong> " + esc(q.why));
         if (q.exige) t += analiaBubble("<strong>Lo que yo busco con esto:</strong> " + esc(q.exige));
         t += userBubble(state.answers[m.id][i], { mid: m.id, qi: i, at: ansMetaAt(m.id, i), editable: true });
+        t += answerHistoryHtml(m.id, i); /* v17.69 · Lote 4: versiones anteriores bajo la vigente */
         /* v17.24 · La burbuja principal se evalúa sobre todo lo acumulado
            de la pregunta: cuando la repregunta trae el dato, el veredicto
            sube aquí mismo, igual que en la solidez del componente. */
@@ -24075,6 +24779,7 @@
                puede editar, igual que la principal (mismo botón, mismo
                guardado): el paso se identifica por mid:qi:paso. */
             t += userBubble(st.answer, { mid: m.id, qi: i, editable: true, followup: true, stepIdx: sj, at: st.at });
+            t += answerHistoryHtml(m.id, i, sj); /* v17.69 · Lote 4: versiones anteriores bajo la vigente */
             /* El resumen cita la ÚLTIMA respuesta (la repregunta que se
                acaba de contestar), no la primera del objetivo. La solidez
                se sigue evaluando sobre todo lo acumulado. */
@@ -24599,6 +25304,22 @@
              re-responder; el registro (searches, seenAt, attempts)
              sobrevive intacto. */
           ui.redoConfirmFor = null;
+          /* v17.69 · Lote 4: el rehacer NO borra la conversación: las
+             respuestas que tenía el componente pasan al historial de
+             cada pregunta (con su fecha original) antes de borrarse;
+             la lápida sigue impidiendo que resuciten como vigentes. */
+          try {
+            (state.answers[m.id] || []).forEach(function (ra, rqi) {
+              if (ra && String(ra).trim()) archiveAnswerVersion(state, m.id + ":" + rqi, ra, (state.answerMeta && state.answerMeta[m.id + ":" + rqi] && state.answerMeta[m.id + ":" + rqi].at) || null);
+            });
+            var fuRedo69 = state.followups && state.followups[m.id];
+            if (fuRedo69) Object.keys(fuRedo69).forEach(function (rqi) {
+              var recR69 = fuRedo69[rqi];
+              (recR69 && recR69.steps || []).forEach(function (stR69, sidx69) {
+                if (stR69 && stR69.answer && String(stR69.answer).trim()) archiveAnswerVersion(state, m.id + ":" + rqi + ":" + sidx69, stR69.answer, stR69.at || null);
+              });
+            });
+          } catch (eHist69) {}
           state.answers[m.id] = m.questions.map(function () { return ""; });
           if (state.followups[m.id]) delete state.followups[m.id];
           /* v17.32 (WS4) · Rehacer borra también los veredictos
@@ -29047,6 +29768,13 @@
           if (dupPrev57) { toast("Ya me contaste eso en la pregunta anterior: dime lo que pide esta pregunta."); clearActiveMode(); return false; }
         }
       }
+      /* v17.69 · Lote 4: si este hueco ya tenía una respuesta (re-escritura
+         por cualquier camino), la anterior pasa al historial con su fecha
+         antes de reemplazarse. */
+      try {
+        var prevMain69 = state.answers[m.id][step];
+        if (prevMain69 && String(prevMain69).trim() && prevMain69 !== text) archiveAnswerVersion(state, m.id + ":" + step, prevMain69, (state.answerMeta && state.answerMeta[m.id + ":" + step] && state.answerMeta[m.id + ":" + step].at) || null);
+      } catch (eHist69) {}
       state.answers[m.id][step] = text;
       /* v17.40 · F8: si este texto resolvió una aclaración (doble
          uso), la foto de cifras se vuelve a tomar DESPUÉS de
@@ -29730,6 +30458,17 @@
         /* v17.35 (WS6) · N4: editar una repregunta guarda en el paso
            (misma re-congelación del veredicto y del lienzo que la
            principal); la principal sigue su camino de siempre. */
+        /* v17.69 · Lote 4: editar NO borra la conversación: la respuesta que
+           se reemplaza pasa al historial con su fecha original. */
+        try {
+          if (isFuEdit) {
+            var fuPrev69 = fuRec(mid, qi).steps[stepIdx];
+            if (fuPrev69 && fuPrev69.answer && String(fuPrev69.answer).trim() && fuPrev69.answer !== val) archiveAnswerVersion(state, mid + ":" + qi + ":" + stepIdx, fuPrev69.answer, fuPrev69.at || null);
+          } else {
+            var mainPrev69 = state.answers[mid][qi];
+            if (mainPrev69 && String(mainPrev69).trim() && mainPrev69 !== val) archiveAnswerVersion(state, mid + ":" + qi, mainPrev69, (state.answerMeta && state.answerMeta[mid + ":" + qi] && state.answerMeta[mid + ":" + qi].at) || null);
+          }
+        } catch (eHist69) {}
         if (isFuEdit) {
           var fuRecEdit = fuRec(mid, qi);
           if (!fuRecEdit.steps[stepIdx]) return;
@@ -35483,7 +36222,7 @@
         if (oid === excludeId) return;
         var q = store.projects[oid];
         if (normProjectName(q.project.name) !== n) return;
-        var s = projectContentScore(q).answered;
+        var s = projectAnswerCount(q);
         if (s > bestScore) { bestScore = s; best = q; }
       });
       return best;
@@ -36591,15 +37330,20 @@
          verdad (isModuleComplete), sumados en todos los proyectos.
          Los dos lados se miden igual, así la comparación es honesta. */
       function storeCountsFor(shape, skipIds) {
-        var s = null;
-        try { s = toStoreShape(shape); } catch (e) { return { answers: 0, completed: 0 }; }
+        /* v17.69 · Lote 1: sin copiar la tienda entera ni puntuar con
+           evidencia: la guarda solo necesita respuestas (conteo barato)
+           y componentes cerrados. Leer la forma tal cual basta: ni el
+           conteo ni el cierre dependen del relleno de respuestas. */
         var answers = 0, completed = 0;
-        Object.keys(s.projects || {}).forEach(function (id) {
-          if (skipIds && skipIds[id]) return;
-          var p = s.projects[id];
-          answers += projectContentScore(p).answered;
-          completed += completedModulesFor(p);
-        });
+        try {
+          var projs = (shape && shape.projects) || {};
+          Object.keys(projs).forEach(function (id) {
+            if (skipIds && skipIds[id]) return;
+            var p = projs[id];
+            answers += projectAnswerCount(p);
+            completed += completedModulesFor(p);
+          });
+        } catch (e) { return { answers: 0, completed: 0 }; }
         return { answers: answers, completed: completed };
       }
       /* v17.27 (WS1) · La fusión adoptó respuestas que venían de la
@@ -36721,7 +37465,7 @@
       window.__cloudReadAll = readCloudAllProjects;
       /* Conteos de UN proyecto para la guarda de no-pérdida. */
       function projectCountsFor(p) {
-        return { answers: projectContentScore(p).answered, completed: completedModulesFor(p) };
+        return { answers: projectAnswerCount(p), completed: completedModulesFor(p) };
       }
       /* Escritura del documento meta. Siempre con {merge:true}: el
          documento viejo comparte este camino y su campo data debe
@@ -37663,18 +38407,14 @@
                  limpian, porque ya no describen nada pendiente. */
               var bringsNew = false;
               try {
-                /* v17.55 · LAG (ronda 2): la comprobación es contra la
-                   tienda FUSIONADA que se acaba de persistir, no contra
-                   la copia local previa a la fusión: la fusión misma
-                   puede crear datos locales que la nube no tiene (el
-                   backfill congela las confirmaciones de objetivo al
-                   entrar) y compararla contra la copia vieja decía
-                   «no trae nada nuevo», borraba las marcas de sucio y
-                   la subida nunca llevaba esas confirmaciones — cada
-                   entrada siguiente las volvía a subir (2 lecturas por
-                   proyecto en cada inicio). */
-                var revCheck = mergeStores(cloudShape, toStoreShape(store));
-                bringsNew = !!(revCheck && revCheck.changed);
+                /* v17.69 · Lote 1 (raíz): la comprobación en sentido
+                   contrario era otra fusión completa (v17.55): ahora es
+                   una comparación por huella entre la tienda fusionada
+                   que se acaba de persistir y la nube — mismo veredicto
+                   («¿trae algo que la nube no tiene?»), sin fusionar.
+                   El backfill sigue cubierto: la tienda comparada es la
+                   fusionada, no la copia previa. */
+                bringsNew = storeBringsNewVsCloud(store, cloudShape);
               } catch (e) { bringsNew = true; }
               if (!bringsNew && (merged.store.activeProjectId || null) !== (cloudShape.activeProjectId || null)) bringsNew = true;
               if (bringsNew) {
