@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.76 -->
+    <!-- Analía v17.77 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -7509,6 +7509,45 @@
          se pregunta por «el año pasado», «hace seis meses» ni «el
          último año» — ese pasado todavía no existe. */
       if (isYoungBusiness()) reframeYoungBusiness(out);
+      /* REG77 · Ninguna premisa que el dueño no dijo: si su precio
+         gobernante no supera la alternativa, ninguna pregunta
+         presupone un cliente que «pagó por encima de cualquier
+         alternativa» (se pregunta por la elección frente a la
+         alternativa, que es lo que sí puede contar); y a quien
+         trabaja solo no se le presupone equipo que cierre por él,
+         aunque la variante de etapa lo traiga y no haya variante
+         de tamaño que la pise. */
+      try {
+        var propio77 = (typeof ownPrice === "function") ? ownPrice() : null;
+        var alt77 = (typeof alternativePrice === "function") ? alternativePrice() : null;
+        if (propio77 != null && alt77 != null && propio77 <= alt77) {
+          var sinPremisa77 = function (s77) {
+            return String(s77 || "")
+              .replace(/aquello por lo que un cliente pagó por encima de cualquier alternativa en el último mes, con el caso concreto/gi, "aquello por lo que un cliente te eligió frente a la alternativa en el último mes, con el caso concreto")
+              .replace(/¿qué cliente pagó por encima de una alternativa más barata, cuánto más pagó y qué dijo o hizo que lo pruebe\?/gi, "¿qué cliente te eligió frente a la alternativa, qué pagó y qué dijo o hizo que lo pruebe?")
+              .replace(/¿qué cliente siguió pagando por encima de una alternativa más barata, cuánto más pagó y qué dijo o hizo que lo pruebe\?/gi, "¿qué cliente te sigue eligiendo frente a la alternativa, qué paga y qué dijo o hizo que lo pruebe?")
+              .replace(/la evidencia de que alguien ya pagó más por ella/gi, "la evidencia de que alguien ya te eligió por ella")
+              .replace(/la evidencia de que alguien sigue pagando más por ella/gi, "la evidencia de que alguien te sigue eligiendo por ella");
+          };
+          if (out.q) out.q = sinPremisa77(out.q);
+          if (out.exige) out.exige = sinPremisa77(out.exige);
+          if (out.why) out.why = sinPremisa77(out.why);
+          if (Array.isArray(out.chain)) out.chain = out.chain.map(sinPremisa77);
+        }
+        if (sz === "Solo yo") {
+          var sinEquipo77 = function (s77) {
+            return String(s77 || "")
+              .replace(/El volumen crece y el cierre ya no lo haces solo tú\./gi, "El cierre de la entrega lo haces tú.")
+              .replace(/¿Cómo te aseguras de que quien cierre lo haga con tu mismo estándar\?/gi, "¿Cómo te aseguras de hacerlo igual cada vez?")
+              .replace(/cómo se verifica que quien cierra lo cumple igual que tú/gi, "cómo verificas que lo cumples igual cada vez")
+              .replace(/Cuando el cierre pasa a otras manos, sin protocolo el estándar se diluye entrega tras entrega\./gi, "Sin protocolo, el estándar se diluye entrega tras entrega.");
+          };
+          if (out.q) out.q = sinEquipo77(out.q);
+          if (out.exige) out.exige = sinEquipo77(out.exige);
+          if (out.why) out.why = sinEquipo77(out.why);
+          if (Array.isArray(out.chain)) out.chain = out.chain.map(sinEquipo77);
+        }
+      } catch (ePrem77) {}
       return out;
     }
     function codeOf(id) { return "C" + String(id).slice(1); } // código visible del componente; las claves internas siguen siendo M0–M13 para no tocar los proyectos guardados
@@ -7604,7 +7643,10 @@
       }
     }
     document.addEventListener("click", function (e) {
-      if (!e.target.closest || (!e.target.closest("[data-confirm]") && !e.target.closest("[data-export-before-del]") && !e.target.closest("[data-proj-del]"))) resetConfirms();
+      /* FLUJO77 (S7-58): exportar crea un <a download> y lo pulsa por
+         programa; ese clic sintetico burbujeaba hasta aqui y desarmaba
+         la confirmacion de borrado que el respaldo debia proteger. */
+      if (!e.target.closest || (!e.target.closest("[data-confirm]") && !e.target.closest("[data-export-before-del]") && !e.target.closest("[data-proj-del]") && !e.target.closest("a[download]"))) resetConfirms();
     });
     /* v17.40 · F6: una aclaración abierta se responde donde se
        muestra: el botón lleva al componente dueño y enfoca la
@@ -7695,23 +7737,30 @@
       try {
         var ckey41 = b.getAttribute("data-contra-key");
         var oc41 = null;
-        if (ckey41 && state && state.contradictions) {
-          for (var i41 = 0; i41 < state.contradictions.length; i41++) { if (state.contradictions[i41].key === ckey41) { oc41 = state.contradictions[i41]; break; } }
+        /* ACLAR77: el botón apunta siempre a la aclaración vigente
+           visible de SU clave: el registro abierto vigente (el
+           último abierto, no el primero del arreglo, que puede ser
+           el viejo superado de OBS53), o la nota viva de esa clave.
+           Sin nota vigente de esa clave no se cae en otra
+           aclaración: el clic no apunta a la vieja ni a la primera. */
+        if (ckey41) {
+          var listaVig77 = [];
+          try { listaVig77 = openContradictionRenderList(); } catch (eVig77) {}
+          for (var iVig77 = 0; iVig77 < listaVig77.length; iVig77++) {
+            if (listaVig77[iVig77].key === ckey41) { oc41 = listaVig77[iVig77]; break; }
+          }
+          if (!oc41 && state && state.contradictions) {
+            for (var i41 = 0; i41 < state.contradictions.length; i41++) {
+              var rec41 = state.contradictions[i41];
+              if (rec41 && rec41.key === ckey41 && notaAbierta74(rec41)) oc41 = rec41;
+            }
+          }
+          if (!oc41) { try { var u41 = openUnitClarification(); if (u41 && u41.key === ckey41) oc41 = u41; } catch (e41u) {} }
+          if (!oc41) return;
         }
-        /* v17.52 · F4: la tecla pulsada manda, no la primera nota abierta: antes, sin registro resuelto para la clave pulsada, el botón de la SEGUNDA aclaración resolvía el destino de la primera. */
-        if (!oc41) { var list51 = openContradictionList(); for (var i51 = 0; i51 < list51.length; i51++) { if (list51[i51].key === ckey41) { oc41 = list51[i51]; break; } } }
-        /* v17.67 · Lote Obs67b: la nota de los dos CAC vive fuera de
-           state.contradictions y de openContradictionList, así que el
-           clic en su botón no encontraba a quién responder: sin este
-           paso, ui.clarAnswerKey quedaba vacía cuando el destino
-           estaba incompleto y la respuesta se tragaba como respuesta
-           normal. */
-        if (!oc41) { try { var u41 = openUnitClarification(); if (u41 && u41.key === ckey41) oc41 = u41; } catch (e41u) {} }
-        if (!oc41) oc41 = openContradiction();
         if (oc41) {
           var mods41 = oc41.mods || contradictionMods(oc41.key) || [];
-          var anchor41 = oc41.resolvedModule || null;
-          if (!anchor41) { try { var note41 = openContradiction(); if (note41 && note41.key === oc41.key) anchor41 = note41.anchorModule || null; } catch (e41) { anchor41 = null; } }
+          var anchor41 = oc41.anchorModule || oc41.resolvedModule || null; /* ACLAR77: ancla de la nota vigente, no de un registro viejo */
           /* v17.47 · F3: la re-resolución del clic salta también
              los módulos bloqueados (ver clarResponderTarget):
              aterrizar en uno con la marca puesta seguiría
@@ -9020,6 +9069,90 @@
               });
             } catch (eFondo74) {}
           } catch (eCac74) {}
+          /* SUPERF77: ningún canal inventado en superficie. Una entrada
+             cuyo «canal» es el sustantivo de la unidad de venta («En
+             Episodio: $85.000», el precio como canal) nunca es un canal.
+             Una entrada con canal ni conocido ni declarado en las
+             respuestas de canales, cuyo valor es el promedio exacto de
+             otros dos canales declarados (el promedio como canal extra)
+             o duplica el valor de un canal declarado (el lugar donde se
+             trabaja nombrando el CAC de Instagram), tampoco se emite.
+             Un canal libre que el dueño declaró usar («visitas a
+             empresas», «pauta») se conserva con su nombre real. */
+          try {
+            var textosCanal77 = [];
+            try {
+              var m4_77 = mod("M4");
+              if (m4_77) for (var qi77 = 0; qi77 < m4_77.questions.length; qi77++) {
+                var t77 = combinedAnswer("M4", qi77); if (t77) textosCanal77.push(t77);
+              }
+            } catch (eTC77) {}
+            [["M6", 4], ["M0", 1], ["M0", 2]].forEach(function (c77) {
+              try { var tt77 = combinedAnswer(c77[0], c77[1]); if (tt77) textosCanal77.push(tt77); } catch (eTT77) {}
+            });
+            var normTexto77 = normChannel57(textosCanal77.join(" "));
+            var unidadNouns77 = {};
+            try {
+              var puN77 = unidadPrecio77();
+              if (puN77) unidadNouns77[normChannel57(puN77.replace(/^por\s+/i, ""))] = true;
+              ["costo", "neto"].forEach(function (r77) {
+                entradasRol74(r77).forEach(function (e77) {
+                  if (e77 && e77.unit && /^por\s+/i.test(e77.unit))
+                    unidadNouns77[normChannel57(String(e77.unit).replace(/^por\s+/i, ""))] = true;
+                });
+              });
+            } catch (eUN77) {}
+            function canalDeclarado77(ch) {
+              if (!ch) return false;
+              var n77 = normChannel57(ch);
+              if (!n77) return false;
+              for (var ci77 = 0; ci77 < CAC_CHANNELS.length; ci77++) {
+                var kn77 = normChannel57(CAC_CHANNELS[ci77]);
+                if (n77 === kn77 || n77.indexOf(kn77) >= 0) return true;
+              }
+              return normTexto77.indexOf(n77) >= 0;
+            }
+            var declarados77 = out.filter(function (c) { return c && c.channel && canalDeclarado77(c.channel); });
+            /* SUPERF77: el promedio como canal conjunto extra («En
+               Instagram y alianzas: $12.800») tampoco se emite cuando
+               cada miembro ya tiene su CAC propio distinto y el conjunto
+               cae entre ellos: eso es el resumen promedio, no un tercer
+               canal. Un fondo compartido sin CAC propio de los miembros
+               se conserva (diseño v17.63). */
+            out = out.filter(function (c) {
+              if (!c || !c.channel || typeof c.v !== "number") return true;
+              var partes77 = String(c.channel).split(/\s+y\s+/i).map(function (x) { return x.trim(); }).filter(Boolean);
+              if (partes77.length < 2) return true;
+              var propios77 = partes77.map(function (parte77) {
+                var np77 = normChannel57(parte77);
+                var hit77 = declarados77.filter(function (d77) {
+                  return d77 !== c && typeof d77.v === "number"
+                    && normChannel57(d77.channel) === np77 && d77.v !== c.v;
+                });
+                return hit77.length ? hit77[0].v : null;
+              });
+              if (propios77.some(function (v77) { return v77 == null; })) return true;
+              return !(c.v >= Math.min.apply(null, propios77) && c.v <= Math.max.apply(null, propios77));
+            });
+            declarados77 = out.filter(function (c) { return c && c.channel && canalDeclarado77(c.channel); });
+            out = out.filter(function (c) {
+              if (!c || !c.channel) return true;
+              var nch77 = normChannel57(c.channel);
+              if (unidadNouns77[nch77]) return false;
+              if (canalDeclarado77(c.channel)) return true;
+              if (typeof c.v !== "number") return true;
+              var dup77 = declarados77.some(function (d77) { return d77.v === c.v; });
+              if (dup77) return false;
+              var vals77 = [];
+              declarados77.forEach(function (d77) {
+                if (typeof d77.v === "number" && vals77.indexOf(d77.v) < 0) vals77.push(d77.v);
+              });
+              for (var a77 = 0; a77 < vals77.length; a77++)
+                for (var b77 = a77 + 1; b77 < vals77.length; b77++)
+                  if (Math.abs((vals77[a77] + vals77[b77]) / 2 - c.v) <= 1) return false;
+              return true;
+            });
+          } catch (eCac77) {}
           return out;
         }
     /* v17.57 · F5 (prueba 34, B5/A2): el CANAL PRINCIPAL del negocio — el que más clientes trae — y su CAC. El CAC que manda para comparar con el margen (la nota), para el KR3 y para la línea etiquetada del lienzo es el del canal principal, no el primero que salga en la extracción ni el más alto. Se lee de C4 Q4/Q5 («El canal que más me trae es la recomendación», «Mi canal principal es X») y, si no está declarado, del porcentaje mayor por vía; si tampoco hay porcentaje, del Brief (C0 Q2) vía mainChannelInfo. */
@@ -9948,7 +10081,15 @@
     function burbujasAclaracion76(m, qi) {
       var h76 = "";
       if (!state || !state.contradictions) return h76;
+      /* REG77: una corrección, una burbuja. El mismo texto resuelto
+         bajo dos claves (la nota y el registro de precio) se pinta
+         una sola vez en su sitio del hilo. */
+      var pintadas77 = {};
       state.contradictions.forEach(function (rec76) {
+        if (rec76 && rec76.resolution) {
+          if (pintadas77[rec76.resolution]) return;
+          pintadas77[rec76.resolution] = true;
+        }
         if (!notaResuelta74(rec76) || !rec76.resolution) return;
         if (clarificationAnchorModule(rec76) !== m.id) return;
         if (aclaracionTrasQi76(rec76, m.id) !== qi) return;
@@ -10193,7 +10334,7 @@
       if (m && !/^(ejemplo|favor|eso|fin|mes|año|ano|semana|el|la|los|las|un|una|unos|unas|cada|debajo|encima|arriba|abajo|más|mas|menos|error|equivocaci[oó]n|instagram|facebook|whatsapp|tiktok|google|alianzas?|volantes?|radio|ferias?|marketplace|referidos?|recomendaci[oó]n|youtube|correo|email|llamadas?)$/i.test(m[1])) return "por " + m[1].toLowerCase(); /* REG76: «por debajo» es comparativa, no unidad */
       /* ACLAR75: «$48.000 la libra / el kilo / la docena» es unidad
          dicha, no «sin unidad clara». Solo sustantivos de unidad. */
-      var mLa75 = a.match(/^\s*(?:pesos\s+)?(?:la|el|cada)\s+(libra|kilo|gramo|litro|docena|unidad|pieza|clase|sesi[oó]n|venta|servicio|plato|taza|noche|visita|consulta|prenda|pan|arepa|vela|cliente|persona|alumno|alumna|habitaci[oó]n|hu[eé]sped|bolsa|caja|paquete|bandeja|rueda|kit)\b/i);
+      var mLa75 = a.match(/^\s*(?:pesos\s+)?(?:la|el|cada)\s+(libra|kilo|gramo|litro|docena|unidad|pieza|clase|sesi[oó]n|venta|servicio|plato|taza|noche|visita|consulta|prenda|pan|arepa|vela|cliente|persona|alumno|alumna|habitaci[oó]n|hu[eé]sped|bolsa|caja|paquete|bandeja|rueda|kit|hora|día|dia)\b/i); /* INTEG77 cierre6: «$X la hora» es unidad dicha */
       if (mLa75) return "por " + mLa75[1].toLowerCase();
       var mSlash75 = a.match(/^\s*\/\s*([a-záéíóúñ]+)/i);
       if (mSlash75 && !/^(mes|año|ano|semana)$/i.test(mSlash75[1])) return "por " + mSlash75[1].toLowerCase();
@@ -10276,13 +10417,27 @@
            natural también descarta («me equivoqué al escribir $X»,
            «el de $X no existe», «no es precio: $X es mi costo»);
            si detrás se afirma otro rol, ese rol manda. */
-        var mAfirm76 = A.match(/^\s*(?:pesos\s+)?(?:por\s+[a-záéíóúñ]+\s+)?(?:es|son)\s+(mi precio|el precio propio|lo que yo cobro|la alternativa|de la alternativa|mi costo|el costo|lo neto|el margen|la diferencia)\b/i);
+        var mAfirm76 = A.match(/^\s*[:;,]?\s*(?:pesos\s+)?(?:por\s+[a-záéíóúñ]+\s+)?(?:es|son|corresponde a|corresponden a)\s+(mi precio|el precio propio|lo que yo cobro|la alternativa|de la alternativa|mi costo|el costo|lo neto|el margen|la diferencia|mis costos fijos|los costos fijos|mis gastos fijos|los gastos fijos|el total de mis (?:costos |gastos )?fijos|el total de los (?:costos |gastos )?fijos|mis fijos|los fijos|un costo fijo|el arriendo|el alquiler|la nómina|la nomina|mis ventas|las ventas|mis ingresos|los ingresos|mi facturación|mi facturacion|el paquete|un paquete|del paquete|mi precio premium|el premium|la línea premium|la linea premium)\b/i);
         if (mAfirm76 && !/\b(no|tampoco|ni)\s*$/i.test(B.trim())) { /* INTEG76: «tampoco $X es mi precio» niega el rol; el rotulo detras identifica lo negado, no afirma */
           var wAfirm76 = mAfirm76[1].toLowerCase();
-          set(wAfirm76.indexOf("alternativa") >= 0 ? "alternativa"
+          /* REG77: el rol que la propia cifra afirma detrás manda
+             también para fijos, ventas y paquete: «los $Z son mis
+             costos fijos, no la alternativa» es el total de fijos,
+             nunca la alternativa ni una cifra ambigua core; y con
+             negación de otro rol delante («no es la alternativa:
+             $Z es el total de mis fijos») el rol afirmado detrás
+             es el de la cifra, no una negada. */
+          set(/paquete/.test(wAfirm76) ? "totalPeriodo"
+            : /premium/.test(wAfirm76) ? "premium"
+            : /(ventas|ingresos|facturaci)/.test(wAfirm76) ? "ingresoTotal"
+            : /(arriendo|alquiler|nómina|nomina)/.test(wAfirm76) ? "fijoComponente"
+            : /fijos/.test(wAfirm76) ? (/^un costo fijo/.test(wAfirm76) && /\b(arriendo|alquiler|local|ayudante|emplead|nómina|nomina|servicios|bodega|oficina)\b/i.test(A) ? "fijoComponente" : "fijosMensuales")
+            : wAfirm76.indexOf("alternativa") >= 0 ? "alternativa"
             : wAfirm76.indexOf("costo") >= 0 ? "costo"
             : wAfirm76.indexOf("diferencia") >= 0 ? "diferencia"
-            : (wAfirm76.indexOf("neto") >= 0 || wAfirm76.indexOf("margen") >= 0) ? "neto" : "cobrado", "rotulo");
+            : wAfirm76.indexOf("margen") >= 0 ? "margen"
+            : wAfirm76.indexOf("neto") >= 0 ? "neto" : "cobrado", "rotulo"); /* INTEG77 cierre2: margen afirmado no es neto */
+          if (role === "fijosMensuales" || role === "ingresoTotal") monthly = true;
         } else if (/\bno\s+(es|son|cobro|cobran|cuesta|cuestan|vale|valen)\s*$/i.test(B.trim()) || /\b(no|tampoco|ni)\s*$/i.test(B.trim()) /* ACLAR76 portado: «tampoco $X es mi precio» niega igual que «no $X» */
             || (function () { /* «me equivoqué: mi precio es $X» afirma $X; solo descarta la cifra que el marcador gobierna sin rol afirmado entre ambos */
                  var mD76 = B.match(/\b(me equivoqu[eé]|equivoqu[eé]|descart\w*|borra\w*|olvida\w*|en vez de|en lugar de)(?![a-záéíóúñ])/i);
@@ -10348,6 +10503,26 @@
         if (!role && /\b(entre|frente a|contra)\b[^$]{0,70}\bhay\s*$/i.test(B.trim())) set("diferencia");
         if (!role && /\bhay\s*$/i.test(B.trim()) && /\b(precio|alternativa|competencia|ellos|ellas)\b/i.test(before)) set("diferencia");
         if (!role && /\b(hay|son|es)\s*$/i.test(B.trim()) && /^\s*(?:pesos\s+)?de\s+diferencia\b/i.test(A)) set("diferencia");
+        /* REG77 · Paquete/plan/abono/mensualidad: la cifra que un
+           paquete gobierna es un total del periodo, nunca el precio
+           por unidad ni candidata core, aunque el verbo sea cobrar/
+           costar o el rótulo diga «mi precio por el paquete». Solo
+           cede si la misma cifra se afirma por unidad («$X por
+           sesión» pegado, sin paquete gobernándola). Sin esto, el
+           paquete negado como precio unitario entraba ambiguo core
+           y la aclaración lo registraba como cobrado corregido
+           contra las superficies con el precio real. */
+        /* Solo el paquete que agrupa unidades («paquete de 8
+           sesiones», «incluye 8 clases») o el negado como precio
+           unitario es total del periodo: un paquete vendido como
+           tal a un cliente («cobro $X por el paquete corporativo
+           mensual») es el precio propio de ese ticket. */
+        if (!role && ((/\b(paquete|plan mensual|abono mensual|mensualidad|membresía|membresia)\b[^$]{0,60}$/i.test(B.trim()))
+            || /^\s*(?:pesos\s+)?(?:por\s+(?:el|un|la|una)\s+(paquete|plan|abono|mensualidad|membresía|membresia)\b|(?:es|son)\s+(?:del|de un|de una|el|un)\s+(paquete|plan|abono)\b)/i.test(A))
+            && (/\b(?:de|incluye|con|por)\s+\d+\s+[a-záéíóúñ]+/i.test(BA)
+                || /\bno es mi precio\b/i.test(s.slice(sp.i, sp.i + 220)))
+            && !/^\s*(?:pesos\s+)?por\s+(sesión|sesion|clase|venta|unidad|servicio|trabajo|corte|noche|hora|día|dia)\b/i.test(A))
+          set("totalPeriodo");
         /* 3. Rótulos explícitos pegados a la cifra (manda el último). */
         if (!role) {
           var rotulos = [
@@ -10403,6 +10578,12 @@
         if (!role && /^\s*(?:pesos\s+)?de\s+costo\s+de\s+(adquisici[oó]n|adquirir)\b/i.test(A)) set("cac", "rotulo");
         if (!role && /^\s*(?:pesos\s+)?de\s+costo\b/i.test(A)) set("costo", "rotulo");
         if (!role && /^\s*(?:pesos\s+)?(?:en|de)\s+fijos\b/i.test(A)) set("fijosMensuales", "rotulo");
+        /* ACLAR77: «$X en margen» tras ventas/fijos de un escenario o
+           lista es el total de margen del periodo, nunca el neto por
+           venta ni una cifra core que haya que preguntar. Suelto, sin
+           lista ni periodo, sigue siendo margen de la venta. */
+        if (!role && /^\s*(?:pesos\s+)?(?:en|de)\s+margen\b/i.test(A))
+          set((spans.length >= 2 || monthly || /\b(escenario|al mes|mensual)\b/i.test(sentBefore)) ? "margenAntesFijos" : "margen", "rotulo");
         /* SUPERF74: un RESULTADO (margen/neto que queda, «o sea $X»
            tras una resta) nunca es CAC aunque su unidad sea «por
            cliente nuevo» y la oración hable de adquisición: es lo
@@ -10479,9 +10660,55 @@
             && /(gast[eé]|invert[ií]|inversi[oó]n|clientes\s+nuevos|adquirir|conseguir|traer|captar)/i.test(sentBefore)) set("cac");
         if (!role && /^\s*(?:y\s+|e\s+|,\s*)?(por|en|v[ií]a)\s+[a-záéíóúñ][a-záéíóúñ\s]{0,30}?\s+(me\s+)?(cuesta|costó|costo)\s*$/i.test(B.trim()) /* ACLAR76 */
             && /\b(cac|comisi[oó]n|adquirir|conseguir\s+(un\s+)?cliente|traer\s+(un\s+)?cliente|captar\s+(un\s+)?cliente|cliente\s+nuevo|por\s+cliente)\b/i.test(s)) set("cac"); /* ACLAR76: idem, segundo canal elíptico */
+        /* ACLAR77: adquirir con pronombre («conseguirlo me cuesta
+           $C», «traerlo me sale en $C») es CAC: el «lo» es el cliente
+           ya nombrado; antes entraba costo y se enfrentaba al costo
+           por venta en rol-distinto-74-costo, tapando el CAC. */
+        if (!role && !resultado74 && /\b(conseguirlo|conseguirla|traerlo|traerla|captarlo|captarla|adquirirlo|adquirirla)\b[^$]{0,30}\b(me\s+cuesta|me\s+sale|cuesta|sale)\s*$/i.test(B.trim())) set("cac");
         /* 5. Valor de vida. */
         if (!role && /\b(valor de vida|vida como cliente|en su vida|durante su vida)\b/i.test(BA)) set("ltv");
         if (!role && /\b(cliente|clienta)\b[^$]{0,40}\b(deja|vale|aporta)\b[^$]{0,25}$/i.test(B.trim()) && /\ben total\b/i.test(A.slice(0, 40))) set("ltv");
+        /* REG77 · Enumeración de fijos con alcance: cuando la
+           oración abre con los fijos («mis gastos fijos son el
+           arriendo de $A, el ayudante de $B…», «en fijos tengo el
+           local…, total $Z al mes», «los fijos: local $A, ayudante
+           $B») cada cifra de la lista es un componente y la de
+           cierre marcada total/suma es el total mensual. Antes el
+           primer componente entraba como total, los demás quedaban
+           ambiguos con candidatos core y el total entraba como
+           ingreso: de ahí la falsa disyuntiva sobre el total de
+           fijos, la «alternativa» de millones tras corregir y el
+           equilibrio con fijos compuestos inventados. El componente
+           nombrado tras la cifra («$A de arriendo», «$B al
+           ayudante») también es componente, y «sumando todo son $Z
+           de costos fijos» es el total aunque el rol vaya detrás. */
+        var compFijo77 = "(arriendo|alquiler|local|ayudante|emplead[oa]s?|nómina|nomina|salarios?|sueldos?|servicios(?: públicos| publicos)?|internet|contador|contadora|seguro|administración|administracion|bodega|oficina|vigilancia|aseo)";
+        var antesFijos77 = s.slice(Math.max(0, sp.i - 280), sp.i);
+        var mCabezaFijos77 = antesFijos77.match(/[\s\S]*\b(costos fijos|gastos fijos|fijos mensuales|en fijos|los fijos|mis fijos)\b/i);
+        var listaFijos77 = !!mCabezaFijos77
+          && !/\b(ventas|facturaci[oó]n|ingresos|cobro|mi precio|la alternativa|costos directos|costos variables|costo por|costos por)\b/i.test(antesFijos77.slice(mCabezaFijos77[0].length))
+          && !/\b(antes de|después de|despues de|sin descontar|tras pagar|descontando)\b[^$]{0,40}\bfijos\b/i.test(sentBefore);
+        /* El alcance de componentes vive en la oración de la
+           lista; solo el total de cierre puede venir tras «;» o
+           en la oración siguiente («…; en total $Z mensuales»).
+           Sin esto, la lista de costos directos de la oración
+           siguiente entraba como componentes fijos. */
+        var listaMismaOracion77 = /\b(costos fijos|gastos fijos|fijos mensuales|en fijos|los fijos|mis fijos)\b/i.test(sentBefore);
+        if (!role && listaFijos77
+            && (/^\s*(?:pesos\s+)?(?:al mes\s+|mensual(?:es)?\s+)?(?:de|en)\s+(costos fijos|gastos fijos|fijos)\b/i.test(A)
+                || /\b(en total|total|sumando todo|suman|ascienden a)\b[^$]{0,25}$/i.test(B.trim())
+                || /^\s*(?:pesos\s+)?(?:al mes|mensual(?:es)?)\s+de\s+fijos\b/i.test(A))) {
+          set("fijosMensuales"); monthly = true;
+        }
+        if (!role && listaFijos77 && listaMismaOracion77 && !isPerUnit59(unit)) set("fijoComponente");
+        if (!role && /^\s*(?:pesos\s+)?(?:al mes\s+|mensual(?:es)?\s+)?de\s+(costos fijos|gastos fijos|fijos)\b/i.test(A)) {
+          set("fijosMensuales"); monthly = true;
+        }
+        if (!role && new RegExp("\\b" + compFijo77 + "\\b", "i").test(B) && !/[:;]\s*$/.test(B.trim())
+            && (monthly || /\b(al mes|por mes|mensual(?:es)?)\b/i.test(sentBefore + " " + A.slice(0, 45)))
+            && !isPerUnit59(unit)) set("fijoComponente");
+        if (!role && new RegExp("^\\s*(?:pesos\\s+)?(?:al mes\\s+|mensual(?:es)?\\s+)?(?:de|del|al|a la|a el)\\s+(?:el\\s+|la\\s+|los\\s+|las\\s+)?" + compFijo77 + "\\b", "i").test(A)
+            && !isPerUnit59(unit)) set("fijoComponente");
         /* 6. Fijos: total vs componente. */
         if (!role && /\b(costos fijos|gastos fijos|fijos mensuales)\b[^$]{0,30}\b(son|es|suman|ascienden|total)\b/i.test(B)) set("fijosMensuales");
         /* LECT75: «los gastos del mes que no dependen de cuántos venda
@@ -10496,8 +10723,36 @@
         if (!role && /^\s*(?:pesos\s+)?(en|de)\s+fijos\b/i.test(A)) set("fijosMensuales");
         if (!role && /\b(arriendo|alquiler|nómina|nomina|salarios|sueldos|servicios públicos|servicios publicos|otros fijos)\b/i.test(B)) set("fijoComponente");
         if (!role && /\b(servicios)\b/i.test(B) && monthly) set("fijoComponente");
-        if (!role && /\b(costos fijos|gastos fijos)\b/i.test(sentBefore) && sentBefore.indexOf(":") >= 0
-            && !/\b(son|suman|es)\s*$/i.test(B.trim())) set("fijoComponente");
+        if (!role && /\b(costos fijos|gastos fijos|fijos)\b/i.test(sentBefore) && sentBefore.indexOf(":") >= 0
+            && !/\b(son|suman|es)\s*$/i.test(B.trim())) set("fijoComponente"); /* ACLAR77: lista tras «mis fijos: $T (local $A + …)» */
+        /* ACLAR77: el total de fijos dicho en natural («mis fijos:
+           $T», «en fijos se me van $T», «de fijos pago $T») gobierna
+           como fijos; y una cifra declarada dentro de los fijos
+           («del local pago $A… eso ya está dentro de mis fijos de
+           $T») es componente, jamás costo por venta enfrentado a
+           otro componente. */
+        if (!role && /\b(mis fijos|los fijos|fijos)\s*[:=]\s*$/i.test(B.trim())) set("fijosMensuales");
+        if (!role && /\b(en|de) fijos\b[^$]{0,25}\b(se me van|pago|pagamos|gasto|gastamos|son|es)\s*$/i.test(B.trim())) set("fijosMensuales");
+        if (!role && /\b(dentro de|incluid[oa]s? en|ya (est[aá]|van) en|parte de)\s+(mis|los)\s+(costos\s+|gastos\s+)?fijos\b/i.test(s.slice(sentStartFull, sentEnd))
+            && !/\b(costos fijos|gastos fijos|fijos)\s+de\s*$/i.test(B.trim())) set("fijoComponente");
+        /* REG77 · Ventas del mes dichas en natural: el verbo de
+           vender/facturar con marco mensual en la oración gobierna
+           la cifra aunque no vaya pegado («lo que vendo al mes suma
+           $X», «al mes hago 130 trabajos, eso son $X», «mis ingresos
+           mensuales son de $X»). Es el ingreso del mes: nunca un
+           fijo, nunca candidata a precio/alternativa/costo. */
+        if (!role && !/\bfuentes\b/i.test(sentBefore) && (/\b(ingresos|ventas|facturación|facturacion)\s+(mensuales|del mes|al mes)\b/i.test(B)
+            || (/\b(vendo|vendemos|facturo|facturamos|ingreso|ingresamos)\b/i.test(sentBefore)
+                && /\b(al mes|por mes|mensual(?:es)?|cada mes)\b/i.test(sentBefore + " " + A.slice(0, 45))
+                && /\b(suma|suman|son|es|en total|total)\b[^$]{0,25}$/i.test(B.trim()))
+            || (/^\s*(?:pesos\s+)?(?:al mes|mensuales|mensual)\b/i.test(A)
+                && /\b(vendo|vendemos|facturo|facturamos|ventas|ingresos|facturación|facturacion)\b/i.test(sentBefore))
+            || (/\b(al mes|por mes|mensual(?:es)?)\b/i.test(sentBefore)
+                && /\d[\d.,]*\s+[a-záéíóúñ]+/i.test(sentBefore)
+                && /\b(eso son|eso es|son|suma|suman)\s*$/i.test(B.trim())
+                && !/\b(costos fijos|gastos fijos|fijos|margen|me quedan|me queda|neto|netos)\b/i.test(sentBefore)))) { /* INTEG77 cierre6 */
+          set("ingresoTotal"); monthly = true;
+        }
         /* 7. Total anual / de periodo: nunca alternativa ni propio. */
         var rivalGobierna = new RegExp("\\b" + RIVAL + "(?![a-záéíóúñ])[^$]{0,35}\\b(cobra|cobran|cuesta|cuestan|pide|piden|vale|valen|vende|venden|sigue|queda|está|esta|se mantiene|mantiene|sale|deja|dejan|tiene|tienen|ofrece|ofrecen|es de|son de)\\b", "i").test(B) /* ACLAR75: «la competencia lo deja en $X» */ /* INTEG74c: «la alternativa sigue en $X» es alternativa, no ambigua */
           /* RETAR75: el rival también se nombra por su destino o como
@@ -10519,6 +10774,20 @@
         if (!role && /\btotal\s+por\s+\d+\b/i.test(B)) set("totalPeriodo");
         if (!role && /(gast[eé]|invert[ií]|inversi[oó]n|gasto\b)/i.test(B)
             && (/\b(al trimestre|al mes|en total|trimestre)\b/i.test(BA) || /\bclientes\s+nuevos\b/i.test(BA))) set("totalPeriodo");
+        /* ACLAR77: el gasto total que trae clientes/alumnos nuevos
+           («gasté $X en publicidad y me llegaron 15 alumnos nuevos:
+           un CAC de $C») es el total del que sale el CAC, con rol ya
+           dicho en la misma frase; no pide rol core. Solo gasto en
+           pasado sin unidad por venta pegada. */
+        if (!role && /\b(gast[eé]|invert[ií])\s*$/i.test(B.trim())
+            && /^\s*(?:pesos\s+)?en\s+[a-záéíóúñ]/i.test(A) && !isPerUnit59(unit)
+            && /(llegaron|llegan|vinieron|nuev[oa]s|cac\b|adquirir|conseguir|captar)/i.test(s.slice(sentStartFull, sentEnd))) set("totalPeriodo");
+        /* ACLAR77: ventas/facturación de un periodo ya cerrado son
+           total del periodo («en los últimos 3 meses las ventas
+           fueron $X» pedía rol precio/alternativa/costo/neto). */
+        if (!role && !rivalGobierna && /\b(ventas|facturaci[oó]n|ingresos)\b[^$]{0,30}\bfueron\b/i.test(B)) set("totalPeriodo");
+        if (!role && !rivalGobierna && /\b([uú]ltimos|pasados|anteriores)\s+\d+\s+(meses|semanas|a[ñn]os)\b/i.test(BA)
+            && /\b(ventas|facturaci[oó]n|ingresos|vend[ií]|factur[eé])\b/i.test(BA)) set("totalPeriodo");
         /* 7b. Fuentes enumeradas mandan sobre ingreso total: un
            ítem de la lista de fuentes no es el total. */
         var verboTotal74f = /\b(facturo|facturamos|vendo|vendemos|me entran|entran)\s*$/i.test(B.trim()); /* INTEG74f */
@@ -10647,6 +10916,10 @@
         /* COSTO74: «$X fijos» / «$X en fijos» son fijos, aunque la
            oración hable antes del margen. */
         if (!role && /^\s*(?:pesos\s+)?(?:en\s+|de\s+)?fijos\b/i.test(A)) set("fijosMensuales");
+        /* REG77: «el costo por trabajo es fijo: $X» es el costo por
+           unidad (fijo = siempre igual), nunca un costo fijo
+           mensual ni una cifra ambigua core. */
+        if (!role && /\b(costo|coste)\s+por\s+[a-záéíóúñ]+\s+es\s+fijo\s*[:=]?\s*$/i.test(B.trim())) set("costo");
         /* 12. Costo por venta. */
         if (!role && (/\b(costo|coste)\b[^$]{0,35}\b(es|son|de)\s*$/i.test(B.trim()) || /\b(costo|coste)(\s+por\s+[a-záéíóúñ]+)?\s*[:=]?\s*$/i.test(B.trim())) && !/adquisici|adquirir/i.test(B)) set("costo"); /* COSTO74 */
         if (!role && /\b(me cuesta|cuesta hacer|cuesta producir|cuesta entregar|me sale en|cada [a-záéíóúñ]+ me cuesta)\b[^$]{0,25}$/i.test(B.trim())) set("costo");
@@ -10747,7 +11020,13 @@
           }
           if (/\b(tesis|escenario)\b/i.test(B)) ajena75 = true; /* INTEG75 KR74: precio de tesis/escenario no es el precio vigente */
           else if (ajenaDe76(B) && !PRINCIPAL75.test(before)) ajena75 = true;
-          else if (/\b(premium|secundari[oa]s?|línea especial|linea especial|otra línea|otra linea)\b/i.test(A.slice(0, 60)) && !PRINCIPAL75.test(A.slice(0, 60))) ajena75 = true; /* INTEG75 DISY73/KR74/REG74 */
+          else if (/\b(premium|secundari[oa]s?|línea especial|linea especial|otra línea|otra linea)\b/i.test(A.slice(0, 60)) && !PRINCIPAL75.test(A.slice(0, 60))
+              /* REG77: el premium de la cláusula siguiente, con su
+                 propio sujeto («cobro $X por trabajo normal y la
+                 línea premium la cobro a $Y»), no vuelve ajeno el
+                 precio principal ni lo relabela «precio premium»:
+                 solo marca el premium que gobierna ESTA cifra. */
+              && !/\b(y|pero|mientras)\s+(la|el|mi|una|un|otra|otro)\b[^.;$]{0,45}\b(premium|secundari[oa]s?|línea especial|linea especial|otra línea|otra linea)\b/i.test(A.slice(0, 60))) ajena75 = true; /* INTEG75 DISY73/KR74/REG74 */
           else if (!AJENA75.test(B)) {
             var mAj75 = AJENA75.exec(sentBefore);
             if (mAj75 && ajenaDe76(sentBefore.slice(mAj75.index))) ajena75 = true;
@@ -10926,6 +11205,33 @@
           if (/\bgasto\b/i.test(bef) && !/(cuesta|costo)/i.test(bef)) f.confianza = "gasto";
         });
       })();
+      /* ACLAR77: un total derivado de componentes ya adjudicados en
+         el mismo texto (margen = ventas − fijos del escenario, total
+         de fijos = suma de sus componentes, gasto = CAC × nuevos
+         cuando el conteo es otra cifra) no genera aclaración de rol:
+         sus candidatos son de total. Solo operandos con rol de
+         total/componente/captación; una coincidencia entre cifras
+         core sigue siendo ambigüedad legítima y pregunta una vez. */
+      (function derivadaAritmetica77() {
+        var rolesTotal77 = ["totalPeriodo", "ingresoTotal", "fijosMensuales", "fijoComponente",
+          "costoComponente", "cac", "margenAntesFijos", "resultadoTrasFijos", "fuente", "totalAnual"];
+        var operandos77 = out.filter(function (f) { return f.role && rolesTotal77.indexOf(f.role) >= 0 && f.v > 0; });
+        out.forEach(function (f) {
+          if (f.role || !f.ambiguo || !(f.v > 0) || f.derivada76) return;
+          for (var i77 = 0; i77 < operandos77.length; i77++) {
+            for (var j77 = 0; j77 < operandos77.length; j77++) {
+              if (i77 === j77) continue;
+              var a77 = operandos77[i77], b77 = operandos77[j77];
+              if (a77 === f || b77 === f || a77.v === b77.v) continue;
+              if (f.v === a77.v + b77.v || f.v === Math.abs(a77.v - b77.v)) {
+                f.derivada76 = true;
+                f.candidatos = ["totalPeriodo", "ingresoTotal", "resultadoTrasFijos", "margenAntesFijos"];
+                return;
+              }
+            }
+          }
+        });
+      })();
       /* REG75 · Identidad aritmética explícita, estructura general:
          en «el margen es $M: $P menos $C de costo por servicio» el
          minuendo es el precio y el sustraendo el costo, aunque el
@@ -11008,6 +11314,52 @@
         if (!cuadra75) return;
         amb75.forEach(function (f) {
           f.role = "fuente"; f.ambiguo = false; f.candidatos = []; f.confianza = "clausula";
+        });
+      })();
+      /* INTEG77 cierre2: coherencia del mismo texto. Un paquete
+         negado como precio unitario (o ya total del periodo) no
+         puede quedar cobrado en otra ocurrencia del mismo valor;
+         un «neto» que cuadra precio menos costo es el margen antes
+         de fijos; y el rotulo de ventas pegado delante manda sobre
+         el alcance de la enumeracion de fijos. */
+      (function coherencia77b() {
+        function oracionAntes77b(f) {
+          var ini = 0;
+          for (var p = f.i - 1; p >= 0; p--) {
+            var ch = s[p];
+            if (ch === "!" || ch === "?" || ch === ";" || ch === "\n") { ini = p + 1; break; }
+            if (ch === ".") { var pv = p > 0 ? s[p - 1] : "", nx = p + 1 < s.length ? s[p + 1] : "";
+              if (!(/\d/.test(pv) && /\d/.test(nx))) { ini = p + 1; break; } }
+          }
+          return s.slice(ini, f.i);
+        }
+        var paquete77b = {};
+        out.forEach(function (f) {
+          if ((f.role === "negada" || f.role === "totalPeriodo") &&
+              /\bpaquete\b/i.test(s.slice(Math.max(0, f.i - 160), f.i + (f.len || 0) + 120)))
+            paquete77b[f.v] = 1;
+        });
+        var precios77b = out.filter(function (f) { return f.role === "cobrado"; });
+        var costos77b = out.filter(function (f) { return f.role === "costo" || f.role === "costoComponente"; }); /* INTEG77 cierre3 */
+        out.forEach(function (f) {
+          if (paquete77b[f.v] && (f.role === "cobrado" || !f.role)) {
+            f.role = "totalPeriodo"; f.ambiguo = false; f.candidatos = [];
+            if (!f.confianza) f.confianza = "clausula";
+          } else if (!f.role && /\bpaquete\b/i.test(oracionAntes77b(f))) {
+            f.role = "totalPeriodo"; f.ambiguo = false; f.candidatos = [];
+            f.confianza = f.confianza || "clausula";
+          }
+          if (f.role === "neto" && !f.monthly &&
+              precios77b.some(function (p) { return costos77b.some(function (c) {
+                return Math.abs(p.v - c.v - f.v) < 0.5; }); }))
+            f.role = "margen";
+          if (f.role === "fijoComponente") {
+            var antes77b = oracionAntes77b(f);
+            var mVen77b = antes77b.match(/[\s\S]*\b(ventas|ingresos|facturaci[oó]n)\b/i);
+            if (mVen77b && antes77b.length - mVen77b[0].length <= 40) {
+              f.role = "ingresoTotal"; f.monthly = true;
+            }
+          }
         });
       })();
       cacheClasif74[cacheKey] = out;
@@ -11287,7 +11639,32 @@
         if (!e.role || e.v == null || (e.unit && e.unit !== "desconocida")) return;
         var conocidas = Object.keys(unidadPorRolValor[e.role + "|" + e.v] || {})
           .filter(function (u) { return u !== "mensual" && u !== "anual"; });
+        /* ACLAR77: la unidad declarada para el mismo valor en su
+           componente/margen («mi costo variable es $C por episodio»)
+           es la unidad del costo/neto gobernante: no se pregunta
+           «sin unidad clara» por una unidad ya dicha. */
+        if (!conocidas.length) {
+          var rolHermano77 = e.role === "costo" ? "costoComponente" : e.role === "neto" ? "margen" : e.role === "margen" ? "neto" : null;
+          if (rolHermano77) conocidas = Object.keys(unidadPorRolValor[rolHermano77 + "|" + e.v] || {})
+            .filter(function (u) { return u !== "mensual" && u !== "anual"; });
+        }
         if (conocidas.length === 1) { e.unit = conocidas[0]; e.monthly = false; }
+      });
+      /* INTEG77 cierre4: un neto que coincide en valor y unidad con
+         un margen registrado es ese margen antes de fijos mal
+         nombrado; no convive como neto en el registro. */
+      var margenPorValor77d = {}, costoPorValor77e = {};
+      list.forEach(function (e) {
+        if (e.role === "margen" && e.v != null && !e.monthly)
+          margenPorValor77d[e.v + "|" + (e.unit || "desconocida")] = true;
+        if ((e.role === "costo" || e.role === "costoComponente") && e.v != null && !e.monthly)
+          costoPorValor77e[e.v + "|" + (e.unit || "desconocida")] = true;
+      });
+      list = list.filter(function (e) {
+        if (e.role !== "neto" || e.monthly) return true;
+        if (e.src === "aclaracion" || e.src === "cerebro") return true;
+        var claveNeto77e = e.v + "|" + (e.unit || "desconocida");
+        return !(margenPorValor77d[claveNeto77e] && costoPorValor77e[claveNeto77e]); /* INTEG77 cierre5 */
       });
       return list;
     }
@@ -11443,6 +11820,9 @@
     }
     function esCifraDeRol74(e) {
       if (!e || !e.ambiguo) return false;
+      /* INTEG77 cierre6: el valor de tiempo por hora/dia/semana no
+         es precio/alternativa/costo/neto/CAC: no abre rol-cifra. */
+      if (/^por (hora|día|dia|semana|año|ano)$/i.test(String(e.unit || ""))) return false;
       var core = ["cobrado", "alternativa", "costo", "neto", "cac"];
       return (e.candidatos || []).some(function (c) { return core.indexOf(c) >= 0; });
     }
@@ -11682,6 +12062,40 @@
     function entradasRol74(role) {
       return entradasVigentes74().filter(function (e) { return e.role === role && !e.ambiguo; });
     }
+    /* SUPERF77: coherencia de unidad de la línea principal. La unidad
+       específica del precio gobernante («por noche», «por huésped») es la
+       unidad por venta de ESTE negocio aunque la lista genérica de
+       isPerUnit59 la excluya: sin esto el costo y el neto principales no
+       gobernaban y el margen de una línea secundaria con otra unidad
+       («por baño») coronaba Retar y equilibrio. Al revés, una unidad
+       específica distinta de la del precio es otra línea y no gobierna
+       el costo ni el neto principal, aunque se repita. La aclaración del
+       dueño sí manda. Sin unidad de precio conocida no se veta nada. */
+    function unidadPrecio77() {
+      var conteo77 = {}, mejor77 = null, mejorN77 = 0;
+      try {
+        entradasRol74("cobrado").forEach(function (e) {
+          if (!e || e.ajena75 || !e.unit) return;
+          var u77 = String(e.unit);
+          if (!/^por\s+[a-záéíóúñ]+$/i.test(u77) || u77 === "por venta" || u77 === "por cliente") return;
+          conteo77[u77] = (conteo77[u77] || 0) + 1;
+          if (conteo77[u77] > mejorN77) { mejorN77 = conteo77[u77]; mejor77 = u77; }
+        });
+      } catch (eUP77) {}
+      return mejor77;
+    }
+    function unidadPrincipal77(unit, esCorr) {
+      var u77 = unit ? String(unit) : "desconocida";
+      if (u77 === "desconocida" || u77 === "por venta") return true;
+      if (u77 === "mensual" || u77 === "total") return false;
+      var pu77 = null;
+      try { pu77 = unidadPrecio77(); } catch (eUPu77) { pu77 = null; }
+      if (pu77) {
+        if (u77 === pu77) return true;
+        if (/^por\s+[a-záéíóúñ]+$/i.test(u77)) return !!esCorr;
+      }
+      return isPerUnit59(u77);
+    }
     /* COSTO74: el costo gobernante es el TOTAL por venta, nunca un
        componente ni un total mensual. Precedencia general: aclaración
        > total explícito («en total»/cabeza de lista, también en
@@ -11693,8 +12107,10 @@
     function entradaCosto74() {
       var list = entradasVigentes74();
       function compatible(e) {
+        /* INTEG77 cierre4: «por cliente/por instagram» es CAC, no
+           costo por venta, aunque venga adjudicado. */
         return e && !e.monthly && e.unit !== "mensual"
-          && (isPerUnit59(e.unit) || e.unit === "desconocida" || e.unit === "por venta");
+          && unidadPrincipal77(e.unit, false);
       }
       var cands = [];
       list.forEach(function (e, idx) {
@@ -11786,7 +12202,7 @@
       var derivado75 = (precioVal75 != null && costoVal75 != null) ? precioVal75 - costoVal75 : null;
       var list = entradasVigentes74().filter(function (e) {
         if (!((e.role === "neto" || e.role === "margen") && !e.ambiguo && !e.monthly
-          && (isPerUnit59(e.unit) || e.unit === "desconocida" || e.unit === "por venta"))) return false;
+          && unidadPrincipal77(e.unit, esCorr75(e)))) return false; /* SUPERF77 */
         if (esCorr75(e)) return true; /* INTEG75: procedencia */
         if (e.ajena75) return false;
         if (premiumVals75[e.v] && e.v !== derivado75) return false;
@@ -11995,6 +12411,14 @@
         var adjList75 = list.filter(function (e) { return e && conf74(e) === 0 && e.evidencia75; });
         if (adjList75.length) {
           adjList75.sort(function (a, b) {
+            /* INTEG77 cierre2: correccion explicita > adjudicacion. */
+            function rangoAdj77b(e) {
+              var k = (e.evidencia75 && e.evidencia75.key) || "";
+              return (k === "precio-aclarado" || k === "reto-corregido" ||
+                      k === "oferta-corregida-distinta" || k === "cero-ventas-corregido") ? 0 : 1;
+            }
+            var rA77b = rangoAdj77b(a), rB77b = rangoAdj77b(b);
+            if (rA77b !== rB77b) return rA77b - rB77b;
             return String((b.evidencia75.at || b.at || "")).localeCompare(String((a.evidencia75.at || a.at || "")));
           });
           return adjList75[0];
@@ -12183,8 +12607,14 @@
             && e.v !== parseInt(claveAdj75.slice("rol-cifra-74-".length), 10)) return;
         if (!e.evidencia75.completaRol75 && !citaContiene75(e.evidencia75.resolution, e.v)) return;
         var at75 = e.evidencia75.at || e.at || "";
-        if (!best75 || at75 >= best75.at)
-          best75 = { v: e.v, at: at75, key: e.evidencia75.key, unit: e.unit || null, canal: e.canal || null };
+        /* INTEG77 cierre3: la correccion explicita supersede la
+           adjudicacion de cifra ambigua aunque su fecha sea
+           posterior (relojes de fusion); entre iguales, la fecha. */
+        var rangoAdj77c = (claveAdj75 === "precio-aclarado" || claveAdj75 === "reto-corregido" ||
+          claveAdj75 === "oferta-corregida-distinta" || claveAdj75 === "cero-ventas-corregido") ? 0 : 1;
+        if (!best75 || rangoAdj77c < best75.rango77c ||
+            (rangoAdj77c === best75.rango77c && at75 >= best75.at))
+          best75 = { v: e.v, at: at75, key: e.evidencia75.key, unit: e.unit || null, canal: e.canal || null, rango77c: rangoAdj77c };
       });
       return best75;
     }
@@ -12484,6 +12914,11 @@
           return;
         }
         var rolTxt75 = rolNombrado75(text);
+        /* ACLAR77: «no es mi precio» nombra el rol negado, no el de
+           la cifra; sin rol afirmado para ella no se registra en
+           ningún rol core. */
+        if (rolTxt75 && /\bno\s+(es|son)\s+(mi precio|el precio|la alternativa|mi costo|el costo|lo neto|el margen)\b/i.test(String(text || ""))
+            && !/(?:^|[,;:]\s*)(?:es|son)\s+(mi precio|la alternativa|mi costo|lo neto|el margen)\b/i.test(String(text || ""))) rolTxt75 = null;
         if (rolTxt75 && vNota75 > 0)
           registrarEntrada74(vNota75, rolTxt75, unidadNombrada75(text) || "por venta", null, "aclaracion", evidenciaActual75 ? (evidenciaActual75.at || "") : "", null, evidenciaActual75 && evidenciaActual75.resolution ? hash74(evidenciaActual75.resolution) : null, evidenciaActual75 || null);
         return;
@@ -12527,8 +12962,14 @@
           ? "alternativa" : "cobrado";
       }
       if (!role) return;
+      /* INTEG77 cierre2: la cifra ambigua ajena a la disputa no
+         adjudica el rol de la nota (precio mencionado de paso en la
+         resolucion de una nota de costo). */
+      var enDisputa77b = {};
+      try { previsualizarCaptura74(noteText || "").forEach(function (fD) { enDisputa77b[fD.v] = 1; }); } catch (eD77b) {}
       figs75.forEach(function (f) {
         if (f.role && f.role !== role) return; /* otro rol explícito: no se toca */
+        if (!f.role && !enDisputa77b[f.v]) return;
         if (f.role === "negada") return;
         registrarEntrada74(f.v, role, f.unit && f.unit !== "desconocida" ? f.unit : "por venta", f.canal || null, "aclaracion", evidenciaActual75 ? (evidenciaActual75.at || "") : "", null, evidenciaActual75 && evidenciaActual75.resolution ? hash74(evidenciaActual75.resolution) : null, evidenciaActual75 || null);
       });
@@ -13056,7 +13497,7 @@
     function margenGobernante75() {
       var precio75 = null, costo75 = null, netoE75 = null;
       try { precio75 = valorRol74("cobrado"); } catch (eP75) {}
-      try { costo75 = valorRol74("costo"); } catch (eC75) {}
+      try { var eCostoGob77d = entradaCosto74(); costo75 = eCostoGob77d ? eCostoGob77d.v : valorRol74("costo"); } catch (eC75) {} /* INTEG77 cierre4 */
       try { netoE75 = entradaNeto74(); } catch (eN75) {}
       var derivado75 = (precio75 != null && costo75 != null && precio75 > costo75) ? precio75 - costo75 : null;
       if (netoE75 && netoE75.v > 0 && (precio75 == null || netoE75.v <= precio75)) {
@@ -13065,11 +13506,18 @@
         var repetido75 = 0;
         try {
           entradasVigentes74().forEach(function (e) {
-            if ((e.role === "neto" || e.role === "margen") && !e.ambiguo && !e.monthly && !e.ajena75 && e.v === netoE75.v
+            if ((e.role === "neto" || e.role === "margen") && !e.ambiguo && !e.monthly && !e.ajena75 && unidadPrincipal77(e.unit, false) && e.v === netoE75.v /* SUPERF77 */
                 && (e.confianza === "rotulo" || e.confianza === "clausula" || e.src === "aclaracion" || e.src === "cerebro")) repetido75++;
           });
         } catch (eR75) {}
-        if (netoE75.src === "aclaracion" || netoE75.src === "cerebro" || repetido75 >= 2)
+        var corregido77c = false;
+        try {
+          var ePrecio77c = entradaRol74("cobrado"), eCosto77c = entradaRol74("costo");
+          corregido77c = !!((ePrecio77c && (esCorr75(ePrecio77c) || ePrecio77c.src === "aclaracion")) ||
+                            (eCosto77c && (esCorr75(eCosto77c) || eCosto77c.src === "aclaracion")));
+        } catch (eCorr77c) {}
+        if (netoE75.src === "aclaracion" || netoE75.src === "cerebro" ||
+            (repetido75 >= 2 && !corregido77c)) /* INTEG77 cierre3 */
           return { v: netoE75.v, fuente: "declarado", precio: precio75, costo: costo75, neto: netoE75.v, unit: netoE75.unit || null };
         return { v: derivado75, fuente: "derivado", precio: precio75, costo: costo75, neto: netoE75.v, unit: netoE75.unit || null };
       }
@@ -13506,6 +13954,19 @@
         if (margin != null) {
           /* v17.57 · F5 (prueba 34, B5/A2): la nota compara el CAC del CANAL PRINCIPAL con el margen, no el más alto: el CAC de otra vía no es lo que cuesta traer un cliente por la vía que más trae. */
           var worst = primaryCacFromList(cacs);
+          /* INTEG77 cierre6: el CAC global declarado (sin canal,
+             pregunta del CAC o correccion) tambien se compara con
+             el margen aunque el canal principal inferido tenga un
+             CAC menor; si no, la nota cac-supera-margen se pierde. */
+          if (!worst || worst.v <= margin) {
+            var global77f = cacs.filter(function (c77f) {
+              return !c77f.channel && (c77f.src === "M4:4" || c77f.src === "corregido");
+            })[0];
+            if (global77f && global77f.v > margin) worst = global77f;
+          }
+          /* ACLAR77: si todos los CAC numéricos valen lo mismo, ese es
+             el CAC a comparar aunque ningún canal sea el primario. */
+          if (!worst && cacs.length && cacs.every(function (c77) { return c77.v === cacs[0].v; })) worst = cacs[0];
           /* Misma tolerancia que costo-mayor-precio: $12.500 contra
              $12.000 dispara, $12.050 no. */
           if (worst && worst.v > margin + Math.max(100, Math.round(margin * 0.02))) {
@@ -13961,8 +14422,12 @@
           /* ACLAR75: si esa cifra+rol ya tiene unidad adjudicada en
              el registro, no se pregunta; y la pregunta es abierta,
              nunca la falsa disyuntiva venta/mes. */
-          var conUnidad75 = entradasRol74(lacking).some(function (e) {
-            return e.v === (lacking === pairs[i][0] ? a.v : b.v)
+          var valorFalta77 = lacking === pairs[i][0] ? a.v : b.v;
+          var rolesUnidad77 = [lacking];
+          if (lacking === "costo") rolesUnidad77.push("costoComponente");
+          if (lacking === "neto") rolesUnidad77.push("margen");
+          var conUnidad75 = entradasVigentes74().some(function (e) { /* ACLAR77: unidad dicha también en el componente del mismo valor */
+            return e && rolesUnidad77.indexOf(e.role) >= 0 && e.v === valorFalta77
               && e.unit && e.unit !== "desconocida" && e.unit !== "mensual" && e.unit !== "anual"
               && e.confianza !== "pregunta" && e.confianza !== "senal" && e.confianza !== "gasto"; /* ACLAR76: unidad dicha en la ocurrencia principal */
           });
@@ -14130,6 +14595,14 @@
                vez, desde la nota resuelta, en capturarRespuestas74. */
             previsualizarCaptura74(text).forEach(function (f) { /* INTEG75 */
               if (!f.role || f.role === "negada") return;
+              /* REG77: una cifra gobernada por un paquete/plan
+                 mensual no se registra como precio corregido,
+                 aunque alguna vía la haya leído cobrado: el paquete
+                 negado como precio unitario no gobierna y el
+                 registro no contradice las superficies. */
+              if (f.role === "cobrado" && /\b(paquete|plan mensual|abono mensual|mensualidad|membresía|membresia)\b/i.test(String(text || "").slice(Math.max(0, (f.i || 0) - 90), (f.i || 0) + (f.len || 0) + 90))
+                  && (/\b(?:de|incluye|con|por)\s+\d+\s+[a-záéíóúñ]+/i.test(String(text || "").slice(Math.max(0, (f.i || 0) - 90), (f.i || 0) + (f.len || 0) + 160))
+                      || /\bno es mi precio\b/i.test(String(text || "").slice(f.i || 0, (f.i || 0) + 220)))) return;
               if (alcParse76.soloUnidad) return; /* REG76: la nota de unidad no corrige valores */
               if (alcParse76.valor != null && f.v !== alcParse76.valor) return; /* REG76: solo la cifra en disputa */
               if (alcParse76.roles && !alcParse76.roles[f.role === "margen" ? "neto" : f.role]) return; /* REG76: solo el rol en disputa */
@@ -14220,7 +14693,44 @@
       var negates73 = /(es|son)\s+\$[\d.,]+\s*,\s*no\s+\$[\d.,]+/i.test(String(text || ""))
         || /no\s+(es|son)\s+\$[\d.,]+/i.test(String(text || ""))
         || /\$[\d.,]+[^.]{0,60},\s*no\s+(los\s+|las\s+)?\$[\d.,]+/i.test(String(text || ""));
-      if (!negates73) {
+      /* REG77: negar de contraste en una respuesta normal («no es
+         $Y mi precio, es $X», con $Y la alternativa y $X el precio
+         ya vigente) no es un acto de corrección: solo registra si
+         hay acto explícito dirigido («me equivoqué», «aclaro:»,
+         «corrijo», «lo correcto es»), si algún rol cambia frente a
+         lo vigente, o si la cifra negada sí estaba atribuida antes
+         al rol que se niega. Sin eso se inventaba la corrección y
+         el Resumen la repetía. */
+      var actoFuerte77 = /(me\s+equivoqu[eé]|te\s+aclaro|quiero\s+aclarar|aclaro\s*[:;,]|correcci[oó]n\s*[:;,]|corrijo\b|no\s+es\s+as[ií]|lo\s+correcto\s+es|el\s+correcto\s+es|la\s+correcta\s+es|debe\s+quedar\s+registrado)/i.test(String(text || ""))
+        /* La negación que ABRE el envío es el acto («No es $Y mi
+           precio, tampoco $Z es mi precio: mi precio es $X»); la
+           negación incrustada en una respuesta narrativa larga es
+           contraste dentro de la respuesta, no una corrección. */
+        || /^\s*(no\s+(es|son)\s+\$|tampoco\s+\$|ni\s+\$)/i.test(String(text || ""));
+      var negadaReclamada77 = false;
+      if (negates73 && !actoFuerte77) {
+        try {
+          var tNeg77 = String(text || "");
+          var negados77 = [];
+          var mNeg77 = tNeg77.match(/no\s+(?:es|son)\s+\$([\d.,]+)\s+(mi precio|el precio|la alternativa|mi costo|el costo)/i)
+            || tNeg77.match(/(?:tampoco|ni)\s+\$([\d.,]+)[^.]{0,40}\bes\s+(mi precio|la alternativa|mi costo)/i);
+          if (mNeg77) negados77.push({ v: Number(String(mNeg77[1]).replace(/[.,]/g, "")), role: /alternativa/i.test(mNeg77[2]) ? "alternativa" : /costo/i.test(mNeg77[2]) ? "costo" : "cobrado" });
+          var mNeg77b = tNeg77.match(/(?:es|son)\s+\$([\d.,]+)\s*,\s*no\s+(?:los\s+|las\s+)?\$([\d.,]+)/i);
+          if (mNeg77b) {
+            var vAfirm77 = Number(String(mNeg77b[1]).replace(/[.,]/g, ""));
+            Object.keys(corr).forEach(function (r77) {
+              if (corr[r77] && corr[r77].v === vAfirm77)
+                negados77.push({ v: Number(String(mNeg77b[2]).replace(/[.,]/g, "")), role: r77 });
+            });
+          }
+          negados77.forEach(function (ng77) {
+            entradasRol74(ng77.role).forEach(function (e77) {
+              if (e77 && e77.v === ng77.v) negadaReclamada77 = true;
+            });
+          });
+        } catch (eNeg77) {}
+      }
+      if (!negates73 || (!actoFuerte77 && !negadaReclamada77)) {
         var changes73 = false, known73 = false;
         [["cobrado", function () { try { return ownPrice(); } catch (e73p) { return null; } }],
          ["alternativa", function () { try { return alternativePrice(); } catch (e73q) { return null; } }]].forEach(function (pair73) {
@@ -17311,7 +17821,11 @@
            propio activo, marcarlo sucio ya habría retirado su
            confirmación y esta rama no se tomaría. */
         setSaveNote("cloud");
-        el.textContent = conPunto67("✓ Guardado en la nube" + ((horaNube || hora) ? " · " + (horaNube || hora) : "")) + " Todavía estoy confirmando otros cambios en tu cuenta. Puedes cerrar y volver: tu proyecto seguirá aquí.";
+        /* FLUJO77: la frase parcial solo si de verdad quedan otros
+           cambios del dueno; con el activo confirmado y nada mas
+           pendiente, la confirmacion es plena. */
+        var otros77 = (typeof window.__cloudPendingOthers73 === "function" && state) ? window.__cloudPendingOthers73(state.id) : 0;
+        el.textContent = conPunto67("✓ Guardado en la nube" + ((horaNube || hora) ? " · " + (horaNube || hora) : "")) + (otros77 > 0 ? " Todavía estoy confirmando otros cambios en tu cuenta." : "") + " Puedes cerrar y volver: tu proyecto seguirá aquí.";
         el.className = "save-status";
       } else if (cs === "pending") {
         setSaveNote("local");
@@ -18752,7 +19266,7 @@
         restoFrio.textContent = "Cargando el resto de tus proyectos…";
         list.appendChild(restoFrio);
       }
-      list.querySelectorAll("[data-export-before-del]").forEach(function (b) { b.addEventListener("click", function () { var pid76 = b.getAttribute("data-export-before-del"); if (store.projects[pid76] && exportProjectData(store.projects[pid76])) toast("Respaldo descargado: guárdalo antes de eliminar el proyecto."); }); }); /* FLUJO76 */
+      list.querySelectorAll("[data-export-before-del]").forEach(function (b) { b.addEventListener("click", function (ev77) { if (ev77 && ev77.stopPropagation) ev77.stopPropagation(); var pid76 = b.getAttribute("data-export-before-del"); if (store.projects[pid76] && exportProjectData(store.projects[pid76])) toast("Respaldo descargado: guárdalo antes de eliminar el proyecto."); }); }); /* FLUJO76+FLUJO77: respaldar no toca la confirmacion */
       list.querySelectorAll("[data-proj-open]").forEach(function (b) { b.addEventListener("click", function () { switchProject(b.getAttribute("data-proj-open")); }); });
       list.querySelectorAll("[data-proj-rename]").forEach(function (b) { b.addEventListener("click", function () {
         var id = b.getAttribute("data-proj-rename"); var p = store.projects[id]; if (!p) return;
@@ -21905,14 +22419,18 @@
           });
         });
         groups66.forEach(function (g) {
-          if (g.qis.length === 1) acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", pregunta " + g.qis[0] + ": todavía falta " + g.txt, dest: g.dest68 });
-          else acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", preguntas " + rangeList66(g.qis) + ": todavía falta " + g.txt, dest: g.dest68 });
+          /* FLUJO77 (RE-PROBE Q6): el grupo guarda TODOS sus destinos;
+             un solo boton al primer qi dejaba las demas preguntas
+             marcadas sin forma de responderlas (Q6 caia bajo Q2). */
+          var dests77 = g.qis.map(function (qn77) { return g.m.id + ":" + (qn77 - 1); });
+          if (g.qis.length === 1) acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", pregunta " + g.qis[0] + ": todavía falta " + g.txt, dest: g.dest68, dests: dests77, qis: g.qis });
+          else acts.push({ text: "En " + codeOf(g.m.id) + " · " + g.m.name + ", preguntas " + rangeList66(g.qis) + ": todavía falta " + g.txt, dest: g.dest68, dests: dests77, qis: g.qis });
         });
       } catch (e) {}
       /* v17.70 · Lote FUS (FUS-68d): cada línea de marca lleva su botón
          «Responder» con destino explícito (módulo:pregunta) en
          data-answer-contra; el texto sigue escapado como antes. */
-      var actsHtml = acts.length ? "<br><strong>Para subirla:</strong><br>· " + acts.map(function (a) { return esc(a.text) + ' <button class="btn small" type="button" data-answer-contra="' + esc(a.dest) + '">Responder</button>'; }).join("<br>· ") : "";
+      var actsHtml = acts.length ? "<br><strong>Para subirla:</strong><br>· " + acts.map(function (a) { return esc(a.text) + (a.dests && a.dests.length > 1 ? a.dests.map(function (d77, i77) { return ' <button class="btn small" type="button" data-answer-contra="' + esc(d77) + '">Responder pregunta ' + a.qis[i77] + '</button>'; }).join("") : ' <button class="btn small" type="button" data-answer-contra="' + esc(a.dest) + '">Responder</button>'); }).join("<br>· ") : ""; /* FLUJO77 */
       return '<div class="na-note"><strong>Qué significa tu solidez (' + (num == null ? "—" : num + " / 100") + " — " + esc(band) + '):</strong> ' + esc(meaning) + actsHtml + "</div>";
     }
     /* Auditoría de cierre en tres apartados (punto 18): integridad
@@ -22730,7 +23248,29 @@
           try {
             var total = entradaRol74("fijosMensuales");
             if (total && total.v > 0) return total.v;
-            var comps = entradasRol74("fijoComponente");
+            /* REG77: si el dueño declaró un total de fijos, ese
+               total gobierna aunque el gobernante lo deje en
+               conflicto con otra cifra mensual mal leída: nunca se
+               cae a sumar componentes heterogéneos (ventas, el
+               propio total) en un compuesto inventado que luego
+               divide el equilibrio. Manda el total declarado más
+               repetido; la suma de componentes solo vale sin total
+               declarado y excluye la cifra que es el ingreso del
+               mes o un total ya declarado en la misma respuesta. */
+            var totales77 = entradasRol74("fijosMensuales").filter(function (e77) { return e77 && e77.v > 0; });
+            if (totales77.length) {
+              var conteo77 = {}, mejor77 = null, mejorN77 = 0;
+              totales77.forEach(function (e77) { conteo77[e77.v] = (conteo77[e77.v] || 0) + 1; });
+              Object.keys(conteo77).forEach(function (v77) {
+                if (conteo77[v77] > mejorN77) { mejorN77 = conteo77[v77]; mejor77 = Number(v77); }
+              });
+              if (mejor77 > 0) return mejor77;
+            }
+            var ingreso77 = null;
+            try { ingreso77 = valorRol74("ingresoTotal"); } catch (eIng77) { ingreso77 = null; }
+            var comps = entradasRol74("fijoComponente").filter(function (e77) {
+              return e77 && (ingreso77 == null || e77.v !== ingreso77);
+            });
             if (comps.length) {
               var byHash = {};
               comps.forEach(function (e) { (byHash[e.hash] = byHash[e.hash] || []).push(e); });
@@ -22893,7 +23433,9 @@
       return null;
     }
     function breakEvenLine() {
-      if (derivedStale76(null, 10)) return ""; /* FLUJO76 */
+      /* SUPERF77 (punto 4): como el Retar, el equilibrio se deriva del
+         registro gobernante vigente (fijos y margen de hoy); sin esos
+         datos no se presenta, con ellos no se retira por un rehacer. */
       var be = breakEvenInputs();
       if (be.computed == null) return "";
       var beNoun = "ventas", beNounSg = "venta";
@@ -23115,6 +23657,39 @@
       var enM12 = list.filter(function (e) { return tieneProv75(e, "M12", 0); });
       var pool = enM12.length ? enM12 : list;
       if (!pool.length) return null;
+      /* SUPERF77: la meta se deriva una sola vez. Una cifra ya anual
+         («facturar $X en 12 meses: N ventas al mes a $P») puede venir
+         capturada como mensual por el «al mes» del volumen vecino, y
+         multiplicarla por 12 dobla la meta. Manda el primer marcador de
+         periodo que gobierna ESTA cifra en su respuesta de procedencia:
+         «en 12 meses / en un año / al año» antes que «al mes» es anual;
+         «al mes» pegado a la cifra es mensual y sí se multiplica. */
+      pool = pool.map(function (e) {
+        try {
+          if (!e || e.mid == null || e.qi == null) return e;
+          var txt77 = combinedAnswer(e.mid, e.qi) || "";
+          if (!txt77) return e;
+          var desde77 = (typeof e.i === "number" && e.i >= 0) ? e.i : txt77.indexOf("$");
+          var despues77 = txt77.slice(desde77, desde77 + 140);
+          var mAnual77 = despues77.search(/(en|durante)\s+(los\s+)?(12\s*meses|un\s+año|el\s+año)|al\s+año|\banual\b/i);
+          var mMensual77 = despues77.search(/(al|por)\s+mes\b|\bmensual\b/i);
+          var antes77 = txt77.slice(Math.max(0, desde77 - 70), desde77);
+          var copia77 = null;
+          if (mAnual77 >= 0 && (mMensual77 < 0 || mAnual77 < mMensual77)) {
+            copia77 = {}; for (var k77 in e) copia77[k77] = e[k77];
+            copia77.monthly = false; if (copia77.unit === "mensual") copia77.unit = "anual";
+            return copia77;
+          }
+          if (mMensual77 >= 0 && (mAnual77 < 0 || mMensual77 < mAnual77)) return e;
+          if (/(meta\s+anual|en\s+12\s+meses|al\s+año|\banual\b)/i.test(antes77)
+              && !/(al|por)\s+mes\b/i.test(antes77)) {
+            copia77 = {}; for (var k77b in e) copia77[k77b] = e[k77b];
+            copia77.monthly = false; if (copia77.unit === "mensual") copia77.unit = "anual";
+            return copia77;
+          }
+        } catch (eMeta77) {}
+        return e;
+      });
       var mensual = pool.filter(function (e) { return e.monthly || e.unit === "mensual"; });
       var anual = pool.filter(function (e) { return !(e.monthly || e.unit === "mensual") && !isPerUnit59(e.unit); });
       if (anual.length) {
@@ -27751,6 +28326,18 @@
         var done73 = researchSearches();
         var latestDone73 = done73.length ? done73[done73.length - 1] : null;
         if (latestDone73 && latestDone73.at && last73.at && latestDone73.at >= last73.at) return "";
+        /* FLUJO77: un fallo, una burbuja. Sigue visible (tambien tras
+           recargar) hasta que el dueno envia otra respuesta; despues
+           no se repite tras cada reaccion. El intento queda en el
+           registro y el reintento es tocar «Investigar». */
+        if (last73.at) {
+          var avanzo77 = false;
+          try {
+            Object.keys(state.answerMeta || {}).forEach(function (k77) { var mt77 = state.answerMeta[k77]; if (mt77 && mt77.at && mt77.at > last73.at) avanzo77 = true; });
+            Object.keys(state.followups || {}).forEach(function (mid77) { Object.keys(state.followups[mid77] || {}).forEach(function (qi77) { var r77 = state.followups[mid77][qi77]; ((r77 && r77.steps) || []).forEach(function (st77) { if (st77 && st77.answer && st77.at && st77.at > last73.at) avanzo77 = true; }); }); });
+          } catch (e77b) {}
+          if (avanzo77) return "";
+        }
         var txt73 = last73.failed ? "<strong>No pude traer datos del mercado esta vez.</strong> Intenté buscar «" + esc(last73.q) + "» y no llegó nada: puede ser la conexión o el servicio. Sigo con lo que tú me contaste, sin inventar nada. Puedes volver a tocar «Investigar» cuando quieras: un fallo no gasta tu cupo de búsquedas."
           : last73.irrelevant ? "<strong>Busqué, pero nada de lo que trajo habla de lo que vendes.</strong> Busqué «" + esc(last73.q) + "» y las referencias que llegaron eran de otro tema, así que no las guardo como contexto de tu mercado: guardarlas sería disfrazarlas. Si me cuentas mejor qué vendes, yo vuelvo a buscar con eso tocando «Investigar»."
           : "<strong>Busqué y no llegó ninguna referencia.</strong> Busqué «" + esc(last73.q) + "» y el buscador no devolvió resultados: no es que no hubiera nada de tu tema, es que no llegó nada. Puedes volver a tocar «Investigar» cuando quieras: no gasté tu cupo de búsquedas.";
@@ -27962,10 +28549,9 @@
              conteo (0). Se dice con honestidad en el hilo, no se
              disfraza de mercado. */
           recordResearchAttempt(q, raw.length, false);
-          /* v17.73 · Lote INVEST73: un intento sin nada útil también
-             deja la espera re-armada y persistida, igual que el fallo
-             de red: el reintento queda a un toque de «Investigar». */
-          setResearchPending72(true);
+          /* FLUJO77: igual que el fallo de red: burbuja honesta
+             reintentable, sin pending pegado. */
+          setResearchPending72(false);
           persist();
           /* v17.33 (WS8) · H9: el aviso vale solo para la pregunta del
              toque: si el dueño ya avanzó, el intento queda registrado
@@ -28016,7 +28602,9 @@
            muestra aunque el dueño ya haya avanzado de pregunta: un
            fallo de búsqueda nunca es silencio. */
         recordResearchAttempt(q, 0, true);
-        setResearchPending72(true);
+        /* FLUJO77: el fallo ya se muestra honesto y reintentable con
+           un toque de «Investigar»; no queda pending pegado al cierre. */
+        setResearchPending72(false);
         persist();
         ui.researchNoticeFor = ui.module + ":" + answeredStepsCount(ui.module);
         ui.researchError = true;
@@ -28649,8 +29237,9 @@
          es corta (el botón de cierre) se deja entera. Con «Ver
          completo»: nada se recorta en silencio y expandir apaga
          el ancla. */
-      var qFloor74 = g74.b.h <= 80 ? g74.b.h :
-        (g74.a.h > H73 ? Math.min(52, g74.b.h) : Math.min(20, g74.b.h));
+      /* FLUJO77: la pregunta reserva su arranque completo (64 px:
+         rotulo y primera linea) tambien con burbuja muy larga. */
+      var qFloor74 = g74.b.h <= 80 ? g74.b.h : Math.min(64, g74.b.h);
       if (g74.vis < qFloor74 - 0.5 && g74.a.h > 120) {
         var betweenH74 = (g74.b.top - g74.a.top) - g74.a.h;
         var budget74 = Math.max(120, Math.floor(H73 - 12 - betweenH74 - qFloor74));
@@ -29083,9 +29672,9 @@
            quedaba inaccesible tras la repregunta. */
         try {
           openContradictionRenderList().forEach(function (contraPend76) {
-            var modsPend76 = contraPend76.mods || contradictionMods(contraPend76.key) || [];
-            if (modsPend76.indexOf(m.id) >= 0 || contraPend76.anchorModule === m.id)
-              t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contraPend76.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contraPend76)) + '" data-contra-key="' + esc(contraPend76.key) + '">Responder esta aclaración</button>', "micro");
+            /* ACLAR77: se entrega en el hilo vigente, sea cual sea el
+               componente dueño; no queda prometida sin prompt. */
+            t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contraPend76.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contraPend76)) + '" data-contra-key="' + esc(contraPend76.key) + '">Responder esta aclaración</button>', "micro");
           });
         } catch (ePend76) {}
       } else if (!moduleComplete(m.id)) {
@@ -29122,16 +29711,14 @@
            muestra — el botón lleva al componente dueño y enfoca la
            casilla de respuesta. */
         contraList.forEach(function (contra) {
-          var contraMods = contra.mods || contradictionMods(contra.key) || [];
-          if (contraMods.indexOf(m.id) >= 0 || contra.anchorModule === m.id) t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contra.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contra)) + '" data-contra-key="' + esc(contra.key) + '">Responder esta aclaración</button>', "micro"); /* v17.42 · F8 + ACLAR76 ancla */
+          /* ACLAR77: entrega en el hilo vigente con botón a su clave. */
+          t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contra.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contra)) + '" data-contra-key="' + esc(contra.key) + '">Responder esta aclaración</button>', "micro");
         });
-        if (!contraList.length) {
-          /* La pregunta por unidades o por vías distintas también se
-             ve en el chat del componente que la origina, no solo en
-             el Resumen. */
-          var unitNoteChat = openUnitClarification();
-          if (unitNoteChat && (unitNoteChat.mods || []).indexOf(m.id) >= 0) t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(unitNoteChat.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(unitNoteChat)) + '" data-contra-key="' + esc(unitNoteChat.key) + '">Responder esta aclaración</button>', "micro"); /* ACLAR76: unidad respondible en sus módulos dueños, no solo C0 */
-        }
+        /* ACLAR77: la nota de unidad se entrega una sola vez en el
+           hilo vigente, sin duplicar clave ya pintada. */
+        var unitNoteChat = openUnitClarification();
+        if (unitNoteChat && !contraList.some(function (c77) { return c77.key === unitNoteChat.key; }))
+          t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(unitNoteChat.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(unitNoteChat)) + '" data-contra-key="' + esc(unitNoteChat.key) + '">Responder esta aclaración</button>', "micro");
       } else {
         /* v17.32 (WS3b) · G14: al mostrar la revisión de cierre se
            congela el diagnóstico con la evidencia actual (respaldo
@@ -29243,8 +29830,8 @@
            también se responde donde se muestra — el mismo botón que en
            el chat del componente abierto. */
         contraDoneList.forEach(function (contraDone) {
-          var contraDoneMods = contraDone.mods || contradictionMods(contraDone.key) || [];
-          if (contraDoneMods.indexOf(m.id) >= 0 || contraDone.anchorModule === m.id) t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contraDone.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contraDone)) + '" data-contra-key="' + esc(contraDone.key) + '">Responder esta aclaración</button>', "micro"); /* v17.42 · F8 + ACLAR76 ancla */
+          /* ACLAR77: entrega en el hilo vigente con botón a su clave. */
+          t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(contraDone.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(contraDone)) + '" data-contra-key="' + esc(contraDone.key) + '">Responder esta aclaración</button>', "micro");
         });
         /* v17.67 · Lote Obs67b: la nota de los dos CAC también se ve
            con el componente ya completo, con su botón — antes no se
@@ -29252,10 +29839,10 @@
            posible desde su propio chat. Misma puerta que en la rama
            incompleta: solo en C0 y solo si no hay contradicciones
            abiertas. */
-        if (!contraDoneList.length && m.id === "M0") {
-          var unitNoteDone67 = openUnitClarification();
-          if (unitNoteDone67) t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(unitNoteDone67.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(unitNoteDone67)) + '" data-contra-key="' + esc(unitNoteDone67.key) + '">Responder esta aclaración</button>', "micro");
-        }
+        /* ACLAR77: unidad entregada una sola vez en el hilo vigente. */
+        var unitNoteDone67 = openUnitClarification();
+        if (unitNoteDone67 && !contraDoneList.some(function (c77) { return c77.key === unitNoteDone67.key; }))
+          t += analiaBubbleCls('<span class="qtag">Algo que yo quiero aclarar contigo</span>' + esc(unitNoteDone67.text) + '<br><button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget(unitNoteDone67)) + '" data-contra-key="' + esc(unitNoteDone67.key) + '">Responder esta aclaración</button>', "micro");
         /* v17.46 · UX: el botón de continuar se guarda para después de
            «Lo que yo veo» (nextBtnHtml46); en C13 sin cerrar no hay
            botón de continuar, solo «Rehacer componente». */
@@ -29702,13 +30289,18 @@
          compositor se habilita en este componente aunque esté completo:
          sin ella, el botón Responder llevaba a una casilla
          deshabilitada. */
-      var execOff = tabStale || isLocked || isNA || (moduleComplete(m.id) && !pendingStep(m.id) && !taskWait && !(ui.clarAnswerKey && ui.clarAnswerModule === m.id));
+      /* FLUJO77 (OBS53): en un componente completo el compositor sigue
+         habilitado para un mensaje libre (reescritura o dato nuevo),
+         que aterriza registrado; deshabilitarlo y vaciar la caja al
+         repintar perdia el envio en silencio con LS lleno. */
+      var execOff = tabStale || isLocked || isNA;
       $("answerBox").disabled = execOff;
       $("btnSend").disabled = execOff;
       if (execOff) stopDictation70(); /* v17.70 · Lote V1: con el compositor en pausa no hay escucha */
       /* v17.36 (WS6) · D1(a): al completar un componente, el compositor
          queda vacío: nada de lo escrito antes sobrevive al cierre. */
-      if (moduleComplete(m.id) && !pendingStep(m.id) && !taskWait && !(ui.clarAnswerKey && ui.clarAnswerModule === m.id)) { var abDone = $("answerBox"); if (abDone) abDone.value = ""; }
+      /* FLUJO77: completar un componente ya no vacia la caja: lo
+         escrito es del dueno y solo se vacia al aterrizar su envio. */
       $("answerBox").placeholder = tabStale
         ? "En pausa: tienes una versión más reciente en otra ventana. Recarga para verla o une lo nuevo desde el aviso de arriba."
         : isLocked
@@ -29721,6 +30313,8 @@
           ? "Reporta el resultado de tu tarea: qué pasó, con números y lo que dijeron las personas. Datos, no opiniones…"
         : pend
           ? "Responde la pregunta de seguimiento de arriba, aquí mismo…"
+        : moduleComplete(m.id)
+          ? "Este componente ya está completo: escribe aquí si quieres dejar un dato nuevo o una reescritura, y lo registro sin reemplazar tu respuesta…"
           : "Mensaje";
       document.querySelectorAll("[data-mode]").forEach(function (c) { c.disabled = isLocked || tabStale; });
       renderCanvasSide();
@@ -30245,7 +30839,14 @@
              empezar (M14 Q6 vieja con Q1 vacía) es viejo: la marca
              re-responde una pregunta ya respondida; con huecos pero
              componente empezado, el destino explícito manda. */
-          if (n === 0 && !yaResp74) ui.answerTarget = null;
+          /* FLUJO77 (M14 Q1): un destino a una pregunta YA respondida
+             con un hueco anterior sin responder es viejo (el flujo aun
+             no llega ahi): caduca y el turno es el primer hueco. Un
+             destino a un hueco vacio adelante (Responder en la marca,
+             RE-PROBE Q6) sigue mandando. */
+          var huecoAntes77 = false;
+          if (yaResp74) { for (var h77 = 0; h77 < qiT74; h77++) { if (!(p.answers[mid] && p.answers[mid][h77] && String(p.answers[mid][h77]).trim())) { huecoAntes77 = true; break; } } }
+          if ((n === 0 && !yaResp74) || huecoAntes77) ui.answerTarget = null;
           else return { kind: "main", qi: qiT74 };
         }
         var atSteps68 = null;
@@ -31886,7 +32487,10 @@
       }
       /* --- Vía 1: venta directa «N <unidad> al mes» --- */
       var nounAlt71 = esc71(saleSg) + "|" + esc71(salePl);
-      var directRe71 = new RegExp("(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi");
+      /* SUPERF77: «N sesiones de natación al mes» también es volumen
+         directo: entre el sustantivo de venta y «al mes» puede ir su
+         complemento («de baile», «de natación»). */
+      var directRe71 = new RegExp("(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")(?:\\s+de\\s+[a-záéíóúñ]+(?:\\s+[a-záéíóúñ]+)?)?\\s*(?:al|por)\\s*mes", "gi");
       var curVals71 = {}, plainVals71 = {}, curSrc71 = null, plainSrc71 = null;
       c0.forEach(function (entry) {
         var m71;
@@ -31934,7 +32538,7 @@
          de su frase (o sustantivo pegado al conteo); un número
          suelto sin serie no deriva nada. */
       var seriesVals71 = {}, seriesSrc71 = null;
-      var seriesRe71 = new RegExp("\\b(este\\s+mes|hoy|actualmente|en\\s+este\\s+momento)\\s+(?:vendo|vendemos|hago|hacemos|atiendo|atendemos|entrego|entregamos|sirvo|servimos)?\\s*(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")?\\b(?!\\s*(?:al|por)\\s*mes)", "gi");
+      var seriesRe71 = new RegExp("\\b(este\\s+mes|hoy|actualmente|en\\s+este\\s+momento)\\s+(?:vendo|vendemos|hago|hacemos|atiendo|atendemos|entrego|entregamos|sirvo|servimos|doy|damos|dicto|dictamos|ofrezco|ofrecemos)?\\s*(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")?\\b(?!\\s*(?:al|por)\\s*mes)", "gi"); /* SUPERF77: «este mes doy 80…» */
       c0.forEach(function (entry) {
         var m71s;
         seriesRe71.lastIndex = 0;
@@ -31991,6 +32595,32 @@
           if (!freqIsTotal73) add71(hv71b * freq71, salePl, headVals71[headKeys71[0]].src, { v: hv71b, noun: headVals71[headKeys71[0]].noun });
         }
       }
+      /* --- Vía 2b (SUPERF77): compuesto explícito cabezas × frecuencia
+         con el sustantivo de venta («20 alumnos que toman 4 clases de
+         baile al mes cada uno», «24 alumnos … 3 sesiones al mes cada
+         uno»). La frecuencia sola sigue sin ser volumen; el producto
+         con las cabezas declaradas sí, y debe acordar con las demás
+         vías como cualquier hecho de hoy. --- */
+      var compRe77 = new RegExp("(\\d[\\d.,]*)\\s*(clientes?|clientas?|alumnos?|alumnas?|personas?)\\b[^.!?;]{0,90}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")(?:\\s+de\\s+[a-záéíóúñ]+(?:\\s+[a-záéíóúñ]+)?)?\\s*(?:al|por)\\s*mes", "gi");
+      c0.forEach(function (entry) {
+        var m77;
+        compRe77.lastIndex = 0;
+        while ((m77 = compRe77.exec(entry.t)) !== null) {
+          var heads77 = num71(m77[1]), freqC77 = num71(m77[3]);
+          if (heads77 == null || freqC77 == null || heads77 <= 1 || freqC77 <= 0 || freqC77 >= 1000) continue;
+          var cl77 = clauseOf71(entry.t, m77.index);
+          var fr77 = frameBefore71(entry.t, m77.index);
+          if (GOAL71.test(fr77) || GOAL71.test(cl77) || LOSS71.test(cl77) || PAST71.test(cl77)) continue;
+          if (PLAN71.test(cl77) || ASSUME71.test(fr77 + " " + cl77)) continue;
+          if (/nuevos?|nuevas|adquirir|adquisición|\\bCAC\\b|capacidad/i.test(cl77)) continue;
+          /* INTEG77 cierre: sin marcador por cabeza («cada uno», «por
+             alumno») la segunda cifra es el total agregado del periodo
+             («40 clientes que me traen 64 bicicletas al mes entre
+             todos»), no una frecuencia multiplicable. */ 
+          if (!/\bcada\s+(uno|una|cliente|clienta|alumno|alumna|persona)\b|\bpor\s+(cliente|clienta|alumno|alumna|persona|cabeza)\b|\ba\s+cada\b/i.test(cl77)) continue;
+          add71(heads77 * freqC77, salePl, entry.src, { v: heads77, noun: m77[2].toLowerCase() });
+        }
+      });
       /* --- Vía 3 (veto, no deriva): objetivo ÷ factor («triplicar: 540» → 180) --- */
       var FACTOR71 = { duplicar: 2, doble: 2, triplicar: 3, triple: 3, cuadruplicar: 4, "cuádruple": 4, cuadruple: 4 };
       var goalVals71 = {}, goalSrc71 = null;
@@ -32011,9 +32641,9 @@
           }
         });
       }
-      goalScan71(new RegExp("(duplicar|triplicar|cuadruplicar)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 1);
-      goalScan71(new RegExp("\\b(el\\s+)?(doble|triple|cu[aá]druple)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 2);
-      goalScan71(new RegExp("multiplicar\\s+por\\s+(\\d+)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")\\s*(?:al|por)\\s*mes", "gi"), 0);
+      goalScan71(new RegExp("(duplicar|triplicar|cuadruplicar)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")(?:\\s+de\\s+[a-záéíóúñ]+(?:\\s+[a-záéíóúñ]+)?)?\\s*(?:al|por)\\s*mes", "gi"), 1); /* SUPERF77 */
+      goalScan71(new RegExp("\\b(el\\s+)?(doble|triple|cu[aá]druple)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")(?:\\s+de\\s+[a-záéíóúñ]+(?:\\s+[a-záéíóúñ]+)?)?\\s*(?:al|por)\\s*mes", "gi"), 2); /* SUPERF77 */
+      goalScan71(new RegExp("multiplicar\\s+por\\s+(\\d+)\\b[^0-9$]{0,60}?(\\d[\\d.,]*)\\s*(" + nounAlt71 + ")(?:\\s+de\\s+[a-záéíóúñ]+(?:\\s+[a-záéíóúñ]+)?)?\\s*(?:al|por)\\s*mes", "gi"), 0); /* SUPERF77 */
       var goalKeys71 = Object.keys(goalVals71);
       /* Lote NOTAS: la meta nunca establece el volumen (antes, esta línea hacía add71 con el objetivo ÷ factor: sin M1, «triple → 450» fabricaba 150 ramos al mes). El valor del objetivo se guarda solo para el veto del acuerdo (abajo): si contradice el volumen que las vías de hecho derivan, no hay nota. */
       /* --- Vía 4: facturación del mes ÷ precio --- */
@@ -32086,8 +32716,8 @@
          costo o un neto mensual (o por cliente) no es «cada venta te
          cuesta…». Solo valen la unidad por venta y la desconocida de
          la extracción. */
-      if (cf.costo && (isPerUnit59(cf.costo.unit) || cf.costo.unit === "desconocida")) f.cost = cf.costo.v;
-      if (cf.neto && (isPerUnit59(cf.neto.unit) || cf.neto.unit === "desconocida")) f.neto = cf.neto.v;
+      if (cf.costo && unidadPrincipal77(cf.costo.unit, false)) f.cost = cf.costo.v; /* SUPERF77 */
+      if (cf.neto && unidadPrincipal77(cf.neto.unit, false)) f.neto = cf.neto.v; /* SUPERF77 */
       if (f.price != null) f.priceSrc = findFigureSource(f.price, "propio", [["M6", 1], ["M0", 5]]);
       /* v17.35 (WS1) · F4: un costo sumado de sus componentes se cita
          de C10 Q1, donde viven los componentes: aunque otra respuesta
@@ -32150,7 +32780,7 @@
            guardas de siempre (pérdida, meta, escenario, canal, parte
            de un miembro, frecuencia por cliente, capacidad) y fuera
            los sustantivos de tiempo/frecuencia/dinero. */
-        var volRe = /(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?|[a-záéíóúñ]{3,})\s*(?:al|por)\s*(d[ií]a|mes)|(?:al|por)\s*(d[ií]a|mes)[^0-9]{0,40}(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?|[a-záéíóúñ]{3,})/gi;
+        var volRe = /(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?|[a-záéíóúñ]{3,})(?:\s+de\s+[a-záéíóúñ]+(?:\s+[a-záéíóúñ]+)?)?\s*(?:al|por)\s*(d[ií]a|mes)|(?:al|por)\s*(d[ií]a|mes)[^0-9]{0,40}(\d[\d.,]*)\s*(ventas?|clientes?|clientas?|pedidos?|reservas?|unidades?|panes|membres[ií]as?|clases|sesiones|alumnas?|alumnos?|[a-záéíóúñ]{3,})/gi; /* SUPERF77: «80 clases de baile al mes» */
         var vm;
         while ((vm = volRe.exec(t)) !== null) {
           var numFirst = /^\d/.test(vm[1] || "");
@@ -32831,6 +33461,25 @@
         var ingFin75 = valorRol74("ingresoTotal");
         if (ingFin75 != null && ingFin75 > 0 && !f.zeroSales) { f.monthly = ingFin75; f.monthlySrc = "registro"; }
       } catch (eIngFin75) {}
+      /* SUPERF77: el Retar se deriva entero del registro vigente. Una
+         facturación mensual que es exactamente volumen × un precio ya
+         supersedido en el registro es la facturación del precio viejo:
+         se re-deriva con el precio gobernante en vez de mezclar precio
+         nuevo con facturación vieja. Una facturación declarada que no
+         calza con ningún precio supersedido se respeta tal cual. */
+      try {
+        if (f.monthly != null && f.volume && f.volume.v > 0 && f.price != null
+            && f.monthly !== f.volume.v * f.price) {
+          var preciosViejos77 = [];
+          entradasRol74("cobrado").forEach(function (e) {
+            if (e && e.v != null && e.v !== f.price && preciosViejos77.indexOf(e.v) < 0) preciosViejos77.push(e.v);
+          });
+          if (preciosViejos77.some(function (p77) { return f.monthly === f.volume.v * p77; })) {
+            f.monthly = f.volume.v * f.price;
+            f.monthlySrc = "registro";
+          }
+        }
+      } catch (eFact77) {}
       f.volumeSales = volumeSalesPerMonth(f.volume);
       return f;
     }
@@ -33172,7 +33821,11 @@
       return "el margen del mes es " + m72 + " antes de costos fijos y te faltan $" + (-result72).toLocaleString("es-CO") + " al mes para cubrir tus costos fijos de " + f72;
     }
     function computedRetarNote57() {
-      if (derivedStale76(null, 10)) return null; /* FLUJO76: Retar no vigente con evidencia rehecha (C0..C10) */
+      /* SUPERF77 (punto 4): sin puerta de rehacer. El Retar se deriva
+         entero del registro gobernante vigente: si tras rehacer un
+         componente quedan margen y volumen gobernantes de otros módulos,
+         hay Retar honesto en las 4 superficies; si no quedan, la
+         derivación misma devuelve null y no se retiene ningún viejo. */
       var f = null;
       try { f = retarFigures(); } catch (e2) { f = null; }
       if (!f || !f.volume || f.volume.unit !== "mes") return null;
@@ -33388,7 +34041,17 @@
            el descuadre no se emite: solo se emite con el total. */
         var compTotal64 = null;
         try { compTotal64 = costComponentTotal64(f.cost); } catch (e64c) { compTotal64 = null; }
-        if (compTotal64 == null) {
+        /* SUPERF77: un neto que calza exacto con un precio ya
+           supersedido menos el costo es el neto del precio viejo, no un
+           descuadre vigente: el margen gobernante ya se derivó del
+           registro de hoy y el Retar no mezcla cifras viejas. */
+        var netoViejo77 = false;
+        try {
+          netoViejo77 = entradasRol74("cobrado").some(function (e) {
+            return e && e.v != null && e.v !== f.price && e.v - f.cost === f.neto;
+          });
+        } catch (eNeto77) {}
+        if (compTotal64 == null && !netoViejo77) {
           parts.push("tus cifras no cuadran: $" + f.price.toLocaleString("es-CO") + " − $" + f.cost.toLocaleString("es-CO") + " = $" + (f.price - f.cost).toLocaleString("es-CO") + ", no $" + f.neto.toLocaleString("es-CO") + " — dime cuál revisamos");
         }
       }
@@ -33511,6 +34174,18 @@
        sonda que el toque puso en cola sobre la pregunta retada, si
        sigue sin contestar: si no, el reto quedaría esperando aunque
        el modo ya no esté armado. Una sonda ya contestada no se toca. */
+    /* FLUJO77 (sonda 53): Investigar pone su sonda de contexto EN
+       COLA sobre la ultima respuesta al tocar el chip, como Retar.
+       Antes el modo solo se consumia en la siguiente principal: el
+       contexto no tenia prompt propio y desplazaba Q2/Q3. */
+    function queueInvestigateProbe77(mid, qi, probeText) {
+      var rec = fuRec(mid, qi);
+      var dup = rec.steps.some(function (s) { return s.kind === "probe" && !s.answer && s.probe === probeText; });
+      if (!dup) rec.steps.push({ probe: probeText, answer: "", kind: "probe" });
+      rec.probeMode = "investigar";
+      rec.probeDone = true;
+      return rec.steps.length - 1;
+    }
     function removeQueuedRetarProbe(mid, qi, probeText) {
       var rec = state && state.followups[mid] && state.followups[mid][qi];
       if (!rec || !Array.isArray(rec.steps)) return false;
@@ -34405,7 +35080,19 @@
       else if (key === "rol-distinto-74-costo") subject = /(costo|cuesta)/i;
       else if (key === "rol-distinto-74-neto") subject = /(neto|margen|quedan|queda)/i;
       else if (key.indexOf("rol-distinto-74-") === 0) subject = /(precio|alternativa|cobro|cobra|costo|neto)/i;
-      if (strong && subject && subject.test(t) && (hasMoney || /(por\s+venta|al\s+mes|vuelve|vuelven|repit|conviene)/i.test(t))) return true;
+      /* ACLAR77: una corrección ajena no cierra la nota que no
+         menciona: rol-cifra exige nombrar su cifra; precio/
+         alternativa/costo/neto distinto exige adjudicar su rol o
+         elegir una cifra en disputa. */
+      var disputadas77 = [];
+      try { spansDinero75(openContra.text || "").forEach(function (sp77) { disputadas77.push(sp77.v); }); } catch (e77d) {}
+      var mencionaDisputada77 = spansDinero75(t).some(function (sp77) { return disputadas77.indexOf(sp77.v) >= 0; });
+      var rolNota77 = key === "precio-distinto" ? "cobrado" : key === "alternativa-distinta" ? "alternativa"
+        : key.indexOf("rol-distinto-74-") === 0 ? key.slice("rol-distinto-74-".length) : null;
+      var adjudica77 = key.indexOf("rol-cifra-74-") === 0
+          ? spansDinero75(t).some(function (sp77) { return sp77.v === parseInt(key.slice("rol-cifra-74-".length), 10); })
+          : rolNota77 ? (!!corr[rolNota77] || mencionaDisputada77) : true;
+      if (strong && subject && subject.test(t) && adjudica77 && (hasMoney || /(por\s+venta|al\s+mes|vuelve|vuelven|repit|conviene)/i.test(t))) return true;
       if (key === "cac-distinto-canal") {
         if (corr.cacChannels && Object.keys(corr.cacChannels).length >= 2) return true;
         var channel72 = /(instagram|facebook|whatsapp|google|alianzas|recomendaci|referid|redes|volantes|ferias|hoteles|tiendas|canal|v[ií]a|boca\s+a\s+boca|letrero)/i.test(t);
@@ -34427,8 +35114,14 @@
       var elige75 = spansDinero75(t).some(function (sp75) { return disputadas75.indexOf(sp75.v) >= 0; });
       if (key.indexOf("rol-cifra-74-") === 0) {
         var vNota75 = parseInt(key.slice("rol-cifra-74-".length), 10);
-        return !!(corr.cobrado || corr.alternativa || corr.costo || corr.neto || corr.cac || corr.diferencia)
-          || (spansDinero75(t).some(function (sp75) { return sp75.v === vNota75; }) && !!rolNombrado75(t)); /* INTEG75 vara clase2 */
+        /* ACLAR77: solo la respuesta que menciona ESTA cifra y la
+           adjudica (rol nombrado o cifra registrada en un rol) la
+           cierra; corregir otra cifra no la resuelve. */
+        var menciona75 = spansDinero75(t).some(function (sp75) { return sp75.v === vNota75; });
+        if (!menciona75) return false;
+        return !!rolNombrado75(t)
+          || [corr.cobrado, corr.alternativa, corr.costo, corr.neto, corr.cac, corr.diferencia]
+               .some(function (c75) { return c75 && c75.v === vNota75; });
       }
       if (key.indexOf("rol-distinto-74-") === 0) {
         var rolNota75 = key.slice("rol-distinto-74-".length);
@@ -34488,6 +35181,25 @@
         if (c.unit === "desconocida") out[role] = c; /* Lote NOTA74: ambos valores se registran */
       });
       return out;
+    }
+    /* ACLAR77: la nota que el texto de verdad aclara, entre todas las
+       abiertas; la primera de la lista no tapa a las demás. Si la
+       vigente ya la aclara, manda la vigente; si no, la primera que
+       sí aclara. Las puertas de especificidad de commitAnswer siguen
+       decidiendo si el envío resuelve o aterriza en la pregunta. */
+    function notaQueAclara77(text, vigente) {
+      try {
+        if (vigente && clarifiesNote72(text, vigente)) return vigente;
+        var lista77 = openContradictionList();
+        var u77 = null;
+        try { u77 = openUnitClarification(); } catch (eU77) {}
+        if (u77 && !lista77.some(function (n77) { return n77.key === u77.key; })) lista77.push(u77);
+        for (var i77 = 0; i77 < lista77.length; i77++) {
+          if (vigente && lista77[i77].key === vigente.key) continue;
+          if (clarifiesNote72(text, lista77[i77])) return lista77[i77];
+        }
+      } catch (e77) {}
+      return vigente;
     }
     function ws7ClarLeads(text, openContra) {
       /* Lote RUTA: misma regla que isClarificationIntent; ya no basta
@@ -34874,7 +35586,15 @@
             });
           });
           var textosCanales76 = [];
-          [["M4", 4], ["M4", 5], ["M4", 6], ["M4", 7], ["M6", 4], ["M0", 1], ["M0", 2]].forEach(function (c76) {
+          /* SUPERF77: todas las respuestas de canales (C4 entero), no
+             solo cuatro: la proporción por canal puede vivir en
+             cualquiera de ellas. */
+          var paresCanales77 = [["M6", 4], ["M0", 1], ["M0", 2]];
+          try {
+            var m4c77 = mod("M4");
+            if (m4c77) for (var qic77 = 0; qic77 < m4c77.questions.length; qic77++) paresCanales77.push(["M4", qic77]);
+          } catch (ePC77) {}
+          paresCanales77.forEach(function (c76) {
             try { var t76 = combinedAnswer(c76[0], c76[1]); if (t76) textosCanales76.push(t76); } catch (eT76) {}
           });
           CAC_CHANNELS.forEach(function (ch) {
@@ -34885,7 +35605,10 @@
               String(t76).split(/[.!?;\n]+/).forEach(function (sent76) {
                 if (cacFalta58 || !reCh76.test(sent76)) return;
                 if (/(solo idea|s[oó]lo idea|no (uso|usamos|tengo|hago)|todav[ií]a no|a[uú]n no|sin usar|no me trae)/i.test(sent76)) return;
-                if (/(canal|clientes|trae|llegan|uso|usamos|pago|comisi|cuesta|public|vendo|atiendo|recibo|vienen|entran)/i.test(sent76)) cacFalta58 = true;
+                /* SUPERF77: la proporción declarada («Instagram 30%,
+                   alianzas 20%») es uso declarado del canal, aunque la
+                   frase no traiga verbo de llegada. */
+                if (/(canal|clientes|trae|llegan|uso|usamos|pago|comisi|cuesta|public|vendo|atiendo|recibo|vienen|entran|%|por\s+ciento|proporci)/i.test(sent76)) cacFalta58 = true;
               });
             });
           });
@@ -35089,6 +35812,7 @@
         var openContra55 = openContradiction() || openUnitClarification();
         if (openContra55) {
           if (ui && ui.clarAnswerKey && ui.clarAnswerModule === m.id) { try { var tgt55 = contradictionNoteFor(ui.clarAnswerKey); if (tgt55) openContra55 = tgt55; } catch (e55t) {} }
+          if (!(ui && ui.clarAnswerKey && ui.clarAnswerModule === m.id)) openContra55 = notaQueAclara77(text, openContra55); /* ACLAR77 */
           var viaResp55 = !!(ui && ui.clarAnswerKey && ui.clarAnswerModule === m.id && openContra55 && ui.clarAnswerKey === openContra55.key); /* Lote RUTA73: el destino de la nota vale solo en su componente */
           /* Lote RUTA: cede ante la nota solo si el texto la aclara de
              verdad o llega por su botón; sin veto de familia (la
@@ -35131,6 +35855,8 @@
           var targetNote54 = contradictionNoteFor(ui.clarAnswerKey);
           if (targetNote54) openContra = targetNote54;
         } catch (e) {}
+      } else {
+        openContra = notaQueAclara77(text, openContra); /* ACLAR77: responder una nota no es rehén de la primera abierta */
       }
       /* v17.33 (WS1) · H1: foto del cero ANTES de guardar esta respuesta: si el texto que llega lo corrige («sí tengo ventas…»), la retractación se registra abajo. */
       var zeroBefore = declaresZeroSalesRaw();
@@ -35248,7 +35974,19 @@
              con el rol nombrado y su unidad. */
           if (openContra.key.indexOf("rol-cifra-74-") === 0 && rolNombrado75(text)) {
             var vClave75 = Number(openContra.key.slice("rol-cifra-74-".length));
-            if (vClave75 > 0) { corr = {}; corr[rolNombrado75(text)] = { v: vClave75, unit: unidadNombrada75(text) || "por venta" }; }
+            /* ACLAR77: solo el rol AFIRMADO para esta cifra se
+               registra; el rol negado («no es mi precio») la
+               descarta de ese rol, jamás la registra en él. */
+            var rolAfirmado77 = null;
+            var mAfirm77 = String(text || "").match(/(?:^|[,;:]\s*)(?:es|son)\s+(mi precio|el precio propio|lo que yo cobro|la alternativa|de la alternativa|mi costo|el costo|lo neto|el margen|la diferencia)/i);
+            if (mAfirm77) {
+              var wAfirm77 = mAfirm77[1].toLowerCase();
+              rolAfirmado77 = wAfirm77.indexOf("alternativa") >= 0 ? "alternativa"
+                : wAfirm77.indexOf("costo") >= 0 ? "costo"
+                : wAfirm77.indexOf("diferencia") >= 0 ? "diferencia"
+                : (wAfirm77.indexOf("neto") >= 0 || wAfirm77.indexOf("margen") >= 0) ? "neto" : "cobrado";
+            }
+            if (vClave75 > 0 && rolAfirmado77) { corr = {}; corr[rolAfirmado77] = { v: vClave75, unit: unidadNombrada75(text) || "por venta" }; }
           }
         }
         /* Lote NOTA74: explicar la diferencia, que el cliente vuelve
@@ -35624,7 +36362,21 @@
       }
       /* v17.24 · Este guarda ya no es silencioso: si el componente está
          completo, se dice y el envío se descarta SIN vaciar la caja. */
-      if (step >= m.questions.length) { clearChatAnchor72(); toast("Este componente ya está completo: puedes revisarlo o seguir con el siguiente."); clearActiveMode(); return false; }
+      if (step >= m.questions.length) {
+        /* FLUJO77 (OBS53 C11): un envio libre en un componente ya
+           completo (reescritura, dato nuevo) aterriza visible como
+           mensaje registrado bajo la ultima pregunta, sin reemplazar
+           la respuesta anterior ni perderse con LS lleno: el texto
+           queda en el hilo y en el estado, en orden de envio. */
+        var lastQi77 = m.questions.length - 1;
+        var rec77 = fuRec(m.id, lastQi77);
+        rec77.steps.push({ probe: "Tu mensaje en este componente ya completo: queda registrado aquí, sin reemplazar tu respuesta anterior.", answer: text, kind: "probe", mensajeCompleto77: true, at: new Date().toISOString() });
+        try { storeVerdict(m.id, lastQi77); } catch (e77v) {}
+        clearActiveMode();
+        persist(); renderSidebar(); renderChat();
+        toast("Lo dejé registrado en este componente, sin reemplazar tu respuesta anterior.");
+        return true;
+      }
       /* v17.29 (WS1) · Foto de la pregunta tal como se mostró: se toma
          ANTES de guardar (el incremental se calcula con las respuestas
          anteriores, no con esta) y queda en answerMeta.q. El registro es
@@ -36277,7 +37029,9 @@
       finally { sendingAnswer = false; }
       var rastroDespues75 = rastroAntes75;
       try { rastroDespues75 = textoJson75 ? JSON.stringify(state || {}).split(textoJson75).length - 1 : rastroAntes75; } catch (eR75b) { }
-      if (saved && rastroDespues75 <= rastroAntes75) saved = false;
+      /* FLUJO77: si el texto ya estaba en el estado (reescritura
+         identica), el rastro no crece y no es un envio tragado. */
+      if (saved && rastroDespues75 <= rastroAntes75 && rastroAntes75 === 0) saved = false;
       if (!saved && commitLanzo75 && rastroDespues75 > rastroAntes75) {
         saved = true;
         try { renderSidebar(); renderChat(); } catch (eR75c) { }
@@ -36293,6 +37047,10 @@
         try { renderChat(); } catch (e76d) {}
       }
       box.value = "";
+      /* FLUJO77: el envio aterrizado se sube en el acto; la
+         confirmacion no espera el debounce de 900 ms (A53 8/15 y
+         B53 13/14 a la primera lectura). */
+      try { if (window.__cloudSaveNow) window.__cloudSaveNow(); } catch (e77s) {}
       /* v17.26 (WS2) · La nota de «No pasa nada…» sale del VEREDICTO
          sobre todo lo acumulado de la pregunta, no de que el texto
          contenga «no sé»: una respuesta completa con un «no sé si…»
@@ -36895,13 +37653,16 @@
            vista (64 px) con el final de la burbuja encima; antes la
            pregunta caía a 0 px y la píldora tapaba la burbuja. */
         try {
+          /* FLUJO77: el destino es la PROXIMA PREGUNTA real, no el
+             mensaje inmediato (la reaccion plegada): posicionar por
+             la reaccion dejaba la pregunta en 0 px al desplegar. */
           var th75 = $("thread");
-          var next75 = fm73 ? fm73.nextElementSibling : null;
-          while (next75 && !next75.classList.contains("msg")) next75 = next75.nextElementSibling;
+          var next75 = fm73 ? chatNextQuestion73(fm73) : null;
+          if (!next75 && fm73) { next75 = fm73.nextElementSibling; while (next75 && !next75.classList.contains("msg")) next75 = next75.nextElementSibling; }
           if (th75 && next75 && th75.clientHeight > 0) {
             var topQ75 = th75.scrollTop + (next75.getBoundingClientRect().top - th75.getBoundingClientRect().top);
             var destino75 = Math.max(0, Math.min(th75.scrollHeight - th75.clientHeight, topQ75 - th75.clientHeight + 64));
-            if (destino75 > th75.scrollTop) th75.scrollTop = destino75;
+            th75.scrollTop = destino75;
           }
         } catch (e75) { }
         updateScrollPill68();
@@ -37120,7 +37881,7 @@
           if (mode === "retar" && ui.activeModeScope && ui.activeModeScope.challengedQi != null && ui.activeModeScope.probeText) removeQueuedRetarProbe(ui.activeModeScope.module || ui.module, ui.activeModeScope.challengedQi, ui.activeModeScope.probeText);
           /* v17.72 · Lote INVEST: apagar Investigar cancela también la
              búsqueda diferida que el clic honesto dejó pendiente. */
-          if (mode === "investigar") { setResearchPending72(false); persist(); }
+          if (mode === "investigar") { setResearchPending72(false); if (ui.activeModeScope && ui.activeModeScope.probeText) removeQueuedRetarProbe(ui.activeModeScope.module || ui.module, ui.activeModeScope.qi, ui.activeModeScope.probeText); if (ui.answerTarget && ui.answerTarget.module === ui.module) ui.answerTarget = null; persist(); } /* FLUJO77 */
           clearActiveMode(); return;
         }
         /* v17.25 · El modo se arma PARA ESTE componente y ESTA pregunta:
@@ -37165,6 +37926,21 @@
             queueRetarProbe(ui.module, challengedQi, ui.activeModeScope.probeText);
             persist();
           }
+        }
+        /* FLUJO77: con una respuesta ya dada y sin repregunta en
+           turno, el contexto es el turno (sonda propia sobre la
+           ultima respuesta); la siguiente principal no se desplaza.
+           Sin respuestas aun, el modo vale para la primera principal,
+           como antes. */
+        if (mode === "investigar" && !pendAtTap && answeredCount(ui.module) > 0) {
+          var ctxQi77 = answeredCount(ui.module) - 1;
+          var ctxProbe77 = buildInvestigarProbe(mod(ui.module), ctxQi77);
+          var ctxIdx77 = queueInvestigateProbe77(ui.module, ctxQi77, ctxProbe77);
+          ui.activeModeScope.qi = ctxQi77;
+          ui.activeModeScope.probeText = ctxProbe77;
+          ui.answerTarget = { module: ui.module, qi: ctxQi77, idx: ctxIdx77 };
+          ui.clarAnswerKey = null; ui.clarAnswerModule = null;
+          persist();
         }
         document.querySelectorAll("[data-mode]").forEach(function (c) { c.classList.remove("on"); });
         chip.classList.add("on");
@@ -37641,8 +38417,10 @@
       var resClars67 = (state.contradictions || []).filter(function (r) { return r && notaResuelta74(r) && r.resolution && r.key !== RETO_USE_KEY && r.key !== RETO_CORRECTION_KEY && r.key !== ZERO_SALES_KEY; });
       /* ACLAR75: sin mutación al pintar; cifras desde el registro. */
       var resWinners67 = correctionRoleWinners67(resClars67);
+      var resPintadas77 = {}; /* REG77: una corrección, una nota */
       (state.contradictions || []).forEach(function (r) {
         if (!r || !notaResuelta74(r) || !r.resolution) return; /* Lote NOTA74 */
+
         if (r.key === RETO_USE_KEY || r.key === RETO_CORRECTION_KEY || r.key === ZERO_SALES_KEY) return;
         if (!esResolucionVisible76(r)) return; /* REG76 */
         /* v17.58 · F3b (familia 1): la corrección se valida contra el canon antes de publicarla. */
@@ -37667,6 +38445,8 @@
         if (!txt57) return;
         if (r.needsRole) txt57 += (txt57 ? " " : "") + "No me quedó claro a cuál cifra te refieres: dime si es el precio, el costo o lo neto, y yo la corrijo.";
         var refMod57 = r.resolvedModule ? codeOf(r.resolvedModule) : "";
+        if (resPintadas77[r.resolution]) return; /* REG77: se marca al pintar, no al recorrer */
+        resPintadas77[r.resolution] = true;
         html += '<div class="na-note"><strong>' + notaEtiqueta74(r) + (refMod57 ? " en " + refMod57 : "") + ':</strong> ' + esc(txt57) + (r.needsRole ? ' <button class="btn small" type="button" data-answer-contra="' + esc(clarResponderTarget({ key: r.key, mods: contradictionMods(r.key), anchorModule: r.resolvedModule || null })) + '" data-contra-key="' + esc(r.key) + '">Responder</button>' : "") + "</div>";
       });
       /* v17.36 (WS1) · F2: el Retar usado y respondido se cita aunque no
@@ -44359,6 +45139,7 @@
                  solidez desde el documento), pero la confirmacion del
                  trabajo del dueno no se retira: queda como otros cambios. */
               cloudDirtyProjects[id] = true;
+              (window.__cloudDerivedDirty77 = window.__cloudDerivedDirty77 || {})[id] = true; /* FLUJO77 */
               return;
             }
           } catch (e76h) {}
@@ -44375,6 +45156,7 @@
           }
         }
         cloudDirtyProjects[id] = (typeof cloudDirtyProjects[id] === "number" ? cloudDirtyProjects[id] + 1 : 1);
+        if (window.__cloudDerivedDirty77) delete window.__cloudDerivedDirty77[id]; /* FLUJO77 */
         delete cloudConfirmed73[id];
         delete cloudConfirmedFinger74[id];
       }
@@ -44390,6 +45172,7 @@
       var cloudConfirmedOwner76 = {}; /* FLUJO76: firma del contenido del dueno confirmado */
       function confirmCloudProject73(id, finger74) {
         if (!id) return;
+        if (window.__cloudDerivedDirty77) delete window.__cloudDerivedDirty77[id]; /* FLUJO77 */
         cloudConfirmed73[id] = Date.now();
         try {
           ensureStore();
@@ -44421,6 +45204,12 @@
         try {
           if (!p76) return null;
           var parts76 = [];
+          /* INTEG77 cierre: los metadatos del proyecto son del dueno;
+             renombrar otro proyecto no es un cambio solo derivado. */
+          var metaP77 = p76.project || {};
+          parts76.push([metaP77.name, metaP77.founder, metaP77.sector,
+            metaP77.stage, metaP77.size, metaP77.ageMonths,
+            p76.archived ? "archivado" : ""].join("|"));
           MODULES.forEach(function (mm76) {
             var arr76 = (p76.answers && p76.answers[mm76.id]) || [];
             for (var qi76 = 0; qi76 < mm76.questions.length; qi76++) parts76.push(String(arr76[qi76] || "").trim());
@@ -44442,6 +45231,12 @@
       function mismasRespuestas76(a76, b76) {
         try {
           if (!a76 || !b76) return false;
+          /* INTEG77 cierre: metadatos del dueno incluidos (renombre). */
+          var metaA77 = a76.project || {}, metaB77 = b76.project || {};
+          if ([metaA77.name, metaA77.founder, metaA77.sector, metaA77.stage,
+               metaA77.size, metaA77.ageMonths, a76.archived ? 1 : 0].join("|") !==
+              [metaB77.name, metaB77.founder, metaB77.sector, metaB77.stage,
+               metaB77.size, metaB77.ageMonths, b76.archived ? 1 : 0].join("|")) return false;
           for (var mi76 = 0; mi76 < MODULES.length; mi76++) {
             var mid76b = MODULES[mi76].id;
             var la76 = (a76.answers && a76.answers[mid76b]) || [], ca76 = (b76.answers && b76.answers[mid76b]) || [];
@@ -44488,9 +45283,33 @@
           if (cp76 && mismas76) {
             delete cloudDirtyProjects[state.id];
             confirmCloudProject73(state.id);
+            /* FLUJO77: a la entrada se confirma TODO proyecto cuyo
+               contenido del dueno ya coincide con su documento, no
+               solo el activo; y si el meta coincide, su marca sucia
+               se limpia en el acto. Sin esto #saveStatus quedaba
+               parcial («Todavia estoy confirmando») con dirty vacio. */
+            try {
+              ensureStore();
+              Object.keys(cloudShape76.projects || {}).forEach(function (id77) {
+                var lp77 = store && store.projects && store.projects[id77];
+                var tomb77 = store && store.deleted && store.deleted[id77];
+                /* INTEG77 cierre: un lapidado local no se confirma; su
+                   marca sucia es la purga que aun debe subir. */
+                if (lp77 && !(tomb77 && tombstoneDrops(tomb77, lp77)) &&
+                    mismasRespuestas76(lp77, cloudShape76.projects[id77])) {
+                  delete cloudDirtyProjects[id77];
+                  confirmCloudProject73(id77);
+                }
+              });
+            } catch (e77c) {}
             if ((cloudShape76.activeProjectId || null) === state.id &&
-                JSON.stringify((store && store.deleted) || {}) === JSON.stringify(cloudShape76.deleted || {}))
+                JSON.stringify((store && store.deleted) || {}) === JSON.stringify(cloudShape76.deleted || {})) {
               cloudMetaFinger76 = metaFingerActual76();
+              /* INTEG77 cierre: NO limpiar cloudMetaDirty aqui: la forma
+                 recibida puede ser la fusionada (lapida local dentro),
+                 no el meta real de la cuenta; limpiar mataba la purga.
+                 El meta sucio lo limpia su propia subida. */
+            }
           } else if (cp76 || cloudShape76.projects) {
             markCloudDirtyProject(state.id);
             if (window.__cloudSaveNow) window.__cloudSaveNow();
@@ -44498,7 +45317,10 @@
         } catch (e76c) {}
       }
       window.__cloudPendingOthers73 = function (activeId) {
-        return Object.keys(cloudDirtyProjects).filter(function (id73) { return id73 !== activeId; }).length + (cloudMetaDirty ? 1 : 0);
+        /* FLUJO77: lo solo-derivado sube en segundo plano pero no es
+           trabajo del dueno sin confirmar: no vuelve parcial el aviso. */
+        var der77 = window.__cloudDerivedDirty77 || {};
+        return Object.keys(cloudDirtyProjects).filter(function (id73) { return id73 !== activeId && !der77[id73]; }).length + (cloudMetaDirty ? 1 : 0);
       };
       /* FLUJO76 (punto 19): el meta solo se ensucia si su contenido
          (activo + lapidas) difiere del ultimo confirmado. Marcarlo en
@@ -48614,6 +49436,11 @@
           apply(!app.classList.contains("side-collapsed"), true);
         });
       })();
+      /* INTEG77 cierre5: el Resumen siempre se repinta con la
+         funcion real; una sustitucion externa no puede dejar la
+         superficie con el estado anterior a una fusion. */
+      try { Object.defineProperty(window, "renderResumen",
+        { value: renderResumen, writable: false, configurable: false }); } catch (e77e) {}
     </script>
   </body>
 </html>
