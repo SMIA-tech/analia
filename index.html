@@ -24,7 +24,7 @@
     </script>
     <link rel="icon" href="data:," />
     <title>Analía — La radiografía de tu negocio</title>
-    <!-- Analía v17.79 -->
+    <!-- Analía v17.80 -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -8581,6 +8581,17 @@
       var gap = Math.abs(inc.sum - declared);
       var tol = Math.max(50000, Math.round(declared * 0.01));
       if (gap <= tol) return null;
+      if (inc.sum < declared) {
+        var restoExplicado8 = false;
+        try {
+          (typeof textosTodos78 === "function" ? textosTodos78() : []).forEach(function (t8) {
+            var n8 = String(t8 || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+            if (/(el resto|lo demas|otros ingresos|trabajos sueltos|sin separar|no tengo separad|hasta completar)/.test(n8) &&
+                /(ventas|ingresos|facturacion|al mes)/.test(n8)) restoExplicado8 = true;
+          });
+        } catch (eR8) {}
+        if (restoExplicado8) return null;
+      }
       return { sourcesTotal: inc.sum, declaredTotal: declared, gap: gap, sources: inc.sources, statedTotal: inc.statedTotal, fromM6: fromM6 };
     }
     function incomeContradiction() {
@@ -9071,7 +9082,7 @@
       "margenAntesFijos", "resultadoTrasFijos", "cac", "cacPromedio", "ltv", "margenVida",
       "fijosMensuales", "fijoComponente", "ingresoTotal", "fuente", "diferencia", "ticket",
       "objetivo", "techo", "premium", "totalAnual", "totalPeriodo", "historico", "hipotetico",
-      "tiempoDueno", "perdida", "volumen", "volumenPerdido", "frecuencia", "cabezas", "mezclaCanal", "negada"];
+      "tiempoDueno", "perdida", "volumen", "capacidad", "volumenPerdido", "frecuencia", "cabezas", "mezclaCanal", "negada"];
     var ROLES_CORE1 = ["cobrado", "alternativa", "costo", "neto", "cac"];
     var ROLES_DERIVADOS1 = ["diferencia", "cacPromedio", "margenVida", "totalPeriodo", "totalAnual",
       "objetivo", "tiempoDueno", "perdida", "historico", "hipotetico", "ticket", "mezclaCanal"];
@@ -9149,7 +9160,7 @@
        84 reparaciones con 3 de frecuencia) y el primer valor
        capturado coronaba el slot. Conteos y porcentajes: exactos. */
     function toleranciaRol1(role, a, b) {
-      if (["volumen", "volumenPerdido", "frecuencia", "cabezas", "mezclaCanal"].indexOf(role) >= 0)
+      if (["volumen", "capacidad", "volumenPerdido", "frecuencia", "cabezas", "mezclaCanal"].indexOf(role) >= 0)
         return a === b;
       return tolerancia1(a, b);
     }
@@ -9206,7 +9217,7 @@
       var periodos = { ingresoTotal: ["mes"], fuente: ["mes"], fijosMensuales: ["mes"],
         fijoComponente: ["mes"], margenAntesFijos: ["mes"], resultadoTrasFijos: ["mes"],
         ltv: ["vida", "venta"], margenVida: ["vida"], volumen: ["mes"], volumenPerdido: ["mes"],
-        frecuencia: ["mes"], cabezas: ["mes"] }[role] || ["venta"];
+        frecuencia: ["mes"], cabezas: ["mes"], capacidad: ["mes"] }[role] || ["venta"];
       var seen = {}, out = [];
       tuplasVigentes1(proj).forEach(function (t) {
         if (!t.rol || t.clase === "negada") return;
@@ -9455,11 +9466,40 @@
       if (rolLegado === "cobrado" && t.linea === "premium") rolLegado = "premium";
       else if (rolLegado === "cobrado" && t.linea && t.linea !== "principal") rolLegado = "ticket";
       else if (rolLegado === "costo" && t.linea && t.linea !== "principal") rolLegado = "costoComponente";
-      return { v: t.v == null ? null : t.v, pct: t.pct == null ? null : t.pct,
+      var vLeg8 = t.v == null ? null : t.v;
+      var derivadosConflicto1 = null;
+      if (vLeg8 == null && t.rol === "cac" && t.pct != null) {
+        try { var pLeg8 = valorRol74("cobrado"); if (pLeg8 != null) vLeg8 = Math.round(pLeg8 * t.pct / 100); } catch (eLeg8) {}
+        if (vLeg8 == null) {
+          /* Comisión cuyo precio base está en aclaración: derivar
+             un valor único sería elegir el precio en silencio. El
+             registro/export lleva v=null y ambos derivados
+             candidatos marcados en conflicto, sin gobernante. */
+          try {
+            var ePrecio1 = estadoRol1("cobrado");
+            if (ePrecio1 && ePrecio1.estado === "conflicto" && ePrecio1.valores.length > 1)
+              derivadosConflicto1 = ePrecio1.valores.map(function (p) {
+                return { precio: p, v: Math.round(p * t.pct / 100) };
+              });
+          } catch (eDeriv1) {}
+        }
+      }
+      var entrada1 = { v: vLeg8, pct: t.pct == null ? null : t.pct,
         role: rolLegado, unit: t.unidad || "desconocida",
         monthly: t.periodo === "mes", mid: cita.mid || null, qi: cita.qi == null ? -1 : cita.qi,
         src: cita.src || "captura", hash: cita.hash || "", i: cita.i == null ? -1 : cita.i,
-        canal: (t.canal && t.canal !== "subconjunto") ? t.canal : null, ambiguo: !t.rol && t.clase !== "negada",
+        canal: (t.canal && t.canal !== "subconjunto") ? t.canal : null,
+        /* Una tupla cuyo slot está en conflicto no afirma su rol:
+           el registro la declara ambigua hasta que el dueño
+           adjudique; afirmarla sería elegir en silencio. */
+        ambiguo: (!t.rol && t.clase !== "negada") ||
+          (function () { try {
+            /* Con acto vigente del rol el conflicto ya está
+               adjudicado aunque el slot exacto de la tupla vieja
+               siga con varios valores: no es ambigüedad viva. */
+            return !!conflictoSlot1(slotDe1(t)) &&
+              !(rolLegado && gobernanteRol1(rolLegado));
+          } catch (eAmb) { return false; } })(),
         candidatos: t.candidatos || [], confianza: t.confianza || null,
         grupoCosto74: t.grupo || null, listaCosto74: !!t.grupo,
         ajena75: (t.linea && t.linea !== "principal") || t.dueno === "tercero",
@@ -9470,6 +9510,8 @@
         dueno: t.dueno, linea: t.linea, periodo: t.periodo, clase: t.clase,
         slot: slotDe1(t), id: t.id, tupla1: t, sustantivo: t.sustantivo || null,
         fuenteLabel: t.fuenteLabel || null, meses: t.meses || null };
+      if (derivadosConflicto1) entrada1.derivadosConflicto1 = derivadosConflicto1;
+      return entrada1;
     }
     /* ---------- Procedencia (compatibilidad de forma) ---------- */
     function provStr75(src, mid, qi) { return (src || "captura") + ":" + (mid || "-") + ":" + (qi == null ? -1 : qi); }
@@ -9538,10 +9580,10 @@
       for (var i = 0; i < CANALES_CONOCIDOS1.length; i++) {
         var c = CANALES_CONOCIDOS1[i];
         var re = new RegExp("(^|[^a-z])(" + c.replace(/ /g, "\\s+") +
-          "(?:\\s+(?:" + ADJ_CANAL1 + "))?)([^a-z]|$)", "g");
+          "(?:\\s+(?:" + ADJ_CANAL1 + ")|\\s+(?:de|del|a)\\s+[a-z]{3,})?)([^a-z]|$)", "g");
         while ((m = re.exec(s)) !== null) out.push({ nombre: m[2], pos: m.index + m[1].length });
       }
-      var reRec = /\b(recomendacion\s+(?:vecinal|de\s+[a-z]{3,})|recomendaciones\s+de\s+[a-z]{3,})\b/g;
+      var reRec = /\b(recomendacion\s+(?:vecinal|de\s+[a-z]{3,}(?:\s+(?:de|del)\s+[a-z]{3,})?)|recomendaciones\s+de\s+[a-z]{3,}(?:\s+(?:de|del)\s+[a-z]{3,})?)\b/g;
       while ((m = reRec.exec(s)) !== null) out.push({ nombre: m[1], pos: m.index });
       return out;
     }
@@ -9588,11 +9630,11 @@
          segmento dejaba que un «por esa vía» posterior a la cifra
          inventara el canal. */
       var buscarVia = function (texto, orig) {
-        var seg = norm1(texto), mVia, reVia = /\b(?:por|en|via|desde)\s+([a-z]{3,}(?:\s+(?:de|del|la|el|[a-z]{3,})){0,2})\b(?=\s*(?:,|;|:|\$|me cuesta|cuesta|\d|$))/g;
+        var seg = norm1(texto), mVia, reVia = /\b(?:por|en|via|desde)\s+([a-z]{3,}(?:\s+(?:de|del|a|la|el|[a-z]{3,})){0,3})\b(?=\s*(?:,|;|:|\$|me cuesta|cuesta|traer|conseguir|captar|atraer|sumar|\d|$))/g;
         while ((mVia = reVia.exec(seg)) !== null) {
           var libre = mVia[1].trim();
           if (/(cliente|alumno|paciente|venta|mes|trimestre|promedio|total|precio|costo|margen|neto|ahi|eso|esa|esta|este|pauta|publicidad|ejemplo|favor)/.test(libre)) continue;
-          if (libre.split(/\s+/).length > 3) continue;
+          if (libre.split(/\s+/).length > 4) continue;
           var ini = mVia.index + mVia[0].indexOf(mVia[1]);
           return String(orig || "").slice(ini, ini + libre.length).toLowerCase();
         }
@@ -9660,12 +9702,12 @@
       ["techo", /(techo|maximo que (pagaria|paga)|lo maximo que)/],
       ["objetivo", /(meta (es|de)|objetivo (es|de)|quiero (cobrar|llegar|facturar|vender)|espero (facturar|vender|cobrar)|proyeccion|escenario (base|optimista|pesimista))/],
       ["historico", /(antes (cobraba|costaba|vendia|era|pagaba)|el ano pasado|hace (un|\d+) anos? (cobraba|costaba)|ya no (es|cobro|cuesta|vale))/],
-      ["hipotetico", /(si (cobrara|vendiera|tuviera)|supongamos|hipotetic)/],
+      ["hipotetico", /(si\s+[a-z]+(ara|iera|ase|iese)\b|si\s+[^.;]{0,60}\b(costraria|quedaria|quedarian|dejaria|ganaria|perderia|seria|tendria|podria|venderia|cobraria)\b|supongamos|hipotetic|ejercicio mental|en el papel)/],
       ["alternativa", /(alternativa|competencia|convencional|otro lado|otra parte|otro negocio|otro local|la cadena|ellos cobran|alla cobran|ahi cobran|en otro lado|le pedian|le cobran|les pedian|les cobran|le cobraban|les cobraban|cobraban|el vecino cobra|en la otra|el otro (negocio|local|lado)|la otra (parte|opcion)|sin explicarle|de supermercado)/],
-      ["fijosMensuales", /(costos? fijos? (son|es|suman|total|mensuales|al mes)|gastos? fijos? (son|es|suman|total)|fijos (son|suman|en total)|total de (costos? )?fijos)/],
+      ["fijosMensuales", /((costos?|gastos?|costes?) fijos?(\s+(del|de la|de los|de las|de)\s+[a-z]+){0,3}\s*(son|es|suman|total|mensuales|al mes|ascienden|quedan en|:)|fijos (son|suman|en total)|total de (costos? )?fijos)/],
       ["resultadoTrasFijos", /(despues de (los |pagar los |costos )?fijos|tras (pagar )?(los |costos )?fijos|descontados los fijos)/],
       ["margenAntesFijos", /((margen|ganancia|utilidad)[^.;]{0,30}antes de (los |costos )?fijos|margen del mes|margen mensual)/],
-      ["ingresoTotal", /(ventas? (del|al|por) mes|facturacion|ingresos? (del|al|por) mes|facturo|facturamos|en ventas|total mensual|al mes en ventas|ventas (fueron|son) de|entran|ingresan|recibo|recibimos)/],
+      ["ingresoTotal", /(ventas? (del|al|por) mes|ventas mensuales|facturacion|ingresos? (del|al|por) mes|facturo|facturamos|en ventas|de ventas|total mensual|al mes en ventas|ventas (fueron|son) de|entran|ingresan|recibo|recibimos)/],
       ["diferencia", /(diferencia de|ahorro de|mas barato por|por debajo de la alternativa|por encima de la alternativa|diferencia es de)/],
       ["neto", /(me quedan|me queda|me deja|me dejan|me siguen quedando|siguen quedando|me sigue quedando|neto|neta|margen|ganancia|utilidad)/],
       ["costo", /(me cuesta|nos cuesta|costo (por|de producir|total|directo|es)|cuesta producir|gasto por venta)/],
@@ -9804,7 +9846,7 @@
     function esNegada1(before, after) {
       var b = norm1(before), a = norm1(after);
       var seg = b.replace(/\$[\d.,]+/g, "$").split(/[:;]/).pop();
-      var mNeg = seg.match(/\b(no|tampoco|ni)\s+(es|son|era|eran|cobro|cobramos|cuesta|vale|fue)\b([^.;]*)$/);
+      var mNeg = seg.match(/\b(no|tampoco|ni)\s+(es|son|era|eran|cobro|cobramos|cuesta|vale|fue|sale|salen|queda|quedan|esta|estan)\b([^.;]*)$/);
       /* El alcance de la negación muere en su objeto: si entre el
          verbo negado y esta cifra ya pasó otra cifra («ya no cobro
          $A, desde marzo cobro $B») o una cláusula afirmativa con su
@@ -9823,6 +9865,13 @@
       }
       if (/\bno\s+(es|son|era)\s*$/.test(seg) || /\btampoco\s*$/.test(seg)) return true;
       if (/^\s*(no es|no son|tampoco es)\s+(mi precio|el precio|la alternativa|mi costo|el costo|lo neto|el margen|mi tarifa)\b/.test(a) &&
+          !/paquete|linea|premium/.test(b)) return true;
+      /* ITER8 cont.: negacion pospuesta con relativa entre la cifra
+         y el verbo («los $A que salieron en la charla no son mi
+         precio vigente»): la cifra negada no puede nacer acto de
+         adjudicacion ni tupla del rol. Alcance: misma clausula,
+         sin otra cifra ni corte de oracion entre cifra y negacion. */
+      if (/^[^,.;$]{0,70}\b(no|ya no|tampoco)\s+(es|son|era|eran|fue|fueron)\s+(mi|el|la|lo|tu)?\s*(precio|costo|tarifa|margen|neto|alternativa|vigente|actual)\b/.test(a) &&
           !/paquete|linea|premium/.test(b)) return true;
       /* «Los $A nunca fueron míos, son de la competencia»: la
          negación/atribución va DESPUÉS de la cifra, en su cláusula. */
@@ -10047,7 +10096,7 @@
         if (rol === "fuente" && per.periodo === "trimestre") rol = "totalPeriodo";
         if (rol === "objetivo" && /al ano|anual|en 12 meses|en doce meses/.test(oraN)) rol = "totalAnual";
         if (/\bfuente\b/.test(bN + " " + aN) &&
-            ["neto", "margenAntesFijos", "resultadoTrasFijos", "ingresoTotal", null].indexOf(rol) >= 0 &&
+            ["neto", "margenAntesFijos", "resultadoTrasFijos", null].indexOf(rol) >= 0 &&
             !/(en total|total de|ventas del mes son)\s*$/.test(bN.trim())) {
           rol = "fuente"; confianza = confianza || "clausula";
         }
@@ -10092,7 +10141,7 @@
               mejorMarca = { linea: par[0], dist: mL.index, antes: false, pos: mL.index };
           }
         });
-        var reinicioPrincipal1 = /(linea principal|lo principal|en lo principal|mi precio principal|precio principal|en cambio mi|mi linea principal|pieza principal|producto principal|servicio principal|volviendo a lo principal|de vuelta a lo principal)/;
+        var reinicioPrincipal1 = /(\b[a-z]+ principal\b|lo principal|en lo principal|en cambio mi|volviendo a lo principal|de vuelta a lo principal)/;
         var unidadesDeLinea1 = function (lin) {
           var us = [];
           out.forEach(function (f) {
@@ -10403,7 +10452,9 @@
         var oraCN = norm1(oraC.texto);
         var antesC = norm1(s.slice(oraC.ini, mc.index));
         var despuesC = norm1(s.slice(mc.index + mc[0].length, oraC.fin));
-        if (/capacidad|necesito|necesitamos|equilibrio|meta|objetivo|quiero|escenario/.test(antesC)) continue;
+        var esCapacidad8 = /(podria|podriamos|capacidad|tope|techo|maximo|llena|lleno|hasta\s*$)/.test(antesC) ||
+          /(techo|no es lo que|no lo que hago|al tope|es el maximo)/.test(despuesC);
+        if (!esCapacidad8 && /necesito|necesitamos|equilibrio|meta|objetivo|quiero|escenario/.test(antesC)) continue;
         var esCabezas = /^(clientes|clientas|alumnos|alumnas|personas|miembros|socios|socias|pacientes|usuarios|usuarias)$/.test(noun);
         /* Conteo de personas en contexto de adquisición/canal o
            subconjunto («15 alumnos nuevos», «llegan 8 por
@@ -10435,7 +10486,8 @@
         var porCabeza = /(cada uno|cada una|cada cliente|cada clienta|cada alumno|cada alumna|por cliente|por alumno|por cabeza|en promedio cada|cliente tipico|clienta tipica)/.test(clausulaAntes + " " + clausulaDespues) ||
           /\b(clientes|clientas|alumnos|alumnas|personas|pacientes|miembros|socios)\s+por\s*$/.test(antesC.trim()) ||
           /(compran|toman|piden|consumen|encargan|renuevan)/.test(clausulaAntes) && /\b(clientes|alumnos|personas|pacientes|miembros)\b/.test(clausulaAntes);
-        var rolC = /pierdo|perdemos|se pierden|no llegan|deje de|se me escapan/.test(antesC) ? "volumenPerdido"
+        var rolC = esCapacidad8 ? "capacidad"
+          : /pierdo|perdemos|se pierden|no llegan|deje de|se me escapan/.test(antesC) ? "volumenPerdido"
           : esCabezas ? "cabezas" : porCabeza ? "frecuencia" : "volumen";
         var mensual = /semana/.test(mc[3]) ? n * 4 : /día|dia/.test(mc[3]) ? null : n;
         if (mensual == null) continue;
@@ -10451,18 +10503,26 @@
         var nf = palabraNum[norm1(mf[1])] || parseInt(mf[1], 10);
         if (!nf) continue;
         var oraF = oracionDe(mf.index, mf[0].length);
-        if (!/(cliente|clienta|alumno|alumna|compra|compran|vuelve|vuelven|pide|piden|encarga|consume|renueva|repite|toma|toman)/.test(norm1(oraF.texto)) &&
-            !(ctx.mid === "M6" && ctx.qi === 5)) continue;
+        var oraFN8 = norm1(oraF.texto);
+        if (!((/(cada (cliente|clienta|alumno|alumna|persona)|el cliente|la clienta|los clientes|las clientas|un cliente|una clienta|cliente tipico|clienta tipica)[^.;]{0,60}(compra|compran|vuelve|vuelven|pide|piden|toma|toman|contrata|reserva|consume|viene|regresa|repite|encarga|renueva)/.test(oraFN8) ||
+               /(compra|compran|vuelve|vuelven|contrata|reserva|regresa|renueva)[^.;]{0,40}(veces|vez)/.test(oraFN8)) ||
+            (ctx.mid === "M6" && ctx.qi === 5))) continue;
         out.push({ v: /semana/.test(mf[2]) ? nf * 4 : nf, pct: null, i: mf.index, len: mf[0].length,
           unit: "por cliente", monthly: true, periodo: "mes", meses: 1, role: "frecuencia",
           dueno: "propio", linea: "principal", ambiguo: false, candidatos: [], canal: null,
           confianza: "clausula", ajena75: false, derivada76: false, conteo75: null,
           clase: "primaria", grupo: null, sustantivo: null, fuenteLabel: null });
       }
-      var reCab = /(?:atiendo|atendemos|tengo|tenemos|son|hay)\s+(?:unas?\s+|unos\s+)?(\d[\d.,]*)\s+(clientes|clientas|alumnos|alumnas|personas|miembros|socios|socias)\b|(\d[\d.,]*)\s+(clientes|clientas|alumnos|alumnas|personas|miembros|socios|socias)\s+(?:que\s+(?:compran|toman|piden|vuelven|consumen|encargan)|por\s+\d|con\s+\d|,\s*\d)/gi, mb;
+      /* ITER8: cabezas por construccion compuesta, sustantivo
+         abierto («atiendo 14 familias que toman 2 mudanzas al mes
+         cada una»): el primer conteo es cabezas y el segundo
+         frecuencia, sea cual sea el sustantivo del cliente. La
+         lista cerrada sola dejaba fuera familias/estudiantes/
+         compradores/organizadores y el compuesto no derivaba. */
+      var reCab = /(?:atiendo|atendemos|tengo|tenemos|son|hay)\s+(?:unas?\s+|unos\s+)?(\d[\d.,]*)\s+(clientes|clientas|alumnos|alumnas|personas|miembros|socios|socias)\b|(\d[\d.,]*)\s+(clientes|clientas|alumnos|alumnas|personas|miembros|socios|socias)\s+(?:que\s+(?:compran|toman|piden|vuelven|consumen|encargan)|por\s+\d|con\s+\d|,\s*\d)|(\d[\d.,]*)\s+([a-záéíóúñ]{3,})\s+que\s+(?:compran|toman|piden|vuelven|consumen|encargan|contratan|reservan|renuevan|repiten)\s+\d[\d.,]*\s+[a-záéíóúñ]{3,}\s+(?:al|por)\s+(?:mes|semana)\b/gi, mb;
       while ((mb = reCab.exec(s)) !== null) {
-        var nb = parseInt(String(mb[1] || mb[3]).replace(/[.,]/g, ""), 10);
-        var nounB = String(mb[2] || mb[4]).toLowerCase();
+        var nb = parseInt(String(mb[1] || mb[3] || mb[5]).replace(/[.,]/g, ""), 10);
+        var nounB = String(mb[2] || mb[4] || mb[6]).toLowerCase();
         if (isNaN(nb) || nb <= 0 || nb >= 100000) continue;
         var oraB = oracionDe(mb.index, mb[0].length);
         var canalCab = null;
@@ -10643,6 +10703,61 @@
           });
         });
       });
+      /* ITER8 · Enumeracion de fuentes: flujos mensuales con
+         contexto de entrada por lados/fuentes y total de ventas
+         en el mismo texto son fuentes, no margen del mes ni
+         cifra suelta. El resto declarado hasta completar ventas
+         explica la brecha; no se interroga lo ya explicado. */
+      try {
+        var normTodo8 = norm1(s);
+        var hayCtxFuente8 = /(entra por|entran por|fuentes|por (dos|tres|varios) lados|detallad|se compone de|ingresos por)/.test(normTodo8);
+        var hayTotalVentas8 = out.some(function (f) { return f.role === "ingresoTotal" && f.periodo === "mes"; });
+        if (hayCtxFuente8 && hayTotalVentas8) out.forEach(function (f) {
+          if (f.periodo === "mes" && (f.role === "margenAntesFijos" || !f.role) &&
+              f.clase !== "negada" && f.clase !== "hipotetica" && f.v != null) {
+            f.role = "fuente"; f.unit = "mensual"; f.confianza = f.confianza || "clausula";
+            f.ambiguo = false; f.candidatos = [];
+          }
+        });
+      } catch (eFte8) {}
+      /* ITER8 · Correccion por par negado->afirmado: si el valor
+         negado ES el gobernante vigente de un slot (premium,
+         secundaria, alternativa, precio, costo, neto) y en la
+         misma oracion se afirma otro valor, ese valor corrige
+         ESE slot. La identidad la da el valor negado gobernante,
+         no el nombre de la linea en la frase. */
+      try {
+        var slotsCorr8 = [
+          { role: "cobrado", linea: "premium", gob: function () { return gobernanteRol1("premium"); } },
+          { role: "cobrado", linea: "secundaria", gob: function () { return gobernanteRol1("ticket"); } },
+          { role: "alternativa", linea: "principal", gob: function () { return gobernanteRol1("alternativa"); } },
+          { role: "cobrado", linea: "principal", gob: function () { return gobernanteRol1("cobrado"); } },
+          { role: "costo", linea: "principal", gob: function () { return gobernanteRol1("costo"); } },
+          { role: "neto", linea: "principal", gob: function () { return gobernanteRol1("neto"); } }
+        ];
+        out.forEach(function (fNeg) {
+          if (fNeg.clase !== "negada" || fNeg.v == null) return;
+          for (var si8 = 0; si8 < slotsCorr8.length; si8++) {
+            var g8 = null; try { g8 = slotsCorr8[si8].gob(); } catch (eG8) {}
+            if (!g8 || g8.valor !== fNeg.v) continue;
+            var oraNeg8 = oracionDe(fNeg.i, fNeg.len || 0);
+            var afirmada8 = out.filter(function (f) {
+              return f !== fNeg && f.i > fNeg.i && f.i <= oraNeg8.fin &&
+                f.clase !== "negada" && f.clase !== "hipotetica" && f.v != null &&
+                f.v !== fNeg.v && f.periodo !== "mes" &&
+                (!f.role || f.role === "cobrado" || f.role === "alternativa");
+            })[0];
+            if (afirmada8) {
+              afirmada8.role = slotsCorr8[si8].role;
+              afirmada8.linea = slotsCorr8[si8].linea;
+              afirmada8.dueno = slotsCorr8[si8].role === "alternativa" ? "alternativa" : "propio";
+              afirmada8.correccionPar = true; afirmada8.confianza = "clausula";
+              afirmada8.ambiguo = false; afirmada8.candidatos = [];
+            }
+            break;
+          }
+        });
+      } catch (eCorr8) {}
       out.sort(function (a, b) { return a.i - b.i; });
       return out;
     }
@@ -10820,7 +10935,7 @@
          valor nuevo. Supersede el slot en el mismo turno, también
          en línea secundaria/premium (su slot es otro). Negación de
          contraste sin acto dirigido no crea corrección. */
-      if (origen === "captura-commit" || origen === "principal") {
+      if (origen === "captura-commit" || origen === "principal" || origen === "seguimiento") {
         var hablaCorreccion = explicitCorrectionSpeech73(text);
         figs.forEach(function (f) {
           if (!f.role || f.clase === "negada") return;
@@ -10972,7 +11087,20 @@
             steps.forEach(function (st, si) {
               if (st && st.answer && String(st.answer).trim()) {
                 marcarViva1(m.id, qi, st.answer, "seguimiento", si);
-                registrarCaptura74(m.id, qi, st.answer, "seguimiento", null, st.at || "", null, null, si);
+                /* ITER8: la cadena diferida captura con el contexto
+                   de su pregunta madre, igual que la principal. */
+                var prSeg8 = null;
+                try {
+                  prSeg8 = askedMoneyKind(qq);
+                  var qtxtSeg8 = ((qq && qq.q) || "") + " " + ((qq && qq.exige) || "");
+                  var rolesSeg8 = 0;
+                  if (/(precio|cobro|cobras|te pagan|tarifa)/i.test(qtxtSeg8)) rolesSeg8++;
+                  if (/(alternativa|competencia|convencional)/i.test(qtxtSeg8)) rolesSeg8++;
+                  if (/(costo|cuesta|gasto)/i.test(qtxtSeg8) && !/costo de adquisici/i.test(qtxtSeg8)) rolesSeg8++;
+                  if (/(neto|te quedan|lo que te queda)/i.test(qtxtSeg8)) rolesSeg8++;
+                  if (rolesSeg8 > 1) prSeg8 = null;
+                } catch (eSeg8) { prSeg8 = null; }
+                registrarCaptura74(m.id, qi, st.answer, "seguimiento", prSeg8, st.at || "", null, null, si);
               }
             });
           });
@@ -10998,24 +11126,10 @@
             actoDesdeFigura1(f, "adjudicacion", r.resolution, r.resolvedAt || r.at || "", r.key, ev);
           });
           purgarDisputa1(r.key);
-          var corregido = null;
-          try { corregido = corregidoAlcance76(r); } catch (eCor) {}
-          if (corregido && typeof corregido === "object") {
-            Object.keys(corregido).forEach(function (role) {
-              var c = corregido[role];
-              if (role === "cacChannels" && c && typeof c === "object") {
-                Object.keys(c).forEach(function (ch) {
-                  var cc = c[ch];
-                  if (cc && typeof cc.v === "number" && citaContiene75(r.resolution, cc.v))
-                    registrarEntrada74(cc.v, "cac", cc.unit || "por cliente", ch, "aclaracion",
-                      r.resolvedAt || r.at || "", null, hash74(r.resolution), ev);
-                });
-              } else if (c && typeof c.v === "number" && citaContiene75(r.resolution, c.v)) {
-                registrarEntrada74(c.v, role, c.unit || "por venta", null, "aclaracion",
-                  r.resolvedAt || r.at || "", null, hash74(r.resolution), ev);
-              }
-            });
-          }
+          /* ITER8: una sola via de escritura. El campo corrected
+             de la nota es vista, nunca fuente de actos: el acto
+             nace de la resolucion citada (arriba) o de la captura
+             ordinaria del texto del dueno. */
         });
         if (state.task13 && state.task13.report && String(state.task13.report).trim()) {
           marcarViva1("M13", -2, state.task13.report, "seguimiento", "reporte");
@@ -11253,6 +11367,48 @@
       var g = gobernanteRol1(role);
       return g ? entradaDeGobernante1(g, role) : null;
     }
+    function estadoRol1(role) {
+      var gob = gobernanteRol1(role);
+      if (gob) return { estado: "gobierna", valor: gob.valor, entrada: gob };
+      var vals = [];
+      slotsDeRol1(role).forEach(function (slot) {
+        var c = conflictoSlot1(slot);
+        if (c) c.valores.forEach(function (v) { if (vals.indexOf(v) < 0) vals.push(v); });
+        else { var g2 = gobernanteSlot1(slot); if (g2 && vals.indexOf(g2.valor) < 0) vals.push(g2.valor); }
+      });
+      if (vals.length > 1) return { estado: "conflicto", valores: vals.sort(function (a, b) { return a - b; }) };
+      if (vals.length === 1) return { estado: "gobierna", valor: vals[0] };
+      return { estado: "no-dado" };
+    }
+    function lineaOfertaCanonica1() {
+      /* Una frase por rol: en lista con comas la etiqueta del rol
+         siguiente queda pegada a la cifra anterior y se lee como
+         etiqueta cruzada («la alternativa $A, tu costo $B»). */
+      var partes = [];
+      /* Verbos, no rótulos posesivos: «tu precio/tu margen» pegado a
+         una cifra que por colisión legítima vale lo mismo que otro
+         rol se lee como etiqueta cruzada, y en conflicto afirma
+         uno de los valores disputados. */
+      [{ role: "cobrado", frase: "Cobras ", sufijo: " por venta", nombre: "El precio",
+         rotulo: "el precio propio vigente" },
+       { role: "alternativa", frase: "La alternativa cuesta ", sufijo: "", nombre: "La alternativa",
+         rotulo: "el precio vigente de la alternativa" },
+       { role: "costo", frase: "Te cuesta ", sufijo: " por venta", nombre: "El costo",
+         rotulo: "tu costo por venta vigente" },
+       { role: "neto", frase: "Te deja ", sufijo: " de margen por venta", nombre: "El margen",
+         rotulo: "tu margen por venta vigente" }].forEach(function (d) {
+        var e = estadoRol1(d.role);
+        if (e.estado === "gobierna") partes.push(d.frase + fmtMoney(e.valor) + d.sufijo + ".");
+        else if (e.estado === "conflicto")
+          /* En aclaración la línea nombra el rótulo del rol sin
+             pegarlo a un valor: los candidatos van primero y el
+             rótulo cierra la frase, sin afirmar cuál gobierna. */
+          partes.push(d.nombre + " está en aclaración entre " +
+            e.valores.map(function (v) { return fmtMoney(v); }).join(" y ") +
+            ", sin confirmar todavía cuál es " + d.rotulo + ".");
+      });
+      return partes.length ? "Tu oferta hoy: " + partes.join(" ") : "";
+    }
     function valorRol74(role) {
       var e = entradaRol74(role);
       return e && typeof e.v === "number" ? e.v : null;
@@ -11367,10 +11523,23 @@
         if (t && rol === "cobrado" && t.linea === "premium") label = "premium";
         else if (t && rol === "cobrado" && t.linea === "secundaria") label = "ticket";
         else if (t && rol === "cobrado" && t.linea === "paquete") label = "ninguna";
-        if (t && rol && ["cobrado", "alternativa", "costo", "neto"].indexOf(rol) >= 0 &&
-            (!t.linea || t.linea === "principal")) {
-          var gob = gobernanteRol1(rol);
-          if (!gob || !tolerancia1(gob.valor, sp.v)) label = "ninguna";
+        if (t && rol && ["cobrado", "alternativa", "costo", "neto", "fijosMensuales",
+            "ltv", "ingresoTotal", "margenAntesFijos", "resultadoTrasFijos",
+            "objetivo", "totalPeriodo", "techo", "cac"].indexOf(rol) >= 0) {
+          var rolGob8 = (rol === "cobrado" && t.linea === "premium") ? "premium"
+            : (rol === "cobrado" && t.linea === "secundaria") ? "ticket" : rol;
+          if (rol === "cac") {
+            var gobCac8 = gobernanteSlot1(slotDe1(t));
+            var vEsp8 = sp.v;
+            if (!gobCac8) label = "ninguna";
+            else if (t.pct != null) {
+              var pEsp8 = valorRol74("cobrado");
+              if (pEsp8 == null || !tolerancia1(Math.round(pEsp8 * t.pct / 100), vEsp8)) label = "ninguna";
+            } else if (!tolerancia1(gobCac8.valor, vEsp8)) label = "ninguna";
+          } else if (!t.linea || t.linea === "principal" || rolGob8 !== rol) {
+            var gob = gobernanteRol1(rolGob8);
+            if (!gob || !tolerancia1(gob.valor, sp.v)) label = "ninguna";
+          }
         }
         if (t && rol === "diferencia") {
           var precioG = valorRol74("cobrado"), altG = valorRol74("alternativa");
@@ -11426,7 +11595,9 @@
         var key = canal + "|" + (esPct ? "pct" : "v") + "|" + g.valor;
         if (seen[key]) return;
         seen[key] = true;
-        out.push({ v: esPct ? null : g.valor, pct: esPct ? g.valor : null, i: -1, len: 0,
+        var vCac8 = esPct ? null : g.valor;
+        if (esPct) { try { var pCac8 = valorRol74("cobrado"); if (pCac8 != null) vCac8 = Math.round(pCac8 * g.valor / 100); } catch (eCac8) {} }
+        out.push({ v: vCac8, pct: esPct ? g.valor : null, i: -1, len: 0,
           unit: unidad && unidad !== "desconocida" ? unidad : "por cliente",
           kind: esPct ? "comision" : "desconocida", label: "cac", channel: canal,
           denom: null, registro74: true,
@@ -11479,6 +11650,23 @@
     }
     function primaryCacFigure() { return primaryCacFromList(extractCacFigures()); }
     function volumenVentas1() {
+      /* ITER8: cabezas x frecuencia gobernantes (sin canal) es el
+         derivado unico del volumen de hoy; un conteo suelto no lo
+         desplaza y la capacidad nunca es volumen. */
+      var cabU8 = gobernanteRol1("cabezas"), frecU8 = gobernanteRol1("frecuencia");
+      var cabCanal8 = cabU8 && cabU8.slot && cabU8.slot.split("|")[5];
+      var frecCanal8 = frecU8 && frecU8.slot && frecU8.slot.split("|")[5];
+      if (cabU8 && frecU8 && cabU8.valor > 0 && frecU8.valor > 0 && !cabCanal8 && !frecCanal8) {
+        var gVol8 = gobernanteRol1("volumen");
+        var nounU8 = (gVol8 && gVol8.tupla && gVol8.tupla.sustantivo) || null;
+        if (!nounU8) {
+          var puU8 = unidadPrecio77();
+          if (puU8) { var raizU8 = puU8.replace(/^por\s+/, ""); try { nounU8 = okrPluralNoun(raizU8); } catch (eNU8) { nounU8 = raizU8 + "s"; } }
+        }
+        return { v: cabU8.valor * frecU8.valor, noun: nounU8 || "ventas",
+          formula1: cabU8.valor + " x " + frecU8.valor, src: null,
+          headcount: { v: cabU8.valor, noun: (cabU8.tupla && cabU8.tupla.sustantivo) || "clientes" } };
+      }
       var g = gobernanteRol1("volumen");
       var cabPre = gobernanteRol1("cabezas");
       var frecPre = gobernanteRol1("frecuencia");
@@ -11741,6 +11929,14 @@
       });
       actosRes.forEach(function (a) {
         tuplasVigentes1().forEach(function (t) {
+          /* Adjudicado el rol, el valor disputado que no ganó queda
+             negado para ese rol: la cita se conserva, pero ya no
+             afirma ser el precio/costo vigente. */
+          if (rolDisputado && a.rol === rolDisputado && t.rol === rolDisputado &&
+              t.v !== a.valor && String(t.at || "") <= String(a.at || "")) {
+            t.clase = "negada"; t.candidatos = [];
+            return;
+          }
           if (t.v !== a.valor) return;
           if (rolDisputado && t.rol === rolDisputado && a.rol !== rolDisputado) {
             t.rol = a.rol; t.dueno = a.dueno || t.dueno;
@@ -12319,7 +12515,7 @@
         var nounU78 = u59 ? String(u59).replace(/^por\s+/i, "").trim() : "";
         var perSale67 = !!(u59 && u59 !== "por cliente" && u59 !== "mensual" && u59 !== "total"
           && !CABEZA78.test(nounU78));
-        var qual67 = (c.pct != null && c.v == null) ? (perSale67 ? " (comisión por venta, no por cliente)" : " (comisión)") : (perSale67 ? " (costo por venta, no por cliente)" : "");
+        var qual67 = (c.pct != null && c.v == null) ? (function () { try { var eP8c = (typeof estadoRol1 === "function") ? estadoRol1("cobrado") : null; if (eP8c && eP8c.estado === "conflicto" && eP8c.valores && eP8c.valores.length) return " (comisión; el precio está en aclaración entre " + eP8c.valores.map(function (v8c) { return "$" + Number(v8c).toLocaleString("es-CO"); }).join(" y ") + ", así que serían " + eP8c.valores.map(function (v8c) { return "$" + Math.round(v8c * c.pct / 100).toLocaleString("es-CO"); }).join(" o ") + " por venta según el precio que se confirme)"; } catch (eQ8) {} return perSale67 ? " (comisión por venta, no por cliente)" : " (comisión)"; })() : (c.pct != null ? " (comisión " + String(c.pct).replace(".", ",") + "%" + (function () { try { var pp8 = valorRol74("cobrado"); return pp8 != null ? " de $" + Number(pp8).toLocaleString("es-CO") : ""; } catch (eP8) { return ""; } })() + " por venta)" : (perSale67 ? " (costo por venta, no por cliente)" : ""));
         if (isPrim) return "CAC (lo que te cuesta conseguir un cliente): " + val + qual67 + (ch ? " (vía " + ch + ")" : "") + ".";
         return "En " + (ch ? ch.charAt(0).toUpperCase() + ch.slice(1) : "otro canal") + ": " + val + qual67 + ".";
       }
@@ -20967,7 +21163,7 @@
       });
       var contraMine = [], contraOther = [];
       try {
-        openContradictionList().forEach(function (n) {
+        openContradictionRenderList().forEach(function (n) {
           var mods = n.mods || contradictionMods(n.key) || [];
           if (mods.indexOf(m.id) >= 0) contraMine.push(n); else contraOther.push(n);
         });
@@ -22097,6 +22293,8 @@
       try { ltv = extractLtvInfo(); } catch (e) { ltv = null; }
       /* v17.57 · F5 (prueba 34, B5): el KR3 compara contra el CAC del canal principal, no contra el primero de la lista. */
       try { var cacFig57 = primaryCacFigure(); cac = cacFig57 ? cacFig57.v : null; } catch (e) { cac = null; }
+      var cacCanales8 = [];
+      try { cacCanales8 = (extractCacFigures() || []).filter(function (c8) { return c8 && typeof c8.v === "number" && c8.v > 0; }); } catch (eC8) { cacCanales8 = []; }
       if (ltv && typeof ltv.marginPerSale === "number") margin = ltv.marginPerSale;
       if (margin == null) { try { margin = marginPerSale(contradictionFigures()); } catch (e) { margin = null; } }
       try { goal = okrGoalPace(); } catch (e) { goal = null; }
@@ -22243,7 +22441,7 @@
         krs.push({
           id: "KR2", kind: "breakeven", status: "pending",
           title: "Sostener el equilibrio",
-          text: "Tu punto de equilibrio: todavía no tengo tus costos fijos y tu margen juntos para calcularlo.",
+          text: "Tu punto de equilibrio queda pendiente de tus costos fijos y tu margen: con esas dos cifras lo calculo al instante.",
           baseline: "todavía no tengo tus costos fijos ni tu margen por venta.",
           source: "C10 Q2",
           pendingText: "Dime tus costos fijos en C10 y tu margen en C6 y yo lo armo.",
@@ -22260,13 +22458,16 @@
           kr3text = "Tu costo de adquirir cada " + cl.sg + " se mantiene en " + okrFmt(cac) + " o menos, muy por debajo de tu valor de vida de " + okrFmt(ltv.v) + (ratio != null ? " (cada " + cl.sg + " vale " + ratio + " veces lo que cuesta traer" + (cl.sg === "clienta" ? "la" : "lo") + ")" : "") + ", y tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
         } else if (cac != null) {
           kr3text = "Tu costo de adquirir cada " + cl.sg + " se mantiene en " + okrFmt(cac) + " o menos, y tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
+        } else if (cacCanales8.length) {
+          kr3text = "Tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más. Frente a tu costo de adquirir cada " + cl.sg + " por canal — " + cacCanales8.map(function (c8) { return (c8.channel ? c8.channel + " " : "") + okrFmt(c8.v) + " (cada " + cl.sg + " vale " + Math.round(ltv.v / c8.v) + " veces lo que cuesta traer" + (cl.sg === "clienta" ? "la" : "lo") + " por esa vía)"; }).join("; ") + " — tu valor de vida se mantiene muy por encima de lo que te cuesta traer cada " + cl.sg + "." + (margin != null ? " Tu margen es de " + okrFmt(margin) + " por " + noun + "." : "");
         } else if (margin != null) {
-          kr3text = "Tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más, con tu margen de " + okrFmt(margin) + " por " + noun + ". Tu costo de adquirir cada " + cl.sg + " todavía no tiene una cifra que yo pueda comparar: confírmame ese costo en C4 y yo lo completo.";
+          kr3text = "Tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más, con tu margen de " + okrFmt(margin) + " por " + noun + ". El costo de adquirir cada " + cl.sg + " por canal queda pendiente de tu detalle: cuando me lo des, lo comparo contra tu valor de vida y completo este resultado clave.";
         } else {
           kr3text = "Tu valor de vida se mantiene en " + okrFmt(ltv.v) + " o más.";
         }
         var kr3base = "hoy tu valor de vida es " + (formula || okrFmt(ltv.v) + " en total en su vida como cliente");
         if (cac != null) kr3base += " y adquirir cada " + cl.sg + " te cuesta " + okrFmt(cac) + (ratio != null ? ": cada " + cl.sg + " vale " + ratio + " veces lo que cuesta traer" + (cl.sg === "clienta" ? "la" : "lo") + "." : ".");
+        else if (cacCanales8.length) kr3base += " y adquirir cada " + cl.sg + " te cuesta, por canal: " + cacCanales8.map(function (c8) { return (c8.channel ? c8.channel + " " : "") + okrFmt(c8.v) + " (vale " + Math.round(ltv.v / c8.v) + " veces eso)"; }).join("; ") + ".";
         else kr3base += ".";
         if (freqPhrase) kr3base += " Tu " + cl.sg + " habitual viene " + freqPhrase + ": esa frecuencia sostiene tu valor de vida de " + okrFmt(ltv.v) + ".";
         var kr3note = null;
@@ -22293,7 +22494,7 @@
         krs.push({
           id: "KR3", kind: "ltvcac", status: "pending",
           title: "Que cada " + cl.sg + " valga mucho más de lo que cuesta traer" + (cl.sg === "clienta" ? "la" : "lo"),
-          text: "Tu valor de vida y tu costo de adquirir cada " + cl.sg + ": todavía no tengo las dos cifras juntas para armar este resultado clave.",
+          text: "Tu valor de vida y tu costo de adquirir cada " + cl.sg + " quedan pendientes de tus cifras para armar este resultado clave.",
           baseline: "todavía no tengo tu valor de vida.",
           source: "C6 Q6 y C4 Q5",
           pendingText: pend3why,
@@ -22308,14 +22509,19 @@
     function buildOkrs(opts) {
       if (!state) return null;
       var force = !!(opts && opts.force);
-      if (state.okrs && !force) return state.okrs;
+      if (state.okrs && !force) {
+        var stale8 = false;
+        try { stale8 = okrStale(); } catch (eSt8) { stale8 = false; }
+        if (!stale8) return state.okrs;
+      }
       if (!moduleFullyComplete("M12") && !force) return null;
       var built = okrBuildKrs();
       state.okrs = { builtAt: new Date().toISOString(), builtFrom: "C12", objective: built.objective, krs: built.krs };
       return state.okrs;
     }
     function buildOkrsIfNeeded() {
-      if (!state || state.okrs) return state ? state.okrs : null;
+      if (!state) return null;
+      if (state.okrs) return buildOkrs();
       /* v17.55 · F12: una repregunta pendiente de C12 no veta los
          objetivos: C12 está completo (6/6) aunque una repregunta siga
          sin contestar, y sin objetivos el Resumen, el Plan y el Modelo
@@ -30345,17 +30551,7 @@
          distorsionó de verdad (la canónica, ya sin contaminar,
          no coincide con la sonda): si la sonda está bien no hay
          corrección que registrar ni entrada de Retar en el Plan. */
-      var correctedFromMisquotes = null;
-      if (figureMisquotes && figureMisquotes.length) {
-        correctedFromMisquotes = {};
-        figureMisquotes.forEach(function (mq) {
-          if (mq.role === "price") correctedFromMisquotes.cobrado = { v: mq.trueV, unit: "por venta" };
-          else if (mq.role === "cost") correctedFromMisquotes.costo = { v: mq.trueV, unit: "por venta" };
-          else if (mq.role === "neto") correctedFromMisquotes.neto = { v: mq.trueV, unit: "por venta" };
-          else if (mq.role === "monthly" || mq.role === "volumeMonthly") correctedFromMisquotes.ingresoTotal = { v: mq.trueV, unit: "mensual" };
-        });
-        if (!Object.keys(correctedFromMisquotes).length) correctedFromMisquotes = null;
-      }
+      var correctedFromMisquotes = null; /* ITER8: sin actos desde el snapshot */
       if (!state.contradictions) state.contradictions = [];
       var existing = null;
       state.contradictions.forEach(function (r) { if (r.key === RETO_CORRECTION_KEY && r.status === "resolved" && r.retarSaid === said) existing = r; });
@@ -30364,16 +30560,8 @@
         existing.resolvedAt = new Date().toISOString();
         existing.sourceHash = contradictionSourceHash();
         existing.retarCorrected = correctedPhrase;
-        if (correctedFromMisquotes) {
-          /* ACLAR75/AUDIT75: cifras del Retar al registro con
-             evidencia, no al almacén paralelo. */
-          Object.keys(correctedFromMisquotes).forEach(function (role75) {
-            var c75 = correctedFromMisquotes[role75];
-            if (c75 && typeof c75.v === "number")
-              registrarEntrada74(c75.v, role75, c75.unit || "por venta", null, "aclaracion",
-                { key: RETO_CORRECTION_KEY, resolution: text, at: existing.resolvedAt, completaRol75: true });
-          });
-        }
+        /* ITER8: el acto, si lo hay, ya nacio de la captura ordinaria
+           del texto citado por el dueno; el snapshot no escribe. */
         existing.figures = contradictionFiguresSnapshot();
       } else {
         existing = { key: RETO_CORRECTION_KEY, at: new Date().toISOString(), status: "resolved", resolution: text, resolvedAt: new Date().toISOString(), sourceHash: contradictionSourceHash(), corrected: correctedFromMisquotes, needsRole: false, retarSaid: said, retarCorrected: correctedPhrase, figures: contradictionFiguresSnapshot() };
@@ -31074,11 +31262,11 @@
       var fixed72 = null;
       try { fixed72 = fixedMonthlyCostFigure58(); } catch (eFx72b) { fixed72 = null; }
       var m72 = "$" + monthlyMargin.toLocaleString("es-CO");
-      if (fixed72 == null || fixed72 <= 0) return "el margen del mes es " + m72 + " antes de costos fijos (todavía no tengo tus costos fijos para descontarlos)";
+      if (fixed72 == null || fixed72 <= 0) return "el margen del mes es " + m72 + " antes de costos fijos (antes de descontar tus costos fijos del mes)";
       var result72 = monthlyMargin - fixed72;
       var f72 = "$" + fixed72.toLocaleString("es-CO");
       if (result72 >= 0) return "el margen del mes es " + m72 + " antes de costos fijos; después de tus costos fijos de " + f72 + ", el resultado del mes es $" + result72.toLocaleString("es-CO") + " al mes";
-      return "el margen del mes es " + m72 + " antes de costos fijos y te faltan $" + (-result72).toLocaleString("es-CO") + " al mes para cubrir tus costos fijos de " + f72;
+      return "el margen del mes es " + m72 + " antes de costos fijos; después de tus costos fijos de " + f72 + ", el resultado del mes es $-" + (-result72).toLocaleString("es-CO") + " al mes (te faltan $" + (-result72).toLocaleString("es-CO") + " al mes para cubrir tus costos fijos)";
     }
     function computedRetarNote57() {
       /* SUPERF77 (punto 4): sin puerta de rehacer. El Retar se deriva
@@ -32450,7 +32638,7 @@
     function notaQueAclara77(text, vigente) {
       try {
         if (vigente && clarifiesNote72(text, vigente)) return vigente;
-        var lista77 = openContradictionList();
+        var lista77 = openContradictionRenderList();
         var u77 = null;
         try { u77 = openUnitClarification(); } catch (eU77) {}
         if (u77 && !lista77.some(function (n77) { return n77.key === u77.key; })) lista77.push(u77);
@@ -35574,6 +35762,11 @@
     function docBriefUnaPagina68() {
       var body = "";
       try { body = briefUnaPaginaHtml68(); } catch (e) {}
+      try {
+        var ofertaB8 = (typeof lineaOfertaCanonica1 === "function") ? lineaOfertaCanonica1() : "";
+        if (ofertaB8 && body.indexOf(ofertaB8) < 0)
+          body += "<p><strong>Tu oferta hoy:</strong> " + esc(ofertaB8.replace(/^Tu oferta hoy: /, "")) + "</p>";
+      } catch (eB8) {}
       if (!body) body = "<p>Todavía no completaste el Brief (C0): cuando lo cierres, aquí queda tu negocio en una página.</p>";
       return { title: "Brief de una página", filename: "Analia-C0-Brief-de-una-pagina.html",
                html: docShell("C0 · Brief de una página", state.project.name + " · Componente C0 — Brief", body) };
@@ -39080,6 +39273,10 @@
       var name = state.project.name || "Tu negocio";
       var h = noHeading ? "" : "<h3>Tesis del modelo</h3>";
       var priceToday59 = ownPriceTodayLine59();
+      try {
+        var oferta8 = (typeof lineaOfertaCanonica1 === "function") ? lineaOfertaCanonica1() : "";
+        if (oferta8) priceToday59 += "<p><strong>Tu oferta hoy:</strong> " + esc(oferta8.replace(/^Tu oferta hoy: /, "")) + "</p>";
+      } catch (eOf8) {}
       var chosen = mainAnswerText("M12", 4);
       /* v17.33 (WS6) · H11: una respuesta con las tres tesis juntas
          NO es una tesis elegida: el lienzo nunca la muestra como
@@ -39184,9 +39381,9 @@
          palabras con contenido, la falta queda. */
       if (!sells && !productFallback()) missing.push("qué vendes hoy");
       if (!client) missing.push("quién es tu cliente inicial");
-      if (price == null) missing.push("tu precio");
+      if (price == null && !(typeof estadoRol1 === "function" && estadoRol1("cobrado").estado === "conflicto")) missing.push("tu precio");
       if (!netoOk) missing.push("tu margen " + priceUnit); /* v17.74 FUS74 */
-      if (alt == null && ceil == null) missing.push("lo que cuesta la alternativa");
+      if (alt == null && ceil == null && !(typeof estadoRol1 === "function" && estadoRol1("alternativa").estado === "conflicto")) missing.push("lo que cuesta la alternativa");
       if (inconsistent) missing.push("aclarar el precio y lo neto " + priceUnit + " (pendiente de aclaración)");
       /* v17.30 (WS4) - UNA frase completa con sujeto explicito: el
          negocio vende / cobra / le quedan, siempre con «Nombre» al
